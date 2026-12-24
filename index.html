@@ -382,49 +382,1085 @@ const cloudOn = () => SUPABASE_URL && SUPABASE_KEY;
 //  Each person's generation (depth) and x-position are auto-derived,
 //  so contributors never deal with coordinates.
 // ════════════════════════════════════════════════════════════════
+// Fallback tree: the last committed backup from albero-famiglia.json.
+// Shown when Supabase can't be reached, so relatives see the real family
+// instead of the old demo tree. Refresh it together with DEFAULT_SNAPSHOT
+// whenever you copy a newer backup in.
+const DEFAULT_SNAPSHOT = '11 agosto 2026';
 const DEFAULT = {
-  nextP: 50, nextU: 30,
-  persons: {
-    p30:{id:'p30',name:'',note:'',unknown:true},
-    p31:{id:'p31',name:'',note:'',unknown:true},
-    p32:{id:'p32',name:''},
-    p1 :{id:'p1', name:''},
-    p33:{id:'p33',name:''},
-    p34:{id:'p34',name:''},
-    p2 :{id:'p2', name:''},
-    p3 :{id:'p3', name:''},
-    p25:{id:'p25',name:''},
-    p26:{id:'p26',name:''},
-    p27:{id:'p27',name:'',note:''},
-    p28:{id:'p28',name:''},
-    p11:{id:'p11',name:''},
-    p12:{id:'p12',name:''},
-    p4 :{id:'p4', name:'',bridge:''},
-    p13:{id:'p13',name:''},
-    p14:{id:'p14',name:''},
-    p15:{id:'p15',name:''},
-    p5 :{id:'p5', name:''},
-    p6 :{id:'p6', name:''},
-    p7 :{id:'p7', name:'',note:''},
-    p16:{id:'p16',name:''},
-    p17:{id:'p17',name:''},
-    p8 :{id:'p8', name:'',bridge:''},
-    p18:{id:'p18',name:''},
-    p19:{id:'p19',name:''},
-    p9 :{id:'p9', name:''},
-    p10:{id:'p10',name:''},
+ "nextP": 143,
+ "nextU": 69,
+ "unions": [
+  {
+   "id": "u1",
+   "children": [
+    "p1",
+    "p33",
+    "p34",
+    "p69"
+   ],
+   "partners": [
+    "p30",
+    "p31"
+   ]
   },
-  unions:[
-    {id:'u1', partners:['p30','p31'], children:['p1','p33','p34']},
-    {id:'u2', partners:['p32'],        children:['p2']},
-    {id:'u3', partners:['p1','p2'],    children:['p3','p25']},
-    {id:'u4', partners:['p11','p12'],  children:['p4','p13']},
-    {id:'u5', partners:['p16','p17'],  children:['p8','p18','p19']},
-    {id:'u6', partners:['p3','p4'],    children:['p5','p6','p7']},
-    {id:'u7', partners:['p25','p26'],  children:['p27','p28']},
-    {id:'u8', partners:['p13','p14'],  children:['p15']},
-    {id:'u9', partners:['p7','p8'],    children:['p9','p10']},
-  ],
+  {
+   "id": "u2",
+   "children": [
+    "p2"
+   ],
+   "partners": [
+    "p32",
+    "p68"
+   ]
+  },
+  {
+   "id": "u3",
+   "children": [
+    "p3",
+    "p25"
+   ],
+   "partners": [
+    "p1",
+    "p2"
+   ]
+  },
+  {
+   "id": "u4",
+   "children": [
+    "p4",
+    "p13"
+   ],
+   "partners": [
+    "p11",
+    "p12"
+   ]
+  },
+  {
+   "id": "u6",
+   "children": [
+    "p5",
+    "p6",
+    "p63"
+   ],
+   "partners": [
+    "p3",
+    "p4"
+   ]
+  },
+  {
+   "id": "u7",
+   "children": [
+    "p27",
+    "p28"
+   ],
+   "partners": [
+    "p25",
+    "p26"
+   ]
+  },
+  {
+   "id": "u8",
+   "children": [
+    "p15"
+   ],
+   "partners": [
+    "p13",
+    "p14"
+   ]
+  },
+  {
+   "id": "u31",
+   "children": [],
+   "partners": [
+    "p6",
+    "p52"
+   ]
+  },
+  {
+   "id": "u32",
+   "children": [
+    "p53"
+   ],
+   "partners": [
+    "p28",
+    "p54"
+   ]
+  },
+  {
+   "id": "u36",
+   "children": [
+    "p65",
+    "p67"
+   ],
+   "partners": [
+    "p63",
+    "p66"
+   ]
+  },
+  {
+   "id": "u37",
+   "children": [
+    "p30",
+    "p127",
+    "p128",
+    "p129",
+    "p130"
+   ],
+   "partners": [
+    "p133",
+    "p134"
+   ]
+  },
+  {
+   "id": "u38",
+   "children": [
+    "p71",
+    "p72"
+   ],
+   "partners": [
+    "p69",
+    "p138"
+   ]
+  },
+  {
+   "id": "u39",
+   "children": [
+    "p73"
+   ],
+   "partners": [
+    "p33",
+    "p137"
+   ]
+  },
+  {
+   "id": "u40",
+   "children": [
+    "p74",
+    "p75",
+    "p76",
+    "p77"
+   ],
+   "partners": [
+    "p34",
+    "p132"
+   ]
+  },
+  {
+   "id": "u41",
+   "children": [
+    "p78"
+   ],
+   "partners": [
+    "p77"
+   ]
+  },
+  {
+   "id": "u42",
+   "children": [
+    "p79"
+   ],
+   "partners": [
+    "p73",
+    "p139"
+   ]
+  },
+  {
+   "id": "u43",
+   "children": [
+    "p80"
+   ],
+   "partners": [
+    "p74",
+    "p140"
+   ]
+  },
+  {
+   "id": "u44",
+   "children": [
+    "p81"
+   ],
+   "partners": [
+    "p75",
+    "p131"
+   ]
+  },
+  {
+   "id": "u45",
+   "children": [],
+   "partners": [
+    "p6"
+   ]
+  },
+  {
+   "id": "u46",
+   "children": [
+    "p66",
+    "p85"
+   ],
+   "partners": [
+    "p83",
+    "p84"
+   ]
+  },
+  {
+   "id": "u47",
+   "children": [],
+   "partners": [
+    "p85",
+    "p86"
+   ]
+  },
+  {
+   "id": "u48",
+   "children": [
+    "p52",
+    "p89"
+   ],
+   "partners": [
+    "p87",
+    "p88"
+   ]
+  },
+  {
+   "id": "u49",
+   "children": [
+    "p91"
+   ],
+   "partners": [
+    "p89"
+   ]
+  },
+  {
+   "id": "u50",
+   "children": [
+    "p91"
+   ],
+   "partners": [
+    "p92"
+   ]
+  },
+  {
+   "id": "u51",
+   "children": [
+    "p12"
+   ],
+   "partners": [
+    "p93",
+    "p94"
+   ]
+  },
+  {
+   "id": "u52",
+   "children": [
+    "p11",
+    "p97",
+    "p98",
+    "p99",
+    "p107"
+   ],
+   "partners": [
+    "p95",
+    "p96"
+   ]
+  },
+  {
+   "id": "u53",
+   "children": [
+    "p100",
+    "p101"
+   ],
+   "partners": [
+    "p98"
+   ]
+  },
+  {
+   "id": "u54",
+   "children": [
+    "p102"
+   ],
+   "partners": [
+    "p100",
+    "p103"
+   ]
+  },
+  {
+   "id": "u55",
+   "children": [
+    "p105",
+    "p106"
+   ],
+   "partners": [
+    "p97",
+    "p104"
+   ]
+  },
+  {
+   "id": "u56",
+   "children": [
+    "p108"
+   ],
+   "partners": [
+    "p107"
+   ]
+  },
+  {
+   "id": "u57",
+   "children": [
+    "p110",
+    "p111"
+   ],
+   "partners": [
+    "p108",
+    "p109"
+   ]
+  },
+  {
+   "id": "u58",
+   "children": [
+    "p112",
+    "p113"
+   ],
+   "partners": [
+    "p105"
+   ]
+  },
+  {
+   "id": "u59",
+   "children": [
+    "p26",
+    "p116"
+   ],
+   "partners": [
+    "p114",
+    "p115"
+   ]
+  },
+  {
+   "id": "u60",
+   "children": [
+    "p118"
+   ],
+   "partners": [
+    "p116",
+    "p117"
+   ]
+  },
+  {
+   "id": "u61",
+   "children": [
+    "p114"
+   ],
+   "partners": [
+    "p119",
+    "p120"
+   ]
+  },
+  {
+   "id": "u62",
+   "children": [
+    "p115"
+   ],
+   "partners": [
+    "p121",
+    "p122"
+   ]
+  },
+  {
+   "id": "u63",
+   "children": [
+    "p32"
+   ],
+   "partners": [
+    "p123",
+    "p124"
+   ]
+  },
+  {
+   "id": "u64",
+   "children": [
+    "p68"
+   ],
+   "partners": [
+    "p125",
+    "p126"
+   ]
+  },
+  {
+   "id": "u65",
+   "children": [
+    "p133"
+   ],
+   "partners": [
+    "p135"
+   ]
+  },
+  {
+   "id": "u66",
+   "children": [
+    "p135"
+   ],
+   "partners": [
+    "p136"
+   ]
+  },
+  {
+   "id": "u67",
+   "children": [
+    "p141"
+   ],
+   "partners": [
+    "p80"
+   ]
+  },
+  {
+   "id": "u68",
+   "children": [],
+   "partners": [
+    "p76",
+    "p142"
+   ]
+  }
+ ],
+ "persons": {
+  "p1": {
+   "id": "p1",
+   "mx": 1271,
+   "my": 149,
+   "name": "",
+   "birth": "",
+   "death": ""
+  },
+  "p2": {
+   "id": "p2",
+   "mx": 1098,
+   "my": 191,
+   "name": ""
+  },
+  "p3": {
+   "id": "p3",
+   "mx": 623,
+   "my": 479,
+   "name": ""
+  },
+  "p4": {
+   "id": "p4",
+   "mx": 408,
+   "my": 446,
+   "name": "",
+   "bridge": ""
+  },
+  "p5": {
+   "id": "p5",
+   "mx": 359,
+   "my": 674,
+   "name": "",
+   "note": "",
+   "birth": ""
+  },
+  "p6": {
+   "id": "p6",
+   "mx": 569,
+   "my": 680,
+   "name": "",
+   "note": "",
+   "birth": ""
+  },
+  "p11": {
+   "id": "p11",
+   "mx": -112,
+   "my": 190,
+   "name": ""
+  },
+  "p12": {
+   "id": "p12",
+   "mx": 84,
+   "my": 212,
+   "name": ""
+  },
+  "p13": {
+   "id": "p13",
+   "mx": -376,
+   "my": 411,
+   "name": ""
+  },
+  "p14": {
+   "id": "p14",
+   "mx": -570,
+   "my": 409,
+   "name": ""
+  },
+  "p15": {
+   "id": "p15",
+   "mx": -496,
+   "my": 551,
+   "name": ""
+  },
+  "p25": {
+   "id": "p25",
+   "mx": 825,
+   "my": 473,
+   "name": ""
+  },
+  "p26": {
+   "id": "p26",
+   "mx": 1009,
+   "my": 472,
+   "name": ""
+  },
+  "p27": {
+   "id": "p27",
+   "mx": 1094,
+   "my": 685,
+   "name": ""
+  },
+  "p28": {
+   "id": "p28",
+   "mx": 1268,
+   "my": 699,
+   "name": ""
+  },
+  "p30": {
+   "id": "p30",
+   "mx": 1581,
+   "my": -179,
+   "name": "",
+   "note": ""
+  },
+  "p31": {
+   "id": "p31",
+   "mx": 1460,
+   "my": -125,
+   "name": "",
+   "note": ""
+  },
+  "p32": {
+   "id": "p32",
+   "mx": 1098,
+   "my": 29,
+   "name": ""
+  },
+  "p33": {
+   "id": "p33",
+   "mx": 1675,
+   "my": 145,
+   "name": "",
+   "birth": ""
+  },
+  "p34": {
+   "id": "p34",
+   "mx": 2236,
+   "my": 151,
+   "name": "",
+   "birth": ""
+  },
+  "p52": {
+   "id": "p52",
+   "mx": 733,
+   "my": 724,
+   "name": "",
+   "note": "",
+   "birth": ""
+  },
+  "p53": {
+   "id": "p53",
+   "mx": 1468,
+   "my": 838,
+   "name": "",
+   "note": "",
+   "birth": ""
+  },
+  "p54": {
+   "id": "p54",
+   "mx": 1445,
+   "my": 709,
+   "name": ""
+  },
+  "p63": {
+   "id": "p63",
+   "mx": 72,
+   "my": 689,
+   "name": "",
+   "note": "",
+   "birth": ""
+  },
+  "p65": {
+   "id": "p65",
+   "mx": -105,
+   "my": 838,
+   "name": "",
+   "note": "",
+   "birth": ""
+  },
+  "p66": {
+   "id": "p66",
+   "mx": -89,
+   "my": 673,
+   "name": "",
+   "note": "",
+   "birth": ""
+  },
+  "p67": {
+   "id": "p67",
+   "mx": 93,
+   "my": 841,
+   "name": "",
+   "note": "",
+   "birth": ""
+  },
+  "p68": {
+   "id": "p68",
+   "mx": 907,
+   "my": 31,
+   "name": ""
+  },
+  "p69": {
+   "id": "p69",
+   "mx": 1482,
+   "my": 170,
+   "name": "",
+   "birth": ""
+  },
+  "p71": {
+   "id": "p71",
+   "mx": 1272,
+   "my": 366,
+   "name": ""
+  },
+  "p72": {
+   "id": "p72",
+   "mx": 1447,
+   "my": 361,
+   "name": ""
+  },
+  "p73": {
+   "id": "p73",
+   "mx": 1721,
+   "my": 424,
+   "name": ""
+  },
+  "p74": {
+   "id": "p74",
+   "mx": 2028,
+   "my": 348,
+   "name": ""
+  },
+  "p75": {
+   "id": "p75",
+   "mx": 2269,
+   "my": 345,
+   "name": ""
+  },
+  "p76": {
+   "id": "p76",
+   "mx": 2564,
+   "my": 333,
+   "name": ""
+  },
+  "p77": {
+   "id": "p77",
+   "mx": 2819,
+   "my": 331,
+   "name": ""
+  },
+  "p78": {
+   "id": "p78",
+   "mx": 2807,
+   "my": 513,
+   "name": ""
+  },
+  "p79": {
+   "id": "p79",
+   "mx": 1750,
+   "my": 590,
+   "name": ""
+  },
+  "p80": {
+   "id": "p80",
+   "mx": 2021,
+   "my": 580,
+   "name": ""
+  },
+  "p81": {
+   "id": "p81",
+   "mx": 2305,
+   "my": 567,
+   "name": ""
+  },
+  "p83": {
+   "id": "p83",
+   "mx": -2164,
+   "my": 110,
+   "name": "",
+   "note": "",
+   "birth": ""
+  },
+  "p84": {
+   "id": "p84",
+   "mx": -1919,
+   "my": 114,
+   "name": ""
+  },
+  "p85": {
+   "id": "p85",
+   "mx": -2081,
+   "my": 267,
+   "name": "",
+   "birth": ""
+  },
+  "p86": {
+   "id": "p86",
+   "mx": -1910,
+   "my": 273,
+   "name": ""
+  },
+  "p87": {
+   "id": "p87",
+   "mx": 767,
+   "my": 581,
+   "name": "",
+   "birth": ""
+  },
+  "p88": {
+   "id": "p88",
+   "mx": 877,
+   "my": 636,
+   "name": "",
+   "birth": ""
+  },
+  "p89": {
+   "id": "p89",
+   "mx": 933,
+   "my": 744,
+   "name": "",
+   "birth": ""
+  },
+  "p91": {
+   "id": "p91",
+   "mx": 961,
+   "my": 898,
+   "name": "",
+   "birth": ""
+  },
+  "p92": {
+   "id": "p92",
+   "mx": 741,
+   "my": 825,
+   "name": "",
+   "birth": ""
+  },
+  "p93": {
+   "id": "p93",
+   "mx": 66,
+   "my": -20,
+   "name": ""
+  },
+  "p94": {
+   "id": "p94",
+   "mx": 244,
+   "my": -16,
+   "name": "",
+   "note": ""
+  },
+  "p95": {
+   "id": "p95",
+   "mx": -820,
+   "my": 20,
+   "name": "",
+   "note": ""
+  },
+  "p96": {
+   "id": "p96",
+   "mx": -654,
+   "my": 57,
+   "name": "",
+   "death": ""
+  },
+  "p97": {
+   "id": "p97",
+   "mx": -1425,
+   "my": 412,
+   "name": ""
+  },
+  "p98": {
+   "id": "p98",
+   "mx": -740,
+   "my": 220,
+   "name": ""
+  },
+  "p99": {
+   "id": "p99",
+   "mx": -473,
+   "my": 256,
+   "name": ""
+  },
+  "p100": {
+   "id": "p100",
+   "mx": -1009,
+   "my": 489,
+   "name": ""
+  },
+  "p101": {
+   "id": "p101",
+   "mx": -1108,
+   "my": 405,
+   "name": ""
+  },
+  "p102": {
+   "id": "p102",
+   "mx": -930,
+   "my": 663,
+   "name": ""
+  },
+  "p103": {
+   "id": "p103",
+   "mx": -880,
+   "my": 484,
+   "name": ""
+  },
+  "p104": {
+   "id": "p104",
+   "mx": -1595,
+   "my": 396,
+   "name": ""
+  },
+  "p105": {
+   "id": "p105",
+   "mx": -1265,
+   "my": 534,
+   "name": ""
+  },
+  "p106": {
+   "id": "p106",
+   "mx": -1470,
+   "my": 564,
+   "name": ""
+  },
+  "p107": {
+   "id": "p107",
+   "mx": -992,
+   "my": 65,
+   "name": ""
+  },
+  "p108": {
+   "id": "p108",
+   "mx": -1780,
+   "my": 482,
+   "name": ""
+  },
+  "p109": {
+   "id": "p109",
+   "mx": -1952,
+   "my": 483,
+   "name": "",
+   "note": ""
+  },
+  "p110": {
+   "id": "p110",
+   "mx": -1699,
+   "my": 577,
+   "name": ""
+  },
+  "p111": {
+   "id": "p111",
+   "mx": -1931,
+   "my": 577,
+   "name": ""
+  },
+  "p112": {
+   "id": "p112",
+   "mx": -1520,
+   "my": 695,
+   "name": "",
+   "note": ""
+  },
+  "p113": {
+   "id": "p113",
+   "mx": -1337,
+   "my": 699,
+   "name": ""
+  },
+  "p114": {
+   "id": "p114",
+   "mx": 474,
+   "my": 241,
+   "name": ""
+  },
+  "p115": {
+   "id": "p115",
+   "mx": 632,
+   "my": 251,
+   "name": ""
+  },
+  "p116": {
+   "id": "p116",
+   "mx": 1239,
+   "my": 476,
+   "name": ""
+  },
+  "p117": {
+   "id": "p117",
+   "mx": 1427,
+   "my": 445,
+   "name": ""
+  },
+  "p118": {
+   "id": "p118",
+   "mx": 1354,
+   "my": 603,
+   "name": ""
+  },
+  "p119": {
+   "id": "p119",
+   "mx": 455,
+   "my": 5,
+   "name": ""
+  },
+  "p120": {
+   "id": "p120",
+   "mx": 637,
+   "my": 30,
+   "name": ""
+  },
+  "p121": {
+   "id": "p121",
+   "mx": 672,
+   "my": 140,
+   "name": ""
+  },
+  "p122": {
+   "id": "p122",
+   "mx": 838,
+   "my": 152,
+   "name": ""
+  },
+  "p123": {
+   "id": "p123",
+   "mx": 985,
+   "my": -159,
+   "name": ""
+  },
+  "p124": {
+   "id": "p124",
+   "mx": 1133,
+   "my": -136,
+   "name": ""
+  },
+  "p125": {
+   "id": "p125",
+   "mx": 733,
+   "my": -161,
+   "name": ""
+  },
+  "p126": {
+   "id": "p126",
+   "mx": 567,
+   "my": -144,
+   "name": ""
+  },
+  "p127": {
+   "id": "p127",
+   "mx": 1776,
+   "my": -124,
+   "name": ""
+  },
+  "p128": {
+   "id": "p128",
+   "mx": 2000,
+   "my": -112,
+   "name": ""
+  },
+  "p129": {
+   "id": "p129",
+   "mx": 2275,
+   "my": -100,
+   "name": ""
+  },
+  "p130": {
+   "id": "p130",
+   "mx": 2528,
+   "my": -98,
+   "name": ""
+  },
+  "p131": {
+   "id": "p131",
+   "mx": 2363,
+   "my": 429,
+   "name": ""
+  },
+  "p132": {
+   "id": "p132",
+   "mx": 2452,
+   "my": 124,
+   "name": ""
+  },
+  "p133": {
+   "id": "p133",
+   "mx": 1863,
+   "my": -327,
+   "name": "",
+   "birth": "",
+   "death": ""
+  },
+  "p134": {
+   "id": "p134",
+   "mx": 2044,
+   "my": -281,
+   "name": ""
+  },
+  "p135": {
+   "id": "p135",
+   "mx": 2001,
+   "my": -422,
+   "name": "",
+   "birth": "",
+   "death": ""
+  },
+  "p136": {
+   "id": "p136",
+   "mx": 1995,
+   "my": -587,
+   "name": "",
+   "birth": "",
+   "death": ""
+  },
+  "p137": {
+   "id": "p137",
+   "mx": 1875,
+   "my": 140,
+   "name": ""
+  },
+  "p138": {
+   "id": "p138",
+   "mx": 1262,
+   "my": 60,
+   "name": ""
+  },
+  "p139": {
+   "id": "p139",
+   "mx": 1891,
+   "my": 452,
+   "name": ""
+  },
+  "p140": {
+   "id": "p140",
+   "mx": 2109,
+   "my": 425,
+   "name": ""
+  },
+  "p141": {
+   "id": "p141",
+   "mx": 2013,
+   "my": 740,
+   "name": ""
+  },
+  "p142": {
+   "id": "p142",
+   "mx": 2614,
+   "my": 428,
+   "name": ""
+  }
+ }
 };
 
 // ════════════════════════════════════════════════════════════════
@@ -852,8 +1888,13 @@ async function loadTree(){
     // network/config error → try local, else default
     let saved=null; try{ saved=localStorage.getItem(STORAGE_KEY); }catch(_){}
     data = saved ? migrate(JSON.parse(saved)) : clone(DEFAULT);
-    setS('Cloud non raggiungibile – modalità locale');
-    toast('Cloud non raggiungibile, uso copia locale','err');
+    if(saved){
+      setS('Cloud non raggiungibile – copia locale');
+      toast('Cloud non raggiungibile, uso la copia salvata su questo dispositivo','err');
+    } else {
+      setS('Cloud non raggiungibile – backup del '+DEFAULT_SNAPSHOT);
+      toast('Cloud non raggiungibile: stai vedendo il backup del '+DEFAULT_SNAPSHOT,'err');
+    }
   }
   render(); setTimeout(zoomFit,90);
   startPolling();
