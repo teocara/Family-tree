@@ -382,49 +382,1085 @@ const cloudOn = () => SUPABASE_URL && SUPABASE_KEY;
 //  Each person's generation (depth) and x-position are auto-derived,
 //  so contributors never deal with coordinates.
 // ════════════════════════════════════════════════════════════════
+// Fallback tree: the last committed backup from albero-famiglia.json.
+// Shown when Supabase can't be reached, so relatives see the real family
+// instead of the old demo tree. Refresh it together with DEFAULT_SNAPSHOT
+// whenever you copy a newer backup in.
+const DEFAULT_SNAPSHOT = '11 agosto 2026';
 const DEFAULT = {
-  nextP: 50, nextU: 30,
-  persons: {
-    p30:{id:'p30',name:'? Caramaschi',note:'nonno',unknown:true},
-    p31:{id:'p31',name:'? Caramaschi',note:'nonna',unknown:true},
-    p32:{id:'p32',name:'Santina Rossato'},
-    p1 :{id:'p1', name:'Alberto Caramaschi'},
-    p33:{id:'p33',name:'Emilia Caramaschi'},
-    p34:{id:'p34',name:'Luigi Caramaschi'},
-    p2 :{id:'p2', name:'Rosa Rossato'},
-    p3 :{id:'p3', name:'Raffaele Caramaschi'},
-    p25:{id:'p25',name:'Paolo Caramaschi'},
-    p26:{id:'p26',name:'Manuela'},
-    p27:{id:'p27',name:'Matteo Caramaschi',note:'figlio di Paolo'},
-    p28:{id:'p28',name:'Andrea Caramaschi'},
-    p11:{id:'p11',name:'Giulio Molinari'},
-    p12:{id:'p12',name:'Edda Molinari'},
-    p4 :{id:'p4', name:'Chiara Molinari',bridge:'Molinari'},
-    p13:{id:'p13',name:'Paolo Molinari'},
-    p14:{id:'p14',name:'Daniela'},
-    p15:{id:'p15',name:'Penelope Molinari'},
-    p5 :{id:'p5', name:'Michele Caramaschi'},
-    p6 :{id:'p6', name:'Sara Caramaschi'},
-    p7 :{id:'p7', name:'Matteo Caramaschi',note:'figlio di Raffaele'},
-    p16:{id:'p16',name:'Fon Lin'},
-    p17:{id:'p17',name:'Amei'},
-    p8 :{id:'p8', name:'Jingwen Lin',bridge:'Lin'},
-    p18:{id:'p18',name:'Dan-Dan Lin'},
-    p19:{id:'p19',name:'Kai-Kai Lin'},
-    p9 :{id:'p9', name:'Sofia Caramaschi'},
-    p10:{id:'p10',name:'Emily Caramaschi'},
+ "nextP": 143,
+ "nextU": 69,
+ "unions": [
+  {
+   "id": "u1",
+   "children": [
+    "p1",
+    "p33",
+    "p34",
+    "p69"
+   ],
+   "partners": [
+    "p30",
+    "p31"
+   ]
   },
-  unions:[
-    {id:'u1', partners:['p30','p31'], children:['p1','p33','p34']},
-    {id:'u2', partners:['p32'],        children:['p2']},
-    {id:'u3', partners:['p1','p2'],    children:['p3','p25']},
-    {id:'u4', partners:['p11','p12'],  children:['p4','p13']},
-    {id:'u5', partners:['p16','p17'],  children:['p8','p18','p19']},
-    {id:'u6', partners:['p3','p4'],    children:['p5','p6','p7']},
-    {id:'u7', partners:['p25','p26'],  children:['p27','p28']},
-    {id:'u8', partners:['p13','p14'],  children:['p15']},
-    {id:'u9', partners:['p7','p8'],    children:['p9','p10']},
-  ],
+  {
+   "id": "u2",
+   "children": [
+    "p2"
+   ],
+   "partners": [
+    "p32",
+    "p68"
+   ]
+  },
+  {
+   "id": "u3",
+   "children": [
+    "p3",
+    "p25"
+   ],
+   "partners": [
+    "p1",
+    "p2"
+   ]
+  },
+  {
+   "id": "u4",
+   "children": [
+    "p4",
+    "p13"
+   ],
+   "partners": [
+    "p11",
+    "p12"
+   ]
+  },
+  {
+   "id": "u6",
+   "children": [
+    "p5",
+    "p6",
+    "p63"
+   ],
+   "partners": [
+    "p3",
+    "p4"
+   ]
+  },
+  {
+   "id": "u7",
+   "children": [
+    "p27",
+    "p28"
+   ],
+   "partners": [
+    "p25",
+    "p26"
+   ]
+  },
+  {
+   "id": "u8",
+   "children": [
+    "p15"
+   ],
+   "partners": [
+    "p13",
+    "p14"
+   ]
+  },
+  {
+   "id": "u31",
+   "children": [],
+   "partners": [
+    "p6",
+    "p52"
+   ]
+  },
+  {
+   "id": "u32",
+   "children": [
+    "p53"
+   ],
+   "partners": [
+    "p28",
+    "p54"
+   ]
+  },
+  {
+   "id": "u36",
+   "children": [
+    "p65",
+    "p67"
+   ],
+   "partners": [
+    "p63",
+    "p66"
+   ]
+  },
+  {
+   "id": "u37",
+   "children": [
+    "p30",
+    "p127",
+    "p128",
+    "p129",
+    "p130"
+   ],
+   "partners": [
+    "p133",
+    "p134"
+   ]
+  },
+  {
+   "id": "u38",
+   "children": [
+    "p71",
+    "p72"
+   ],
+   "partners": [
+    "p69",
+    "p138"
+   ]
+  },
+  {
+   "id": "u39",
+   "children": [
+    "p73"
+   ],
+   "partners": [
+    "p33",
+    "p137"
+   ]
+  },
+  {
+   "id": "u40",
+   "children": [
+    "p74",
+    "p75",
+    "p76",
+    "p77"
+   ],
+   "partners": [
+    "p34",
+    "p132"
+   ]
+  },
+  {
+   "id": "u41",
+   "children": [
+    "p78"
+   ],
+   "partners": [
+    "p77"
+   ]
+  },
+  {
+   "id": "u42",
+   "children": [
+    "p79"
+   ],
+   "partners": [
+    "p73",
+    "p139"
+   ]
+  },
+  {
+   "id": "u43",
+   "children": [
+    "p80"
+   ],
+   "partners": [
+    "p74",
+    "p140"
+   ]
+  },
+  {
+   "id": "u44",
+   "children": [
+    "p81"
+   ],
+   "partners": [
+    "p75",
+    "p131"
+   ]
+  },
+  {
+   "id": "u45",
+   "children": [],
+   "partners": [
+    "p6"
+   ]
+  },
+  {
+   "id": "u46",
+   "children": [
+    "p66",
+    "p85"
+   ],
+   "partners": [
+    "p83",
+    "p84"
+   ]
+  },
+  {
+   "id": "u47",
+   "children": [],
+   "partners": [
+    "p85",
+    "p86"
+   ]
+  },
+  {
+   "id": "u48",
+   "children": [
+    "p52",
+    "p89"
+   ],
+   "partners": [
+    "p87",
+    "p88"
+   ]
+  },
+  {
+   "id": "u49",
+   "children": [
+    "p91"
+   ],
+   "partners": [
+    "p89"
+   ]
+  },
+  {
+   "id": "u50",
+   "children": [
+    "p91"
+   ],
+   "partners": [
+    "p92"
+   ]
+  },
+  {
+   "id": "u51",
+   "children": [
+    "p12"
+   ],
+   "partners": [
+    "p93",
+    "p94"
+   ]
+  },
+  {
+   "id": "u52",
+   "children": [
+    "p11",
+    "p97",
+    "p98",
+    "p99",
+    "p107"
+   ],
+   "partners": [
+    "p95",
+    "p96"
+   ]
+  },
+  {
+   "id": "u53",
+   "children": [
+    "p100",
+    "p101"
+   ],
+   "partners": [
+    "p98"
+   ]
+  },
+  {
+   "id": "u54",
+   "children": [
+    "p102"
+   ],
+   "partners": [
+    "p100",
+    "p103"
+   ]
+  },
+  {
+   "id": "u55",
+   "children": [
+    "p105",
+    "p106"
+   ],
+   "partners": [
+    "p97",
+    "p104"
+   ]
+  },
+  {
+   "id": "u56",
+   "children": [
+    "p108"
+   ],
+   "partners": [
+    "p107"
+   ]
+  },
+  {
+   "id": "u57",
+   "children": [
+    "p110",
+    "p111"
+   ],
+   "partners": [
+    "p108",
+    "p109"
+   ]
+  },
+  {
+   "id": "u58",
+   "children": [
+    "p112",
+    "p113"
+   ],
+   "partners": [
+    "p105"
+   ]
+  },
+  {
+   "id": "u59",
+   "children": [
+    "p26",
+    "p116"
+   ],
+   "partners": [
+    "p114",
+    "p115"
+   ]
+  },
+  {
+   "id": "u60",
+   "children": [
+    "p118"
+   ],
+   "partners": [
+    "p116",
+    "p117"
+   ]
+  },
+  {
+   "id": "u61",
+   "children": [
+    "p114"
+   ],
+   "partners": [
+    "p119",
+    "p120"
+   ]
+  },
+  {
+   "id": "u62",
+   "children": [
+    "p115"
+   ],
+   "partners": [
+    "p121",
+    "p122"
+   ]
+  },
+  {
+   "id": "u63",
+   "children": [
+    "p32"
+   ],
+   "partners": [
+    "p123",
+    "p124"
+   ]
+  },
+  {
+   "id": "u64",
+   "children": [
+    "p68"
+   ],
+   "partners": [
+    "p125",
+    "p126"
+   ]
+  },
+  {
+   "id": "u65",
+   "children": [
+    "p133"
+   ],
+   "partners": [
+    "p135"
+   ]
+  },
+  {
+   "id": "u66",
+   "children": [
+    "p135"
+   ],
+   "partners": [
+    "p136"
+   ]
+  },
+  {
+   "id": "u67",
+   "children": [
+    "p141"
+   ],
+   "partners": [
+    "p80"
+   ]
+  },
+  {
+   "id": "u68",
+   "children": [],
+   "partners": [
+    "p76",
+    "p142"
+   ]
+  }
+ ],
+ "persons": {
+  "p1": {
+   "id": "p1",
+   "mx": 1271,
+   "my": 149,
+   "name": "Alberto",
+   "birth": "1931",
+   "death": "2022"
+  },
+  "p2": {
+   "id": "p2",
+   "mx": 1098,
+   "my": 191,
+   "name": "Rosa Parladore"
+  },
+  "p3": {
+   "id": "p3",
+   "mx": 623,
+   "my": 479,
+   "name": "Raffaele"
+  },
+  "p4": {
+   "id": "p4",
+   "mx": 408,
+   "my": 446,
+   "name": "Chiara Molinari",
+   "bridge": "Molinari"
+  },
+  "p5": {
+   "id": "p5",
+   "mx": 359,
+   "my": 674,
+   "name": "Michele",
+   "note": "Born in Mantova",
+   "birth": "17/08/1992"
+  },
+  "p6": {
+   "id": "p6",
+   "mx": 569,
+   "my": 680,
+   "name": "Sara",
+   "note": "Born in Mantova. Living in Denmark.",
+   "birth": "16/07/1998"
+  },
+  "p11": {
+   "id": "p11",
+   "mx": -112,
+   "my": 190,
+   "name": "Giulio Molinari"
+  },
+  "p12": {
+   "id": "p12",
+   "mx": 84,
+   "my": 212,
+   "name": "Edda Molinari"
+  },
+  "p13": {
+   "id": "p13",
+   "mx": -376,
+   "my": 411,
+   "name": "Paolo Molinari"
+  },
+  "p14": {
+   "id": "p14",
+   "mx": -570,
+   "my": 409,
+   "name": "Daniela Sissa"
+  },
+  "p15": {
+   "id": "p15",
+   "mx": -496,
+   "my": 551,
+   "name": "Penelope Molinari"
+  },
+  "p25": {
+   "id": "p25",
+   "mx": 825,
+   "my": 473,
+   "name": "Paolo"
+  },
+  "p26": {
+   "id": "p26",
+   "mx": 1009,
+   "my": 472,
+   "name": "Manuela"
+  },
+  "p27": {
+   "id": "p27",
+   "mx": 1094,
+   "my": 685,
+   "name": "Matteo"
+  },
+  "p28": {
+   "id": "p28",
+   "mx": 1268,
+   "my": 699,
+   "name": "Andrea"
+  },
+  "p30": {
+   "id": "p30",
+   "mx": 1581,
+   "my": -179,
+   "name": "Vitellio Caramaschi",
+   "note": "nonno"
+  },
+  "p31": {
+   "id": "p31",
+   "mx": 1460,
+   "my": -125,
+   "name": "Erina",
+   "note": "nonna"
+  },
+  "p32": {
+   "id": "p32",
+   "mx": 1098,
+   "my": 29,
+   "name": "Santina Rossato"
+  },
+  "p33": {
+   "id": "p33",
+   "mx": 1675,
+   "my": 145,
+   "name": "Emilia",
+   "birth": "1941"
+  },
+  "p34": {
+   "id": "p34",
+   "mx": 2236,
+   "my": 151,
+   "name": "Adriana",
+   "birth": "1924"
+  },
+  "p52": {
+   "id": "p52",
+   "mx": 733,
+   "my": 724,
+   "name": "Tomas Vodak",
+   "note": "Kromieriz, Copenhagen",
+   "birth": "13/09/1998"
+  },
+  "p53": {
+   "id": "p53",
+   "mx": 1468,
+   "my": 838,
+   "name": "Nicola Caramaschi",
+   "note": "Born in Suzzara, Mantova",
+   "birth": "2026"
+  },
+  "p54": {
+   "id": "p54",
+   "mx": 1445,
+   "my": 709,
+   "name": "Rebecca"
+  },
+  "p63": {
+   "id": "p63",
+   "mx": 72,
+   "my": 689,
+   "name": "Matteo",
+   "note": "Born in Mantova. Living in Denmark.",
+   "birth": "20/06/1990"
+  },
+  "p65": {
+   "id": "p65",
+   "mx": -105,
+   "my": 838,
+   "name": "Sofia Lin",
+   "note": "Born in Denmark",
+   "birth": "24/01/2019"
+  },
+  "p66": {
+   "id": "p66",
+   "mx": -89,
+   "my": 673,
+   "name": "Jingwen Lin",
+   "note": "Born in Zhanjiang, China. Living in Denmark.",
+   "birth": "17/03/1983"
+  },
+  "p67": {
+   "id": "p67",
+   "mx": 93,
+   "my": 841,
+   "name": "Emily Lin",
+   "note": "Born in Denmark",
+   "birth": "05/12/2021"
+  },
+  "p68": {
+   "id": "p68",
+   "mx": 907,
+   "my": 31,
+   "name": "Edoardo Parladore"
+  },
+  "p69": {
+   "id": "p69",
+   "mx": 1482,
+   "my": 170,
+   "name": "Anna",
+   "birth": "1925"
+  },
+  "p71": {
+   "id": "p71",
+   "mx": 1272,
+   "my": 366,
+   "name": "Don Augusto"
+  },
+  "p72": {
+   "id": "p72",
+   "mx": 1447,
+   "my": 361,
+   "name": "Carlo"
+  },
+  "p73": {
+   "id": "p73",
+   "mx": 1721,
+   "my": 424,
+   "name": "Marco Mambrini"
+  },
+  "p74": {
+   "id": "p74",
+   "mx": 2028,
+   "my": 348,
+   "name": "Bruno Borgonovi"
+  },
+  "p75": {
+   "id": "p75",
+   "mx": 2269,
+   "my": 345,
+   "name": "Giovanni Borgonovi"
+  },
+  "p76": {
+   "id": "p76",
+   "mx": 2564,
+   "my": 333,
+   "name": "Mauro Borgonovi"
+  },
+  "p77": {
+   "id": "p77",
+   "mx": 2819,
+   "my": 331,
+   "name": "Anna Borgonovi"
+  },
+  "p78": {
+   "id": "p78",
+   "mx": 2807,
+   "my": 513,
+   "name": "Leonardo Cacciarella"
+  },
+  "p79": {
+   "id": "p79",
+   "mx": 1750,
+   "my": 590,
+   "name": "Filippo"
+  },
+  "p80": {
+   "id": "p80",
+   "mx": 2021,
+   "my": 580,
+   "name": "Federica"
+  },
+  "p81": {
+   "id": "p81",
+   "mx": 2305,
+   "my": 567,
+   "name": "Samuele"
+  },
+  "p83": {
+   "id": "p83",
+   "mx": -2164,
+   "my": 110,
+   "name": "Yong Lin",
+   "note": "Born in Zhanjiang, China",
+   "birth": "1956"
+  },
+  "p84": {
+   "id": "p84",
+   "mx": -1919,
+   "my": 114,
+   "name": "Mei Qing Huan"
+  },
+  "p85": {
+   "id": "p85",
+   "mx": -2081,
+   "my": 267,
+   "name": "Fon",
+   "birth": "1986"
+  },
+  "p86": {
+   "id": "p86",
+   "mx": -1910,
+   "my": 273,
+   "name": "Amei"
+  },
+  "p87": {
+   "id": "p87",
+   "mx": 767,
+   "my": 581,
+   "name": "Dagmar Vodáková",
+   "birth": "1966"
+  },
+  "p88": {
+   "id": "p88",
+   "mx": 877,
+   "my": 636,
+   "name": "Petr Vodák",
+   "birth": "1964"
+  },
+  "p89": {
+   "id": "p89",
+   "mx": 933,
+   "my": 744,
+   "name": "Petr Vodák",
+   "birth": "1993"
+  },
+  "p91": {
+   "id": "p91",
+   "mx": 961,
+   "my": 898,
+   "name": "Daniel Vodák",
+   "birth": "2026"
+  },
+  "p92": {
+   "id": "p92",
+   "mx": 741,
+   "my": 825,
+   "name": "Mirka Vodáková",
+   "birth": "1993"
+  },
+  "p93": {
+   "id": "p93",
+   "mx": 66,
+   "my": -20,
+   "name": "Grazie Danieli"
+  },
+  "p94": {
+   "id": "p94",
+   "mx": 244,
+   "my": -16,
+   "name": "Rocco Pio Zanetti",
+   "note": "Commerciante"
+  },
+  "p95": {
+   "id": "p95",
+   "mx": -820,
+   "my": 20,
+   "name": "Vincenzo Molinari",
+   "note": "Cavaliere, ingegnere"
+  },
+  "p96": {
+   "id": "p96",
+   "mx": -654,
+   "my": 57,
+   "name": "Bice Superchi",
+   "death": "1933"
+  },
+  "p97": {
+   "id": "p97",
+   "mx": -1425,
+   "my": 412,
+   "name": "Alfredo"
+  },
+  "p98": {
+   "id": "p98",
+   "mx": -740,
+   "my": 220,
+   "name": "Carlo"
+  },
+  "p99": {
+   "id": "p99",
+   "mx": -473,
+   "my": 256,
+   "name": "Alberto"
+  },
+  "p100": {
+   "id": "p100",
+   "mx": -1009,
+   "my": 489,
+   "name": "Alberto"
+  },
+  "p101": {
+   "id": "p101",
+   "mx": -1108,
+   "my": 405,
+   "name": "Marco"
+  },
+  "p102": {
+   "id": "p102",
+   "mx": -930,
+   "my": 663,
+   "name": "Arianna"
+  },
+  "p103": {
+   "id": "p103",
+   "mx": -880,
+   "my": 484,
+   "name": "Angela"
+  },
+  "p104": {
+   "id": "p104",
+   "mx": -1595,
+   "my": 396,
+   "name": "Silvana"
+  },
+  "p105": {
+   "id": "p105",
+   "mx": -1265,
+   "my": 534,
+   "name": "Cristina"
+  },
+  "p106": {
+   "id": "p106",
+   "mx": -1470,
+   "my": 564,
+   "name": "Umberto"
+  },
+  "p107": {
+   "id": "p107",
+   "mx": -992,
+   "my": 65,
+   "name": "Anna Gorla"
+  },
+  "p108": {
+   "id": "p108",
+   "mx": -1780,
+   "my": 482,
+   "name": "Franca"
+  },
+  "p109": {
+   "id": "p109",
+   "mx": -1952,
+   "my": 483,
+   "name": "Ovidio",
+   "note": "Imprenditore"
+  },
+  "p110": {
+   "id": "p110",
+   "mx": -1699,
+   "my": 577,
+   "name": "Anna"
+  },
+  "p111": {
+   "id": "p111",
+   "mx": -1931,
+   "my": 577,
+   "name": "Carlo"
+  },
+  "p112": {
+   "id": "p112",
+   "mx": -1520,
+   "my": 695,
+   "name": "Laura",
+   "note": "PhD Biology, Denmark"
+  },
+  "p113": {
+   "id": "p113",
+   "mx": -1337,
+   "my": 699,
+   "name": "Francesco"
+  },
+  "p114": {
+   "id": "p114",
+   "mx": 474,
+   "my": 241,
+   "name": "Antonio Copelli"
+  },
+  "p115": {
+   "id": "p115",
+   "mx": 632,
+   "my": 251,
+   "name": "Luigia"
+  },
+  "p116": {
+   "id": "p116",
+   "mx": 1239,
+   "my": 476,
+   "name": "Ilaria"
+  },
+  "p117": {
+   "id": "p117",
+   "mx": 1427,
+   "my": 445,
+   "name": "Bellani Massimo"
+  },
+  "p118": {
+   "id": "p118",
+   "mx": 1354,
+   "my": 603,
+   "name": "Alessia"
+  },
+  "p119": {
+   "id": "p119",
+   "mx": 455,
+   "my": 5,
+   "name": "Copelli Giuseppe"
+  },
+  "p120": {
+   "id": "p120",
+   "mx": 637,
+   "my": 30,
+   "name": "Maria Fornasari"
+  },
+  "p121": {
+   "id": "p121",
+   "mx": 672,
+   "my": 140,
+   "name": "Rino Zampolli"
+  },
+  "p122": {
+   "id": "p122",
+   "mx": 838,
+   "my": 152,
+   "name": "Nerina Melli"
+  },
+  "p123": {
+   "id": "p123",
+   "mx": 985,
+   "my": -159,
+   "name": "Augusto Rossato"
+  },
+  "p124": {
+   "id": "p124",
+   "mx": 1133,
+   "my": -136,
+   "name": "Rosa Sinico"
+  },
+  "p125": {
+   "id": "p125",
+   "mx": 733,
+   "my": -161,
+   "name": "Angelo Parladore"
+  },
+  "p126": {
+   "id": "p126",
+   "mx": 567,
+   "my": -144,
+   "name": "Maria"
+  },
+  "p127": {
+   "id": "p127",
+   "mx": 1776,
+   "my": -124,
+   "name": "Don Luigi"
+  },
+  "p128": {
+   "id": "p128",
+   "mx": 2000,
+   "my": -112,
+   "name": "Enore"
+  },
+  "p129": {
+   "id": "p129",
+   "mx": 2275,
+   "my": -100,
+   "name": "Onorio"
+  },
+  "p130": {
+   "id": "p130",
+   "mx": 2528,
+   "my": -98,
+   "name": "Guido"
+  },
+  "p131": {
+   "id": "p131",
+   "mx": 2363,
+   "my": 429,
+   "name": "Nadia"
+  },
+  "p132": {
+   "id": "p132",
+   "mx": 2452,
+   "my": 124,
+   "name": "Gino Borgonovi"
+  },
+  "p133": {
+   "id": "p133",
+   "mx": 1863,
+   "my": -327,
+   "name": "Odoardo Felice Caramaschi",
+   "birth": "1865",
+   "death": "1908"
+  },
+  "p134": {
+   "id": "p134",
+   "mx": 2044,
+   "my": -281,
+   "name": "Sinfonille Ruggenini"
+  },
+  "p135": {
+   "id": "p135",
+   "mx": 2001,
+   "my": -422,
+   "name": "Luigi V Caramaschi",
+   "birth": "1837",
+   "death": "1912"
+  },
+  "p136": {
+   "id": "p136",
+   "mx": 1995,
+   "my": -587,
+   "name": "Giovanni Battista Caramaschi",
+   "birth": "1803",
+   "death": "1867"
+  },
+  "p137": {
+   "id": "p137",
+   "mx": 1875,
+   "my": 140,
+   "name": "Sauro Mambrini"
+  },
+  "p138": {
+   "id": "p138",
+   "mx": 1262,
+   "my": 60,
+   "name": "Francesco Rossato"
+  },
+  "p139": {
+   "id": "p139",
+   "mx": 1891,
+   "my": 452,
+   "name": "Elena"
+  },
+  "p140": {
+   "id": "p140",
+   "mx": 2109,
+   "my": 425,
+   "name": "Luisa"
+  },
+  "p141": {
+   "id": "p141",
+   "mx": 2013,
+   "my": 740,
+   "name": "Filippo"
+  },
+  "p142": {
+   "id": "p142",
+   "mx": 2614,
+   "my": 428,
+   "name": "Morena"
+  }
+ }
 };
 
 // ════════════════════════════════════════════════════════════════
@@ -852,8 +1888,13 @@ async function loadTree(){
     // network/config error → try local, else default
     let saved=null; try{ saved=localStorage.getItem(STORAGE_KEY); }catch(_){}
     data = saved ? migrate(JSON.parse(saved)) : clone(DEFAULT);
-    setS('Cloud non raggiungibile – modalità locale');
-    toast('Cloud non raggiungibile, uso copia locale','err');
+    if(saved){
+      setS('Cloud non raggiungibile – copia locale');
+      toast('Cloud non raggiungibile, uso la copia salvata su questo dispositivo','err');
+    } else {
+      setS('Cloud non raggiungibile – backup del '+DEFAULT_SNAPSHOT);
+      toast('Cloud non raggiungibile: stai vedendo il backup del '+DEFAULT_SNAPSHOT,'err');
+    }
   }
   render(); setTimeout(zoomFit,90);
   startPolling();
