@@ -72,6 +72,14 @@ positions are saved per-person and always win). Current rules:
 `↺ Riordina` clears all manual positions, re-applies the auto-layout, and saves
 to the cloud for everyone.
 
+## Statistics page
+
+"📊 Statistiche" opens a page over the tree, linkable at `#statistiche`. All
+figures are computed in the browser from the current tree (`computeStats()`), so
+they update with it. Founding families are parents with no recorded parents who
+didn't have children with someone from a known family. Generations are aligned by
+relationship (partners equal, children one below), unlike the auto-layout rows.
+
 ## Mobile
 
 On phones the top bar, hint chips and help button are hidden — the tree fills
