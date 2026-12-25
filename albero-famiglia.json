@@ -722,106 +722,106 @@
   "persons": {
     "p1": {
       "id": "p1",
-      "mx": 1268,
-      "my": 184,
+      "mx": 1043,
+      "my": 5118,
       "name": "Alberto",
       "birth": "1931",
       "death": "2022"
     },
     "p2": {
       "id": "p2",
-      "mx": 1095,
-      "my": 172,
+      "mx": 829,
+      "my": 5118,
       "name": "Rosa Maria Parladore",
       "birth": "7.2.1936"
     },
     "p3": {
       "id": "p3",
-      "mx": 623,
-      "my": 479,
+      "mx": -281,
+      "my": 5334,
       "name": "Raffaele"
     },
     "p4": {
       "id": "p4",
-      "mx": 408,
-      "my": 446,
+      "mx": -495,
+      "my": 5334,
       "name": "Chiara Molinari",
       "bridge": "Molinari"
     },
     "p5": {
       "id": "p5",
-      "mx": 359,
-      "my": 674,
+      "mx": -458,
+      "my": 5555,
       "name": "Michele",
       "note": "Born in Mantova",
       "birth": "17/08/1992"
     },
     "p6": {
       "id": "p6",
-      "mx": 569,
-      "my": 680,
+      "mx": -708,
+      "my": 5555,
       "name": "Sara",
       "note": "Born in Mantova. Living in Denmark.",
       "birth": "16/07/1998"
     },
     "p11": {
       "id": "p11",
-      "mx": -112,
-      "my": 190,
+      "mx": -1678,
+      "my": 5118,
       "name": "Giulio Molinari"
     },
     "p12": {
       "id": "p12",
-      "mx": 84,
-      "my": 212,
+      "mx": -1464,
+      "my": 5118,
       "name": "Edda Molinari"
     },
     "p13": {
       "id": "p13",
-      "mx": -376,
-      "my": 411,
+      "mx": -1703,
+      "my": 5334,
       "name": "Paolo Molinari"
     },
     "p14": {
       "id": "p14",
-      "mx": -570,
-      "my": 409,
+      "mx": -1917,
+      "my": 5334,
       "name": "Daniela Sissa"
     },
     "p15": {
       "id": "p15",
-      "mx": -496,
-      "my": 551,
+      "mx": -1886,
+      "my": 5555,
       "name": "Penelope Molinari"
     },
     "p25": {
       "id": "p25",
-      "mx": 825,
-      "my": 473,
+      "mx": 647,
+      "my": 5334,
       "name": "Paolo"
     },
     "p26": {
       "id": "p26",
-      "mx": 1009,
-      "my": 472,
+      "mx": 433,
+      "my": 5334,
       "name": "Manuela"
     },
     "p27": {
       "id": "p27",
-      "mx": 1108,
-      "my": 686,
+      "mx": 1184,
+      "my": 5555,
       "name": "Matteo"
     },
     "p28": {
       "id": "p28",
-      "mx": 1268,
-      "my": 699,
+      "mx": 720,
+      "my": 5555,
       "name": "Andrea"
     },
     "p30": {
       "id": "p30",
-      "mx": 1572,
-      "my": -179,
+      "mx": 1518,
+      "my": 4877,
       "name": "Vitellio Caramaschi",
       "note": "nonno · Libro, pp. 79-80",
       "birth": "1894",
@@ -829,96 +829,96 @@
     },
     "p31": {
       "id": "p31",
-      "mx": 1364,
-      "my": -179,
+      "mx": 1732,
+      "my": 4877,
       "name": "Erina Rodella",
       "note": "nonna · Libro, p. 80",
       "death": "1970"
     },
     "p32": {
       "id": "p32",
-      "mx": 1135,
-      "my": 34,
+      "mx": 1268,
+      "my": 4877,
       "name": "Santina Rossato"
     },
     "p33": {
       "id": "p33",
-      "mx": 1675,
-      "my": 145,
+      "mx": 1971,
+      "my": 5118,
       "name": "Emilia",
       "birth": "1941"
     },
     "p34": {
       "id": "p34",
-      "mx": 2236,
-      "my": 151,
+      "mx": 2435,
+      "my": 5118,
       "name": "Adriana",
       "birth": "1924"
     },
     "p52": {
       "id": "p52",
-      "mx": 733,
-      "my": 724,
+      "mx": -922,
+      "my": 5555,
       "name": "Tomas Vodak",
       "note": "Kromieriz, Copenhagen",
       "birth": "13/09/1998"
     },
     "p53": {
       "id": "p53",
-      "mx": 1333,
-      "my": 791,
+      "mx": 827,
+      "my": 5796,
       "name": "Nicola Caramaschi",
       "note": "Born in Suzzara, Mantova",
       "birth": "2026"
     },
     "p54": {
       "id": "p54",
-      "mx": 1445,
-      "my": 709,
+      "mx": 934,
+      "my": 5555,
       "name": "Rebecca"
     },
     "p63": {
       "id": "p63",
-      "mx": 72,
-      "my": 689,
+      "mx": -208,
+      "my": 5555,
       "name": "Matteo",
       "note": "Born in Mantova. Living in Denmark.",
       "birth": "20/06/1990"
     },
     "p65": {
       "id": "p65",
-      "mx": -105,
-      "my": 838,
+      "mx": -226,
+      "my": 5796,
       "name": "Sofia Lin",
       "note": "Born in Denmark",
       "birth": "24/01/2019"
     },
     "p66": {
       "id": "p66",
-      "mx": -89,
-      "my": 673,
+      "mx": 6,
+      "my": 5555,
       "name": "Jingwen Lin",
       "note": "Born in Zhanjiang, China. Living in Denmark.",
       "birth": "17/03/1983"
     },
     "p67": {
       "id": "p67",
-      "mx": 93,
-      "my": 841,
+      "mx": 24,
+      "my": 5796,
       "name": "Emily Lin",
       "note": "Born in Denmark",
       "birth": "05/12/2021"
     },
     "p68": {
       "id": "p68",
-      "mx": 963,
-      "my": 24,
+      "mx": 1054,
+      "my": 4877,
       "name": "Edoardo Parladore"
     },
     "p69": {
       "id": "p69",
-      "mx": 1471,
-      "my": 142,
+      "mx": 1721,
+      "my": 5118,
       "name": "Anna",
       "note": "Libro, p. 80",
       "birth": "1925",
@@ -926,345 +926,345 @@
     },
     "p71": {
       "id": "p71",
-      "mx": 1278,
-      "my": 304,
+      "mx": 1489,
+      "my": 5334,
       "name": "Don Augusto"
     },
     "p72": {
       "id": "p72",
-      "mx": 1585,
-      "my": 303,
+      "mx": 1239,
+      "my": 5334,
       "name": "Carlo"
     },
     "p73": {
       "id": "p73",
-      "mx": 1721,
-      "my": 424,
+      "mx": 1953,
+      "my": 5334,
       "name": "Marco Mambrini"
     },
     "p74": {
       "id": "p74",
-      "mx": 2028,
-      "my": 348,
+      "mx": 2417,
+      "my": 5334,
       "name": "Bruno Borgonovi"
     },
     "p75": {
       "id": "p75",
-      "mx": 2269,
-      "my": 345,
+      "mx": 2917,
+      "my": 5334,
       "name": "Giovanni Borgonovi"
     },
     "p76": {
       "id": "p76",
-      "mx": 2564,
-      "my": 333,
+      "mx": 3381,
+      "my": 5334,
       "name": "Mauro Borgonovi"
     },
     "p77": {
       "id": "p77",
-      "mx": 2819,
-      "my": 331,
+      "mx": 2667,
+      "my": 5334,
       "name": "Anna Borgonovi"
     },
     "p78": {
       "id": "p78",
-      "mx": 2807,
-      "my": 513,
+      "mx": 2667,
+      "my": 5555,
       "name": "Leonardo Cacciarella"
     },
     "p79": {
       "id": "p79",
-      "mx": 1750,
-      "my": 590,
+      "mx": 1846,
+      "my": 5555,
       "name": "Filippo"
     },
     "p80": {
       "id": "p80",
-      "mx": 2021,
-      "my": 580,
+      "mx": 2317,
+      "my": 5555,
       "name": "Federica"
     },
     "p81": {
       "id": "p81",
-      "mx": 2305,
-      "my": 567,
+      "mx": 3024,
+      "my": 5555,
       "name": "Samuele"
     },
     "p83": {
       "id": "p83",
-      "mx": -2164,
-      "my": 110,
+      "mx": 183,
+      "my": 5334,
       "name": "Yong Lin",
       "note": "Born in Zhanjiang, China",
       "birth": "1956"
     },
     "p84": {
       "id": "p84",
-      "mx": -1919,
-      "my": 114,
+      "mx": -31,
+      "my": 5334,
       "name": "Mei Qing Huan"
     },
     "p85": {
       "id": "p85",
-      "mx": -2081,
-      "my": 267,
+      "mx": 256,
+      "my": 5555,
       "name": "Fon",
       "birth": "1986"
     },
     "p86": {
       "id": "p86",
-      "mx": -1910,
-      "my": 273,
+      "mx": 470,
+      "my": 5555,
       "name": "Amei"
     },
     "p87": {
       "id": "p87",
-      "mx": 767,
-      "my": 581,
+      "mx": -775,
+      "my": 5334,
       "name": "Dagmar Vodáková",
       "birth": "1966"
     },
     "p88": {
       "id": "p88",
-      "mx": 877,
-      "my": 636,
+      "mx": -989,
+      "my": 5334,
       "name": "Petr Vodák",
       "birth": "1964"
     },
     "p89": {
       "id": "p89",
-      "mx": 933,
-      "my": 744,
+      "mx": -1386,
+      "my": 5555,
       "name": "Petr Vodák",
       "birth": "1993"
     },
     "p91": {
       "id": "p91",
-      "mx": 961,
-      "my": 898,
+      "mx": -1279,
+      "my": 5796,
       "name": "Daniel Vodák",
       "birth": "2026"
     },
     "p92": {
       "id": "p92",
-      "mx": 741,
-      "my": 825,
+      "mx": -1172,
+      "my": 5555,
       "name": "Mirka Vodáková",
       "birth": "1993"
     },
     "p93": {
       "id": "p93",
-      "mx": 66,
-      "my": -20,
+      "mx": -1552,
+      "my": 4877,
       "name": "Grazie Danieli"
     },
     "p94": {
       "id": "p94",
-      "mx": 244,
-      "my": -16,
+      "mx": -1766,
+      "my": 4877,
       "name": "Rocco Pio Zanetti",
       "note": "Commerciante"
     },
     "p95": {
       "id": "p95",
-      "mx": -820,
-      "my": 20,
+      "mx": -2536,
+      "my": 4877,
       "name": "Vincenzo Molinari",
       "note": "Cavaliere, ingegnere"
     },
     "p96": {
       "id": "p96",
-      "mx": -654,
-      "my": 57,
+      "mx": -2322,
+      "my": 4877,
       "name": "Bice Superchi",
       "death": "1933"
     },
     "p97": {
       "id": "p97",
-      "mx": -1425,
-      "my": 412,
+      "mx": -2546,
+      "my": 5118,
       "name": "Alfredo"
     },
     "p98": {
       "id": "p98",
-      "mx": -740,
-      "my": 220,
+      "mx": -3051,
+      "my": 5118,
       "name": "Carlo"
     },
     "p99": {
       "id": "p99",
-      "mx": -473,
-      "my": 256,
+      "mx": -2082,
+      "my": 5118,
       "name": "Alberto"
     },
     "p100": {
       "id": "p100",
-      "mx": -1009,
-      "my": 489,
+      "mx": -3131,
+      "my": 5334,
       "name": "Alberto"
     },
     "p101": {
       "id": "p101",
-      "mx": -1108,
-      "my": 405,
+      "mx": -3595,
+      "my": 5334,
       "name": "Marco"
     },
     "p102": {
       "id": "p102",
-      "mx": -930,
-      "my": 663,
+      "mx": -3238,
+      "my": 5555,
       "name": "Arianna"
     },
     "p103": {
       "id": "p103",
-      "mx": -880,
-      "my": 484,
+      "mx": -3345,
+      "my": 5334,
       "name": "Angela"
     },
     "p104": {
       "id": "p104",
-      "mx": -1595,
-      "my": 396,
+      "mx": -2332,
+      "my": 5118,
       "name": "Silvana"
     },
     "p105": {
       "id": "p105",
-      "mx": -1265,
-      "my": 534,
+      "mx": -2167,
+      "my": 5334,
       "name": "Cristina"
     },
     "p106": {
       "id": "p106",
-      "mx": -1470,
-      "my": 564,
+      "mx": -2417,
+      "my": 5334,
       "name": "Umberto"
     },
     "p107": {
       "id": "p107",
-      "mx": -992,
-      "my": 65,
+      "mx": -2796,
+      "my": 5118,
       "name": "Anna Gorla"
     },
     "p108": {
       "id": "p108",
-      "mx": -1780,
-      "my": 482,
+      "mx": -2667,
+      "my": 5334,
       "name": "Franca"
     },
     "p109": {
       "id": "p109",
-      "mx": -1952,
-      "my": 483,
+      "mx": -2881,
+      "my": 5334,
       "name": "Ovidio",
       "note": "Imprenditore"
     },
     "p110": {
       "id": "p110",
-      "mx": -1699,
-      "my": 577,
+      "mx": -2899,
+      "my": 5555,
       "name": "Anna"
     },
     "p111": {
       "id": "p111",
-      "mx": -1931,
-      "my": 577,
+      "mx": -2649,
+      "my": 5555,
       "name": "Carlo"
     },
     "p112": {
       "id": "p112",
-      "mx": -1520,
-      "my": 695,
+      "mx": -2136,
+      "my": 5555,
       "name": "Laura",
       "note": "PhD Biology, Denmark"
     },
     "p113": {
       "id": "p113",
-      "mx": -1337,
-      "my": 699,
+      "mx": -2386,
+      "my": 5555,
       "name": "Francesco"
     },
     "p114": {
       "id": "p114",
-      "mx": 474,
-      "my": 241,
+      "mx": -813,
+      "my": 5118,
       "name": "Antonio Copelli"
     },
     "p115": {
       "id": "p115",
-      "mx": 632,
-      "my": 251,
+      "mx": -1027,
+      "my": 5118,
       "name": "Luigia"
     },
     "p116": {
       "id": "p116",
-      "mx": 1239,
-      "my": 476,
+      "mx": -1239,
+      "my": 5334,
       "name": "Ilaria"
     },
     "p117": {
       "id": "p117",
-      "mx": 1427,
-      "my": 445,
+      "mx": -1453,
+      "my": 5334,
       "name": "Bellani Massimo"
     },
     "p118": {
       "id": "p118",
-      "mx": 1354,
-      "my": 603,
+      "mx": -1636,
+      "my": 5555,
       "name": "Alessia"
     },
     "p119": {
       "id": "p119",
-      "mx": 455,
-      "my": 5,
+      "mx": -838,
+      "my": 4877,
       "name": "Copelli Giuseppe"
     },
     "p120": {
       "id": "p120",
-      "mx": 637,
-      "my": 30,
+      "mx": -624,
+      "my": 4877,
       "name": "Maria Fornasari"
     },
     "p121": {
       "id": "p121",
-      "mx": 672,
-      "my": 140,
+      "mx": -1088,
+      "my": 4877,
       "name": "Rino Zampolli"
     },
     "p122": {
       "id": "p122",
-      "mx": 838,
-      "my": 152,
+      "mx": -1302,
+      "my": 4877,
       "name": "Nerina Melli"
     },
     "p123": {
       "id": "p123",
-      "mx": 985,
-      "my": -159,
+      "mx": 1323,
+      "my": 4565,
       "name": "Augusto Rossato"
     },
     "p124": {
       "id": "p124",
-      "mx": 1133,
-      "my": -136,
+      "mx": 1537,
+      "my": 4565,
       "name": "Rosa Sinico"
     },
     "p125": {
       "id": "p125",
-      "mx": 733,
-      "my": -161,
+      "mx": 859,
+      "my": 4565,
       "name": "Angelo Parladore"
     },
     "p126": {
       "id": "p126",
-      "mx": 567,
-      "my": -144,
+      "mx": 1073,
+      "my": 4565,
       "name": "Maria"
     },
     "p127": {
       "id": "p127",
-      "mx": 1776,
-      "my": -124,
+      "mx": 804,
+      "my": 4877,
       "name": "Don Luigi",
       "note": "Parroco a Sailetto, dove una via porta il suo nome · Libro, pp. 79, 81",
       "birth": "1899",
@@ -1272,8 +1272,8 @@
     },
     "p128": {
       "id": "p128",
-      "mx": 2000,
-      "my": -112,
+      "mx": 554,
+      "my": 4877,
       "name": "Enore",
       "note": "Libro, p. 79",
       "birth": "1904",
@@ -1281,8 +1281,8 @@
     },
     "p129": {
       "id": "p129",
-      "mx": 2275,
-      "my": -100,
+      "mx": -160,
+      "my": 4877,
       "name": "Onorio",
       "note": "Libro, p. 79",
       "birth": "1902",
@@ -1290,8 +1290,8 @@
     },
     "p130": {
       "id": "p130",
-      "mx": 2699,
-      "my": -98,
+      "mx": 304,
+      "my": 4877,
       "name": "Guido",
       "note": "Libro, pp. 79, 81",
       "birth": "1895 o 1896",
@@ -1299,20 +1299,20 @@
     },
     "p131": {
       "id": "p131",
-      "mx": 2363,
-      "my": 429,
+      "mx": 3131,
+      "my": 5334,
       "name": "Nadia"
     },
     "p132": {
       "id": "p132",
-      "mx": 2452,
-      "my": 124,
+      "mx": 2649,
+      "my": 5118,
       "name": "Gino Borgonovi"
     },
     "p133": {
       "id": "p133",
-      "mx": 1863,
-      "my": -530,
+      "mx": 395,
+      "my": 4565,
       "name": "Odoardo Felice Caramaschi",
       "note": "Detto anche Edoardo, nato a Tabellano · Libro, pp. 78-79",
       "birth": "1865",
@@ -1320,14 +1320,14 @@
     },
     "p134": {
       "id": "p134",
-      "mx": 2069,
-      "my": -530,
+      "mx": 609,
+      "my": 4565,
       "name": "Sinfonille Ruggenini"
     },
     "p135": {
       "id": "p135",
-      "mx": 2001,
-      "my": -770,
+      "mx": -971,
+      "my": 4237,
       "name": "Luigi Vincenzo Caramaschi",
       "note": "Nato a Riva · Libro, pp. 57, 78",
       "birth": "1837",
@@ -1335,8 +1335,8 @@
     },
     "p136": {
       "id": "p136",
-      "mx": 1896,
-      "my": -1500,
+      "mx": -664,
+      "my": 3905,
       "name": "Giovanni Battista Caramaschi",
       "note": "Nato a Tabellano, dal 1842 alla Corte Mora di Polesine · Libro, pp. 47, 56-57",
       "birth": "1803",
@@ -1344,56 +1344,56 @@
     },
     "p137": {
       "id": "p137",
-      "mx": 1875,
-      "my": 140,
+      "mx": 2185,
+      "my": 5118,
       "name": "Sauro Mambrini"
     },
     "p138": {
       "id": "p138",
-      "mx": 1315,
-      "my": 70,
+      "mx": 1507,
+      "my": 5118,
       "name": "Francesco Rossato"
     },
     "p139": {
       "id": "p139",
-      "mx": 1891,
-      "my": 452,
+      "mx": 1739,
+      "my": 5334,
       "name": "Elena"
     },
     "p140": {
       "id": "p140",
-      "mx": 2109,
-      "my": 425,
+      "mx": 2203,
+      "my": 5334,
       "name": "Luisa"
     },
     "p141": {
       "id": "p141",
-      "mx": 2013,
-      "my": 740,
+      "mx": 2317,
+      "my": 5796,
       "name": "Filippo"
     },
     "p142": {
       "id": "p142",
-      "mx": 2614,
-      "my": 428,
+      "mx": 3595,
+      "my": 5334,
       "name": "Morena"
     },
     "p143": {
       "id": "p143",
-      "mx": 1470,
-      "my": 63,
+      "mx": 1293,
+      "my": 5118,
       "name": "Giulia Tagliati"
     },
     "p144": {
       "id": "p144",
-      "mx": 1409,
-      "my": 363,
+      "mx": 989,
+      "my": 5334,
       "name": "Giovanni"
     },
     "p145": {
       "id": "p145",
-      "mx": 1896,
-      "my": -1715,
+      "mx": -664,
+      "my": 3648,
       "name": "Vincenzo Caramaschi",
       "note": "Nato a Tabellano · Libro, pp. 47, 53",
       "birth": "1775",
@@ -1401,8 +1401,8 @@
     },
     "p146": {
       "id": "p146",
-      "mx": 1896,
-      "my": -1930,
+      "mx": -664,
+      "my": 3376,
       "name": "Giovanni Battista Caramaschi",
       "note": "Libro, pp. 47, 53",
       "birth": "1741",
@@ -1410,8 +1410,8 @@
     },
     "p147": {
       "id": "p147",
-      "mx": 1896,
-      "my": -2145,
+      "mx": -664,
+      "my": 3099,
       "name": "Francesco Caramaschi",
       "note": "Vivevano nella borgata di Riva, Luzzara · Libro, pp. 47, 53",
       "birth": "1711",
@@ -1419,8 +1419,8 @@
     },
     "p148": {
       "id": "p148",
-      "mx": 1896,
-      "my": -2360,
+      "mx": -664,
+      "my": 2862,
       "name": "Giovanni Caramaschi",
       "note": "Libro, pp. 47, 53",
       "birth": "1670",
@@ -1428,8 +1428,8 @@
     },
     "p149": {
       "id": "p149",
-      "mx": 1896,
-      "my": -2575,
+      "mx": -664,
+      "my": 2625,
       "name": "Battista Caramaschi",
       "note": "Libro, pp. 47, 53",
       "birth": "1645",
@@ -1437,8 +1437,8 @@
     },
     "p150": {
       "id": "p150",
-      "mx": 1896,
-      "my": -2790,
+      "mx": -664,
+      "my": 2348,
       "name": "Giulio Caramaschi",
       "note": "Il primo a chiamarsi Caramaschi · Libro, pp. 42, 45-47",
       "birth": "1620",
@@ -1446,15 +1446,15 @@
     },
     "p151": {
       "id": "p151",
-      "mx": 2106,
-      "my": -2790,
+      "mx": -450,
+      "my": 2348,
       "name": "Siliprandi Margherita",
       "note": "Nel libro anche Bernardelli; sposati nel 1641 · Libro, pp. 42, 46"
     },
     "p152": {
       "id": "p152",
-      "mx": 2001,
-      "my": -4725,
+      "mx": -557,
+      "my": 0,
       "name": "Salomone da Crema",
       "note": "Capostipite, vivente nel 1424 · Libro, pp. 5, 42",
       "birth": "circa 1360",
@@ -1462,8 +1462,8 @@
     },
     "p153": {
       "id": "p153",
-      "mx": 1896,
-      "my": -4510,
+      "mx": -664,
+      "my": 278,
       "name": "Melchiorre da Crema",
       "note": "Libro, pp. 5-6, 42",
       "birth": "circa 1390",
@@ -1471,8 +1471,8 @@
     },
     "p154": {
       "id": "p154",
-      "mx": 2106,
-      "my": -4510,
+      "mx": -450,
+      "my": 278,
       "name": "Giovanna",
       "note": "Ancora vivente nel 1466 · Libro, pp. 5-6",
       "birth": "",
@@ -1480,8 +1480,8 @@
     },
     "p155": {
       "id": "p155",
-      "mx": 1896,
-      "my": -4295,
+      "mx": -664,
+      "my": 536,
       "name": "Bartolomeo da Crema",
       "note": "Libro, pp. 5, 42",
       "birth": "circa 1416",
@@ -1489,8 +1489,8 @@
     },
     "p156": {
       "id": "p156",
-      "mx": 2106,
-      "my": -4295,
+      "mx": -450,
+      "my": 536,
       "name": "Giovanna Accorsi",
       "note": "Libro, pp. 5, 42",
       "birth": "",
@@ -1498,8 +1498,8 @@
     },
     "p157": {
       "id": "p157",
-      "mx": 1896,
-      "my": -4080,
+      "mx": -664,
+      "my": 773,
       "name": "Giovanni Antonio da Crema",
       "note": "Libro, pp. 42, 45",
       "birth": "circa 1450",
@@ -1507,8 +1507,8 @@
     },
     "p158": {
       "id": "p158",
-      "mx": 2106,
-      "my": -4080,
+      "mx": -450,
+      "my": 773,
       "name": "Giovannina Malio",
       "note": "Libro, pp. 42, 45",
       "birth": "",
@@ -1516,8 +1516,8 @@
     },
     "p159": {
       "id": "p159",
-      "mx": 2001,
-      "my": -3865,
+      "mx": -557,
+      "my": 1066,
       "name": "Bernardino da Crema",
       "note": "Poi Cremaschi · Libro, pp. 42, 45",
       "birth": "circa 1480",
@@ -1525,8 +1525,8 @@
     },
     "p160": {
       "id": "p160",
-      "mx": 1896,
-      "my": -3650,
+      "mx": -664,
+      "my": 1344,
       "name": "Michele Cremaschi",
       "note": "Libro, pp. 42, 45",
       "birth": "circa 1520",
@@ -1534,8 +1534,8 @@
     },
     "p161": {
       "id": "p161",
-      "mx": 2106,
-      "my": -3650,
+      "mx": -450,
+      "my": 1344,
       "name": "Maria Tortella",
       "note": "Sposati nel 1552 · Libro, pp. 42, 45",
       "birth": "",
@@ -1543,8 +1543,8 @@
     },
     "p162": {
       "id": "p162",
-      "mx": 1896,
-      "my": -3435,
+      "mx": -664,
+      "my": 1602,
       "name": "Giovanni Antonio Cremaschi",
       "note": "Libro, pp. 42, 45",
       "birth": "1555",
@@ -1552,8 +1552,8 @@
     },
     "p163": {
       "id": "p163",
-      "mx": 2106,
-      "my": -3435,
+      "mx": -450,
+      "my": 1602,
       "name": "Santa Cani",
       "note": "Sposati nel 1578 · Libro, pp. 42, 45",
       "birth": "",
@@ -1561,8 +1561,8 @@
     },
     "p164": {
       "id": "p164",
-      "mx": 1896,
-      "my": -3220,
+      "mx": -664,
+      "my": 1874,
       "name": "Michele Cremaschi",
       "note": "Libro, pp. 42, 45",
       "birth": "1579",
@@ -1570,8 +1570,8 @@
     },
     "p165": {
       "id": "p165",
-      "mx": 2106,
-      "my": -3220,
+      "mx": -450,
+      "my": 1874,
       "name": "Antonia Mescoli",
       "note": "Sposati nel 1597 · Libro, pp. 42, 45",
       "birth": "",
@@ -1579,8 +1579,8 @@
     },
     "p166": {
       "id": "p166",
-      "mx": 1896,
-      "my": -3005,
+      "mx": -664,
+      "my": 2111,
       "name": "Battistino Cremaschi",
       "note": "Libro, pp. 42, 45",
       "birth": "circa 1600",
@@ -1588,8 +1588,8 @@
     },
     "p167": {
       "id": "p167",
-      "mx": 2106,
-      "my": -3005,
+      "mx": -450,
+      "my": 2111,
       "name": "Margherita Ravanelli",
       "note": "Sposati nel 1619 · Libro, pp. 42, 45",
       "birth": "",
@@ -1597,8 +1597,8 @@
     },
     "p168": {
       "id": "p168",
-      "mx": 2106,
-      "my": -2575,
+      "mx": -450,
+      "my": 2625,
       "name": "Susanna Maldotti",
       "note": "Sposati nel 1666 · Libro, pp. 47, 53",
       "birth": "",
@@ -1606,8 +1606,8 @@
     },
     "p169": {
       "id": "p169",
-      "mx": 2106,
-      "my": -2360,
+      "mx": -450,
+      "my": 2862,
       "name": "Anna Maria Chierici",
       "note": "Libro, pp. 47, 53",
       "birth": "",
@@ -1615,8 +1615,8 @@
     },
     "p170": {
       "id": "p170",
-      "mx": 2106,
-      "my": -2145,
+      "mx": -450,
+      "my": 3099,
       "name": "Anna Maria Bisi",
       "note": "Sposati nel 1739 · Libro, pp. 47, 53",
       "birth": "",
@@ -1624,8 +1624,8 @@
     },
     "p171": {
       "id": "p171",
-      "mx": 2106,
-      "my": -1930,
+      "mx": -450,
+      "my": 3376,
       "name": "Caterina Acerbi",
       "note": "Sposati nel 1774 · Libro, pp. 47, 53",
       "birth": "",
@@ -1633,8 +1633,8 @@
     },
     "p172": {
       "id": "p172",
-      "mx": 2106,
-      "my": -1715,
+      "mx": -450,
+      "my": 3648,
       "name": "Caterina Avanzi",
       "note": "Sposati nel 1799 · Libro, pp. 47, 53",
       "birth": "",
@@ -1642,8 +1642,8 @@
     },
     "p173": {
       "id": "p173",
-      "mx": 2106,
-      "my": -1500,
+      "mx": -450,
+      "my": 3905,
       "name": "Angela Boiani",
       "note": "Di San Martino di Guastalla, sposati nel 1825 · Libro, pp. 56-57",
       "birth": "1808",
@@ -1651,8 +1651,8 @@
     },
     "p174": {
       "id": "p174",
-      "mx": 1204,
-      "my": -1010,
+      "mx": -2935,
+      "my": 4237,
       "name": "Margherita Paola Caramaschi",
       "note": "Segnato/a con + nel libro · Libro, p. 57",
       "birth": "1827",
@@ -1660,8 +1660,8 @@
     },
     "p175": {
       "id": "p175",
-      "mx": 1316,
-      "my": -1220,
+      "mx": -2685,
+      "my": 4237,
       "name": "Modesta Caterina Caramaschi",
       "note": "Libro, p. 57",
       "birth": "1828",
@@ -1669,8 +1669,8 @@
     },
     "p176": {
       "id": "p176",
-      "mx": 1428,
-      "my": -1010,
+      "mx": -2435,
+      "my": 4237,
       "name": "Gaetano Giulio Telesforo Caramaschi",
       "note": "Segnato/a con + nel libro · Libro, p. 57",
       "birth": "1830",
@@ -1678,8 +1678,8 @@
     },
     "p177": {
       "id": "p177",
-      "mx": 1540,
-      "my": -1220,
+      "mx": -2185,
+      "my": 4237,
       "name": "Pietro Caramaschi",
       "note": "Libro, p. 57",
       "birth": "1831",
@@ -1687,8 +1687,8 @@
     },
     "p178": {
       "id": "p178",
-      "mx": 1652,
-      "my": -1010,
+      "mx": -1935,
+      "my": 4237,
       "name": "Cunegonda Caramaschi",
       "note": "Libro, p. 57",
       "birth": "1833",
@@ -1696,8 +1696,8 @@
     },
     "p179": {
       "id": "p179",
-      "mx": 1764,
-      "my": -1220,
+      "mx": -1685,
+      "my": 4237,
       "name": "Gaetano Caramaschi",
       "note": "Segnato/a con + nel libro · Libro, p. 57",
       "birth": "1834",
@@ -1705,8 +1705,8 @@
     },
     "p180": {
       "id": "p180",
-      "mx": 1876,
-      "my": -1010,
+      "mx": -1435,
+      "my": 4237,
       "name": "Gaetano Caramaschi",
       "note": "Libro, p. 57",
       "birth": "1836",
@@ -1714,8 +1714,8 @@
     },
     "p181": {
       "id": "p181",
-      "mx": 2126,
-      "my": -1010,
+      "mx": -507,
+      "my": 4237,
       "name": "Margherita Caterina Caramaschi",
       "note": "Segnato/a con + nel libro · Libro, p. 57",
       "birth": "1839",
@@ -1723,8 +1723,8 @@
     },
     "p182": {
       "id": "p182",
-      "mx": 2238,
-      "my": -1220,
+      "mx": -257,
+      "my": 4237,
       "name": "Caterina Caramaschi",
       "note": "Libro, p. 57",
       "birth": "1840",
@@ -1732,8 +1732,8 @@
     },
     "p183": {
       "id": "p183",
-      "mx": 2350,
-      "my": -1010,
+      "mx": -7,
+      "my": 4237,
       "name": "Antonio Caramaschi",
       "note": "Libro, p. 57",
       "birth": "1842",
@@ -1741,8 +1741,8 @@
     },
     "p184": {
       "id": "p184",
-      "mx": 2462,
-      "my": -1220,
+      "mx": 243,
+      "my": 4237,
       "name": "Lucia Luigia Caramaschi",
       "note": "Libro, p. 57",
       "birth": "1843",
@@ -1750,8 +1750,8 @@
     },
     "p185": {
       "id": "p185",
-      "mx": 2574,
-      "my": -1010,
+      "mx": 493,
+      "my": 4237,
       "name": "Maria Caramaschi",
       "note": "Segnato/a con + nel libro · Libro, p. 57",
       "birth": "1845",
@@ -1759,8 +1759,8 @@
     },
     "p186": {
       "id": "p186",
-      "mx": 2686,
-      "my": -1220,
+      "mx": 743,
+      "my": 4237,
       "name": "Marco Caramaschi",
       "note": "Libro, p. 57",
       "birth": "1846",
@@ -1768,8 +1768,8 @@
     },
     "p187": {
       "id": "p187",
-      "mx": 2798,
-      "my": -1010,
+      "mx": 993,
+      "my": 4237,
       "name": "Maria Caramaschi",
       "note": "Segnato/a con + nel libro · Libro, p. 57",
       "birth": "1847",
@@ -1777,8 +1777,8 @@
     },
     "p188": {
       "id": "p188",
-      "mx": 2910,
-      "my": -1220,
+      "mx": 1243,
+      "my": 4237,
       "name": "Carlo Ignazio Caramaschi",
       "note": "Libro, p. 57",
       "birth": "1849",
@@ -1786,8 +1786,8 @@
     },
     "p189": {
       "id": "p189",
-      "mx": 3022,
-      "my": -1010,
+      "mx": 1493,
+      "my": 4237,
       "name": "Attilio Giacomo Caramaschi",
       "note": "Segnato/a con + nel libro · Libro, p. 57",
       "birth": "1850",
@@ -1795,8 +1795,8 @@
     },
     "p190": {
       "id": "p190",
-      "mx": 3134,
-      "my": -1220,
+      "mx": 1743,
+      "my": 4237,
       "name": "Francesco Caramaschi",
       "note": "Segnato/a con + nel libro · Libro, p. 57",
       "birth": "1851",
@@ -1804,8 +1804,8 @@
     },
     "p191": {
       "id": "p191",
-      "mx": 1789,
-      "my": -770,
+      "mx": -757,
+      "my": 4237,
       "name": "Pasqua Castagnoli",
       "note": "Sposati nel 1861 · Libro, p. 78",
       "birth": "",
@@ -1813,8 +1813,8 @@
     },
     "p192": {
       "id": "p192",
-      "mx": 2213,
-      "my": -770,
+      "mx": -1185,
+      "my": 4237,
       "name": "Albina Donelli",
       "note": "Sposati nel 1902 · Libro, p. 78",
       "birth": "1857",
@@ -1822,8 +1822,8 @@
     },
     "p193": {
       "id": "p193",
-      "mx": 1110,
-      "my": -600,
+      "mx": 1787,
+      "my": 4565,
       "name": "Vitellio Camillo Caramaschi",
       "note": "Morto a Spilimbergo (Udine) · Libro, p. 78",
       "birth": "1862",
@@ -1831,8 +1831,8 @@
     },
     "p194": {
       "id": "p194",
-      "mx": 1330,
-      "my": -550,
+      "mx": -69,
+      "my": 4565,
       "name": "Romilda Caramaschi",
       "note": "Libro, p. 78",
       "birth": "1863",
@@ -1840,8 +1840,8 @@
     },
     "p195": {
       "id": "p195",
-      "mx": 1540,
-      "my": -550,
+      "mx": 145,
+      "my": 4565,
       "name": "D. Compagnoni",
       "note": "Libro, p. 78",
       "birth": "",
@@ -1849,8 +1849,8 @@
     },
     "p196": {
       "id": "p196",
-      "mx": 2270,
-      "my": -550,
+      "mx": -1533,
+      "my": 4565,
       "name": "Rosa Caramaschi",
       "note": "Libro, p. 78",
       "birth": "1867",
@@ -1858,8 +1858,8 @@
     },
     "p197": {
       "id": "p197",
-      "mx": 2482,
-      "my": -550,
+      "mx": -1747,
+      "my": 4565,
       "name": "E. Moretti",
       "note": "Libro, p. 78",
       "birth": "",
@@ -1867,8 +1867,8 @@
     },
     "p198": {
       "id": "p198",
-      "mx": 2694,
-      "my": -550,
+      "mx": -783,
+      "my": 4565,
       "name": "Anselmo Caramaschi",
       "note": "Libro, p. 78",
       "birth": "1868",
@@ -1876,8 +1876,8 @@
     },
     "p199": {
       "id": "p199",
-      "mx": 2906,
-      "my": -550,
+      "mx": -1033,
+      "my": 4565,
       "name": "Regina Caramaschi",
       "note": "Libro, p. 78",
       "birth": "1871",
@@ -1885,8 +1885,8 @@
     },
     "p200": {
       "id": "p200",
-      "mx": 3118,
-      "my": -550,
+      "mx": -1283,
+      "my": 4565,
       "name": "Anselmo Caramaschi",
       "note": "Libro, p. 78",
       "birth": "1872",
@@ -1894,8 +1894,8 @@
     },
     "p201": {
       "id": "p201",
-      "mx": 3330,
-      "my": -550,
+      "mx": -533,
+      "my": 4565,
       "name": "Angela Caramaschi",
       "note": "Libro, p. 78",
       "birth": "1875",
@@ -1903,8 +1903,8 @@
     },
     "p202": {
       "id": "p202",
-      "mx": 3542,
-      "my": -550,
+      "mx": -319,
+      "my": 4565,
       "name": "Giuseppe Musi",
       "note": "Sposati nel 1898 · Libro, p. 78",
       "birth": "1869",
@@ -1912,8 +1912,8 @@
     },
     "p203": {
       "id": "p203",
-      "mx": 3754,
-      "my": -550,
+      "mx": -1997,
+      "my": 4565,
       "name": "Emilia Caramaschi",
       "note": "Libro, p. 78",
       "birth": "1876",
@@ -1921,8 +1921,8 @@
     },
     "p204": {
       "id": "p204",
-      "mx": 3966,
-      "my": -550,
+      "mx": -2211,
+      "my": 4565,
       "name": "Er. Moretti",
       "note": "Libro, p. 78",
       "birth": "",
@@ -1930,8 +1930,8 @@
     },
     "p205": {
       "id": "p205",
-      "mx": 1110,
-      "my": -395,
+      "mx": 1982,
+      "my": 4877,
       "name": "Vitelia Caramaschi",
       "note": "Libro, p. 78",
       "birth": "1882",
@@ -1939,8 +1939,8 @@
     },
     "p206": {
       "id": "p206",
-      "mx": 900,
-      "my": -395,
+      "mx": 2196,
+      "my": 4877,
       "name": "Alessandro Ferrari",
       "note": "Libro, p. 78",
       "birth": "",
@@ -1948,8 +1948,8 @@
     },
     "p207": {
       "id": "p207",
-      "mx": 2911,
-      "my": -98,
+      "mx": 90,
+      "my": 4877,
       "name": "Edvige Fantuzzi",
       "note": "Libro, pp. 79, 81",
       "birth": "",
@@ -1957,8 +1957,8 @@
     },
     "p208": {
       "id": "p208",
-      "mx": 2487,
-      "my": -100,
+      "mx": -374,
+      "my": 4877,
       "name": "L. Amaini",
       "note": "Libro, p. 79",
       "birth": "",
@@ -1966,8 +1966,8 @@
     },
     "p209": {
       "id": "p209",
-      "mx": 2710,
-      "my": 90,
+      "mx": 115,
+      "my": 5118,
       "name": "Dolores Caramaschi",
       "note": "Libro, p. 81",
       "birth": "",
@@ -1975,8 +1975,8 @@
     },
     "p210": {
       "id": "p210",
-      "mx": 2922,
-      "my": 90,
+      "mx": -99,
+      "my": 5118,
       "name": "Francesco Chinali",
       "note": "Libro, p. 81",
       "birth": "",
@@ -1984,8 +1984,8 @@
     },
     "p211": {
       "id": "p211",
-      "mx": 3140,
-      "my": 90,
+      "mx": 365,
+      "my": 5118,
       "name": "Anna Caramaschi",
       "note": "Libro, p. 81",
       "birth": "",
@@ -1993,8 +1993,8 @@
     },
     "p212": {
       "id": "p212",
-      "mx": 3352,
-      "my": 90,
+      "mx": 579,
+      "my": 5118,
       "name": "Enzo Facchini",
       "note": "Libro, p. 81",
       "birth": "",
@@ -2002,8 +2002,8 @@
     },
     "p213": {
       "id": "p213",
-      "mx": 3570,
-      "my": 90,
+      "mx": -349,
+      "my": 5118,
       "name": "Silvana Caramaschi",
       "note": "Libro, p. 81",
       "birth": "",
@@ -2011,8 +2011,8 @@
     },
     "p214": {
       "id": "p214",
-      "mx": 3782,
-      "my": 90,
+      "mx": -563,
+      "my": 5118,
       "name": "Bruno Gavioli",
       "note": "Libro, p. 81",
       "birth": "",
