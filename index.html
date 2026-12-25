@@ -63,6 +63,17 @@ h1{font-family:'Cinzel',serif;font-size:clamp(1.2rem,2.6vw,1.9rem);font-weight:6
 .cnote{font-style:italic;font-size:1rem;color:#7d6532;margin-top:.08rem;}
 
 .diamond{position:absolute;width:12px;height:12px;background:var(--bg);border:1px solid var(--gold-dim);transform:rotate(45deg);}
+/* Century guides: they live outside #inner so labels stay at the left edge */
+#ages,#age-tags{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.age{position:absolute;left:0;right:0;}
+.age.shade{background:rgba(139,105,20,.055);}
+.age-line{position:absolute;left:0;right:0;border-top:1px solid #c9b07a;}
+.age-tag{position:absolute;left:0;margin-top:-.8rem;background:var(--gold);color:#fff;font-family:'EB Garamond',serif;
+  font-size:1.02rem;line-height:1.6rem;padding:0 .6rem 0 .5rem;border-radius:0 5px 5px 0;font-variant-numeric:lining-nums;}
+.jumps{position:absolute;left:.8rem;bottom:.9rem;z-index:6;display:flex;gap:.35rem;}
+.jumps button{min-width:44px;min-height:44px;padding:0 .75rem;border:1px solid var(--card-b);border-radius:10px;background:rgba(255,252,245,.96);
+  color:var(--gold);font-family:'EB Garamond',serif;font-size:1.05rem;font-variant-numeric:lining-nums;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1);}
+.jumps button:hover{border-color:var(--gold-dim);}
 #svg{position:absolute;top:0;left:0;pointer-events:none;overflow:visible;}
 
 /* Context quick-add toolbar that appears under a selected card */
@@ -306,7 +317,6 @@ body.bar-hidden .controls{display:none;}
   <div class="ctrl-divider"></div>
   <div class="ctrl-group">
     <button class="btn" onclick="zoomFit()" title="Centra e adatta l'albero">⊡ Adatta</button>
-    <button class="btn" onclick="resetLayout()" title="Riporta tutti alla disposizione automatica">↺ Riordina</button>
     <button class="btn" onclick="openStats()" title="Numeri e curiosità della famiglia">📊 Statistiche</button>
   </div>
   <div class="ctrl-divider"></div>
@@ -318,7 +328,14 @@ body.bar-hidden .controls{display:none;}
 </div>
 
 <div id="wrap">
+  <div id="ages"></div>
   <div id="inner"><svg id="svg"></svg></div>
+  <div id="age-tags"></div>
+  <nav class="jumps" aria-label="Vai a un periodo">
+    <button onclick="jumpTo('start')" title="Vai agli antenati più antichi">Origini</button>
+    <button onclick="jumpTo(1800)" title="Vai all'Ottocento">1800</button>
+    <button onclick="jumpTo('now')" title="Vai agli ultimi nati">Oggi</button>
+  </nav>
   <div class="hint" id="hint">
     <span class="hint-item">✋ Trascina lo sfondo per spostarti</span>
     <span class="hint-item">🔍 Scorri per ingrandire</span>
@@ -1020,297 +1037,297 @@ const DEFAULT = {
   },
   {
    "id": "u76",
-   "partners": [
-    "p152"
-   ],
    "children": [
     "p153"
+   ],
+   "partners": [
+    "p152"
    ]
   },
   {
    "id": "u77",
+   "children": [
+    "p155"
+   ],
    "partners": [
     "p153",
     "p154"
-   ],
-   "children": [
-    "p155"
    ]
   },
   {
    "id": "u78",
+   "children": [
+    "p157"
+   ],
    "partners": [
     "p155",
     "p156"
-   ],
-   "children": [
-    "p157"
    ]
   },
   {
    "id": "u79",
+   "children": [
+    "p159"
+   ],
    "partners": [
     "p157",
     "p158"
-   ],
-   "children": [
-    "p159"
    ]
   },
   {
    "id": "u80",
-   "partners": [
-    "p159"
-   ],
    "children": [
     "p160"
+   ],
+   "partners": [
+    "p159"
    ]
   },
   {
    "id": "u81",
+   "children": [
+    "p162"
+   ],
    "partners": [
     "p160",
     "p161"
-   ],
-   "children": [
-    "p162"
    ]
   },
   {
    "id": "u82",
+   "children": [
+    "p164"
+   ],
    "partners": [
     "p162",
     "p163"
-   ],
-   "children": [
-    "p164"
    ]
   },
   {
    "id": "u83",
+   "children": [
+    "p166"
+   ],
    "partners": [
     "p164",
     "p165"
-   ],
-   "children": [
-    "p166"
    ]
   },
   {
    "id": "u84",
+   "children": [
+    "p150"
+   ],
    "partners": [
     "p166",
     "p167"
-   ],
-   "children": [
-    "p150"
    ]
   },
   {
    "id": "u85",
+   "children": [],
    "partners": [
     "p135",
     "p192"
-   ],
-   "children": []
+   ]
   },
   {
    "id": "u86",
+   "children": [],
    "partners": [
     "p194",
     "p195"
-   ],
-   "children": []
+   ]
   },
   {
    "id": "u87",
+   "children": [],
    "partners": [
     "p196",
     "p197"
-   ],
-   "children": []
+   ]
   },
   {
    "id": "u88",
+   "children": [],
    "partners": [
     "p201",
     "p202"
-   ],
-   "children": []
+   ]
   },
   {
    "id": "u89",
+   "children": [],
    "partners": [
     "p203",
     "p204"
-   ],
-   "children": []
+   ]
   },
   {
    "id": "u90",
-   "partners": [
-    "p193"
-   ],
    "children": [
     "p205"
+   ],
+   "partners": [
+    "p193"
    ]
   },
   {
    "id": "u91",
+   "children": [],
    "partners": [
     "p205",
     "p206"
-   ],
-   "children": []
+   ]
   },
   {
    "id": "u92",
+   "children": [],
    "partners": [
     "p129",
     "p208"
-   ],
-   "children": []
+   ]
   },
   {
    "id": "u93",
+   "children": [],
    "partners": [
     "p209",
     "p210"
-   ],
-   "children": []
+   ]
   },
   {
    "id": "u94",
+   "children": [],
    "partners": [
     "p211",
     "p212"
-   ],
-   "children": []
+   ]
   },
   {
    "id": "u95",
+   "children": [],
    "partners": [
     "p213",
     "p214"
-   ],
-   "children": []
+   ]
   },
   {
    "id": "u96",
-   "partners": [
-    "p130",
-    "p207"
-   ],
    "children": [
     "p209",
     "p211",
     "p213"
+   ],
+   "partners": [
+    "p130",
+    "p207"
    ]
   }
  ],
  "persons": {
   "p1": {
    "id": "p1",
-   "mx": 1268,
-   "my": 184,
+   "mx": 1043,
+   "my": 5118,
    "name": "Alberto",
    "birth": "1931",
    "death": "2022"
   },
   "p2": {
    "id": "p2",
-   "mx": 1095,
-   "my": 172,
+   "mx": 829,
+   "my": 5118,
    "name": "Rosa Maria Parladore",
    "birth": "7.2.1936"
   },
   "p3": {
    "id": "p3",
-   "mx": 623,
-   "my": 479,
+   "mx": -281,
+   "my": 5334,
    "name": "Raffaele"
   },
   "p4": {
    "id": "p4",
-   "mx": 408,
-   "my": 446,
+   "mx": -495,
+   "my": 5334,
    "name": "Chiara Molinari",
    "bridge": "Molinari"
   },
   "p5": {
    "id": "p5",
-   "mx": 359,
-   "my": 674,
+   "mx": -458,
+   "my": 5555,
    "name": "Michele",
    "note": "Born in Mantova",
    "birth": "17/08/1992"
   },
   "p6": {
    "id": "p6",
-   "mx": 569,
-   "my": 680,
+   "mx": -708,
+   "my": 5555,
    "name": "Sara",
    "note": "Born in Mantova. Living in Denmark.",
    "birth": "16/07/1998"
   },
   "p11": {
    "id": "p11",
-   "mx": -112,
-   "my": 190,
+   "mx": -1678,
+   "my": 5118,
    "name": "Giulio Molinari"
   },
   "p12": {
    "id": "p12",
-   "mx": 84,
-   "my": 212,
+   "mx": -1464,
+   "my": 5118,
    "name": "Edda Molinari"
   },
   "p13": {
    "id": "p13",
-   "mx": -376,
-   "my": 411,
+   "mx": -1703,
+   "my": 5334,
    "name": "Paolo Molinari"
   },
   "p14": {
    "id": "p14",
-   "mx": -570,
-   "my": 409,
+   "mx": -1917,
+   "my": 5334,
    "name": "Daniela Sissa"
   },
   "p15": {
    "id": "p15",
-   "mx": -496,
-   "my": 551,
+   "mx": -1886,
+   "my": 5555,
    "name": "Penelope Molinari"
   },
   "p25": {
    "id": "p25",
-   "mx": 825,
-   "my": 473,
+   "mx": 647,
+   "my": 5334,
    "name": "Paolo"
   },
   "p26": {
    "id": "p26",
-   "mx": 1009,
-   "my": 472,
+   "mx": 433,
+   "my": 5334,
    "name": "Manuela"
   },
   "p27": {
    "id": "p27",
-   "mx": 1108,
-   "my": 686,
+   "mx": 1184,
+   "my": 5555,
    "name": "Matteo"
   },
   "p28": {
    "id": "p28",
-   "mx": 1268,
-   "my": 699,
+   "mx": 720,
+   "my": 5555,
    "name": "Andrea"
   },
   "p30": {
    "id": "p30",
-   "mx": 1572,
-   "my": -179,
+   "mx": 1518,
+   "my": 4877,
    "name": "Vitellio Caramaschi",
    "note": "nonno · Libro, pp. 79-80",
    "birth": "1894",
@@ -1318,589 +1335,589 @@ const DEFAULT = {
   },
   "p31": {
    "id": "p31",
-   "mx": 1364,
-   "my": -179,
+   "mx": 1732,
+   "my": 4877,
    "name": "Erina Rodella",
    "note": "nonna · Libro, p. 80",
    "death": "1970"
   },
   "p32": {
    "id": "p32",
-   "mx": 1135,
-   "my": 34,
+   "mx": 1268,
+   "my": 4877,
    "name": "Santina Rossato"
   },
   "p33": {
    "id": "p33",
-   "mx": 1675,
-   "my": 145,
+   "mx": 1971,
+   "my": 5118,
    "name": "Emilia",
    "birth": "1941"
   },
   "p34": {
    "id": "p34",
-   "mx": 2236,
-   "my": 151,
+   "mx": 2435,
+   "my": 5118,
    "name": "Adriana",
    "birth": "1924"
   },
   "p52": {
    "id": "p52",
-   "mx": 733,
-   "my": 724,
+   "mx": -922,
+   "my": 5555,
    "name": "Tomas Vodak",
    "note": "Kromieriz, Copenhagen",
    "birth": "13/09/1998"
   },
   "p53": {
    "id": "p53",
-   "mx": 1333,
-   "my": 791,
+   "mx": 827,
+   "my": 5796,
    "name": "Nicola Caramaschi",
    "note": "Born in Suzzara, Mantova",
    "birth": "2026"
   },
   "p54": {
    "id": "p54",
-   "mx": 1445,
-   "my": 709,
+   "mx": 934,
+   "my": 5555,
    "name": "Rebecca"
   },
   "p63": {
    "id": "p63",
-   "mx": 72,
-   "my": 689,
+   "mx": -208,
+   "my": 5555,
    "name": "Matteo",
    "note": "Born in Mantova. Living in Denmark.",
    "birth": "20/06/1990"
   },
   "p65": {
    "id": "p65",
-   "mx": -105,
-   "my": 838,
+   "mx": -226,
+   "my": 5796,
    "name": "Sofia Lin",
    "note": "Born in Denmark",
    "birth": "24/01/2019"
   },
   "p66": {
    "id": "p66",
-   "mx": -89,
-   "my": 673,
+   "mx": 6,
+   "my": 5555,
    "name": "Jingwen Lin",
    "note": "Born in Zhanjiang, China. Living in Denmark.",
    "birth": "17/03/1983"
   },
   "p67": {
    "id": "p67",
-   "mx": 93,
-   "my": 841,
+   "mx": 24,
+   "my": 5796,
    "name": "Emily Lin",
    "note": "Born in Denmark",
    "birth": "05/12/2021"
   },
   "p68": {
    "id": "p68",
-   "mx": 963,
-   "my": 24,
+   "mx": 1054,
+   "my": 4877,
    "name": "Edoardo Parladore"
   },
   "p69": {
    "id": "p69",
-   "mx": 1471,
-   "my": 142,
+   "mx": 1721,
+   "my": 5118,
    "name": "Anna",
+   "note": "Libro, p. 80",
    "birth": "1925",
-   "death": "1958",
-   "note": "Libro, p. 80"
+   "death": "1958"
   },
   "p71": {
    "id": "p71",
-   "mx": 1278,
-   "my": 304,
+   "mx": 1489,
+   "my": 5334,
    "name": "Don Augusto"
   },
   "p72": {
    "id": "p72",
-   "mx": 1585,
-   "my": 303,
+   "mx": 1239,
+   "my": 5334,
    "name": "Carlo"
   },
   "p73": {
    "id": "p73",
-   "mx": 1721,
-   "my": 424,
+   "mx": 1953,
+   "my": 5334,
    "name": "Marco Mambrini"
   },
   "p74": {
    "id": "p74",
-   "mx": 2028,
-   "my": 348,
+   "mx": 2417,
+   "my": 5334,
    "name": "Bruno Borgonovi"
   },
   "p75": {
    "id": "p75",
-   "mx": 2269,
-   "my": 345,
+   "mx": 2917,
+   "my": 5334,
    "name": "Giovanni Borgonovi"
   },
   "p76": {
    "id": "p76",
-   "mx": 2564,
-   "my": 333,
+   "mx": 3381,
+   "my": 5334,
    "name": "Mauro Borgonovi"
   },
   "p77": {
    "id": "p77",
-   "mx": 2819,
-   "my": 331,
+   "mx": 2667,
+   "my": 5334,
    "name": "Anna Borgonovi"
   },
   "p78": {
    "id": "p78",
-   "mx": 2807,
-   "my": 513,
+   "mx": 2667,
+   "my": 5555,
    "name": "Leonardo Cacciarella"
   },
   "p79": {
    "id": "p79",
-   "mx": 1750,
-   "my": 590,
+   "mx": 1846,
+   "my": 5555,
    "name": "Filippo"
   },
   "p80": {
    "id": "p80",
-   "mx": 2021,
-   "my": 580,
+   "mx": 2317,
+   "my": 5555,
    "name": "Federica"
   },
   "p81": {
    "id": "p81",
-   "mx": 2305,
-   "my": 567,
+   "mx": 3024,
+   "my": 5555,
    "name": "Samuele"
   },
   "p83": {
    "id": "p83",
-   "mx": -2164,
-   "my": 110,
+   "mx": 183,
+   "my": 5334,
    "name": "Yong Lin",
    "note": "Born in Zhanjiang, China",
    "birth": "1956"
   },
   "p84": {
    "id": "p84",
-   "mx": -1919,
-   "my": 114,
+   "mx": -31,
+   "my": 5334,
    "name": "Mei Qing Huan"
   },
   "p85": {
    "id": "p85",
-   "mx": -2081,
-   "my": 267,
+   "mx": 256,
+   "my": 5555,
    "name": "Fon",
    "birth": "1986"
   },
   "p86": {
    "id": "p86",
-   "mx": -1910,
-   "my": 273,
+   "mx": 470,
+   "my": 5555,
    "name": "Amei"
   },
   "p87": {
    "id": "p87",
-   "mx": 767,
-   "my": 581,
+   "mx": -775,
+   "my": 5334,
    "name": "Dagmar Vodáková",
    "birth": "1966"
   },
   "p88": {
    "id": "p88",
-   "mx": 877,
-   "my": 636,
+   "mx": -989,
+   "my": 5334,
    "name": "Petr Vodák",
    "birth": "1964"
   },
   "p89": {
    "id": "p89",
-   "mx": 933,
-   "my": 744,
+   "mx": -1386,
+   "my": 5555,
    "name": "Petr Vodák",
    "birth": "1993"
   },
   "p91": {
    "id": "p91",
-   "mx": 961,
-   "my": 898,
+   "mx": -1279,
+   "my": 5796,
    "name": "Daniel Vodák",
    "birth": "2026"
   },
   "p92": {
    "id": "p92",
-   "mx": 741,
-   "my": 825,
+   "mx": -1172,
+   "my": 5555,
    "name": "Mirka Vodáková",
    "birth": "1993"
   },
   "p93": {
    "id": "p93",
-   "mx": 66,
-   "my": -20,
+   "mx": -1552,
+   "my": 4877,
    "name": "Grazie Danieli"
   },
   "p94": {
    "id": "p94",
-   "mx": 244,
-   "my": -16,
+   "mx": -1766,
+   "my": 4877,
    "name": "Rocco Pio Zanetti",
    "note": "Commerciante"
   },
   "p95": {
    "id": "p95",
-   "mx": -820,
-   "my": 20,
+   "mx": -2536,
+   "my": 4877,
    "name": "Vincenzo Molinari",
    "note": "Cavaliere, ingegnere"
   },
   "p96": {
    "id": "p96",
-   "mx": -654,
-   "my": 57,
+   "mx": -2322,
+   "my": 4877,
    "name": "Bice Superchi",
    "death": "1933"
   },
   "p97": {
    "id": "p97",
-   "mx": -1425,
-   "my": 412,
+   "mx": -2546,
+   "my": 5118,
    "name": "Alfredo"
   },
   "p98": {
    "id": "p98",
-   "mx": -740,
-   "my": 220,
+   "mx": -3051,
+   "my": 5118,
    "name": "Carlo"
   },
   "p99": {
    "id": "p99",
-   "mx": -473,
-   "my": 256,
+   "mx": -2082,
+   "my": 5118,
    "name": "Alberto"
   },
   "p100": {
    "id": "p100",
-   "mx": -1009,
-   "my": 489,
+   "mx": -3131,
+   "my": 5334,
    "name": "Alberto"
   },
   "p101": {
    "id": "p101",
-   "mx": -1108,
-   "my": 405,
+   "mx": -3595,
+   "my": 5334,
    "name": "Marco"
   },
   "p102": {
    "id": "p102",
-   "mx": -930,
-   "my": 663,
+   "mx": -3238,
+   "my": 5555,
    "name": "Arianna"
   },
   "p103": {
    "id": "p103",
-   "mx": -880,
-   "my": 484,
+   "mx": -3345,
+   "my": 5334,
    "name": "Angela"
   },
   "p104": {
    "id": "p104",
-   "mx": -1595,
-   "my": 396,
+   "mx": -2332,
+   "my": 5118,
    "name": "Silvana"
   },
   "p105": {
    "id": "p105",
-   "mx": -1265,
-   "my": 534,
+   "mx": -2167,
+   "my": 5334,
    "name": "Cristina"
   },
   "p106": {
    "id": "p106",
-   "mx": -1470,
-   "my": 564,
+   "mx": -2417,
+   "my": 5334,
    "name": "Umberto"
   },
   "p107": {
    "id": "p107",
-   "mx": -992,
-   "my": 65,
+   "mx": -2796,
+   "my": 5118,
    "name": "Anna Gorla"
   },
   "p108": {
    "id": "p108",
-   "mx": -1780,
-   "my": 482,
+   "mx": -2667,
+   "my": 5334,
    "name": "Franca"
   },
   "p109": {
    "id": "p109",
-   "mx": -1952,
-   "my": 483,
+   "mx": -2881,
+   "my": 5334,
    "name": "Ovidio",
    "note": "Imprenditore"
   },
   "p110": {
    "id": "p110",
-   "mx": -1699,
-   "my": 577,
+   "mx": -2899,
+   "my": 5555,
    "name": "Anna"
   },
   "p111": {
    "id": "p111",
-   "mx": -1931,
-   "my": 577,
+   "mx": -2649,
+   "my": 5555,
    "name": "Carlo"
   },
   "p112": {
    "id": "p112",
-   "mx": -1520,
-   "my": 695,
+   "mx": -2136,
+   "my": 5555,
    "name": "Laura",
    "note": "PhD Biology, Denmark"
   },
   "p113": {
    "id": "p113",
-   "mx": -1337,
-   "my": 699,
+   "mx": -2386,
+   "my": 5555,
    "name": "Francesco"
   },
   "p114": {
    "id": "p114",
-   "mx": 474,
-   "my": 241,
+   "mx": -813,
+   "my": 5118,
    "name": "Antonio Copelli"
   },
   "p115": {
    "id": "p115",
-   "mx": 632,
-   "my": 251,
+   "mx": -1027,
+   "my": 5118,
    "name": "Luigia"
   },
   "p116": {
    "id": "p116",
-   "mx": 1239,
-   "my": 476,
+   "mx": -1239,
+   "my": 5334,
    "name": "Ilaria"
   },
   "p117": {
    "id": "p117",
-   "mx": 1427,
-   "my": 445,
+   "mx": -1453,
+   "my": 5334,
    "name": "Bellani Massimo"
   },
   "p118": {
    "id": "p118",
-   "mx": 1354,
-   "my": 603,
+   "mx": -1636,
+   "my": 5555,
    "name": "Alessia"
   },
   "p119": {
    "id": "p119",
-   "mx": 455,
-   "my": 5,
+   "mx": -838,
+   "my": 4877,
    "name": "Copelli Giuseppe"
   },
   "p120": {
    "id": "p120",
-   "mx": 637,
-   "my": 30,
+   "mx": -624,
+   "my": 4877,
    "name": "Maria Fornasari"
   },
   "p121": {
    "id": "p121",
-   "mx": 672,
-   "my": 140,
+   "mx": -1088,
+   "my": 4877,
    "name": "Rino Zampolli"
   },
   "p122": {
    "id": "p122",
-   "mx": 838,
-   "my": 152,
+   "mx": -1302,
+   "my": 4877,
    "name": "Nerina Melli"
   },
   "p123": {
    "id": "p123",
-   "mx": 985,
-   "my": -159,
+   "mx": 1323,
+   "my": 4565,
    "name": "Augusto Rossato"
   },
   "p124": {
    "id": "p124",
-   "mx": 1133,
-   "my": -136,
+   "mx": 1537,
+   "my": 4565,
    "name": "Rosa Sinico"
   },
   "p125": {
    "id": "p125",
-   "mx": 733,
-   "my": -161,
+   "mx": 859,
+   "my": 4565,
    "name": "Angelo Parladore"
   },
   "p126": {
    "id": "p126",
-   "mx": 567,
-   "my": -144,
+   "mx": 1073,
+   "my": 4565,
    "name": "Maria"
   },
   "p127": {
    "id": "p127",
-   "mx": 1776,
-   "my": -124,
+   "mx": 804,
+   "my": 4877,
    "name": "Don Luigi",
+   "note": "Parroco a Sailetto, dove una via porta il suo nome · Libro, pp. 79, 81",
    "birth": "1899",
-   "death": "1971",
-   "note": "Parroco a Sailetto, dove una via porta il suo nome · Libro, pp. 79, 81"
+   "death": "1971"
   },
   "p128": {
    "id": "p128",
-   "mx": 2000,
-   "my": -112,
+   "mx": 554,
+   "my": 4877,
    "name": "Enore",
+   "note": "Libro, p. 79",
    "birth": "1904",
-   "death": "1984",
-   "note": "Libro, p. 79"
+   "death": "1984"
   },
   "p129": {
    "id": "p129",
-   "mx": 2275,
-   "my": -100,
+   "mx": -160,
+   "my": 4877,
    "name": "Onorio",
+   "note": "Libro, p. 79",
    "birth": "1902",
-   "death": "1985",
-   "note": "Libro, p. 79"
+   "death": "1985"
   },
   "p130": {
    "id": "p130",
-   "mx": 2699,
-   "my": -98,
+   "mx": 304,
+   "my": 4877,
    "name": "Guido",
+   "note": "Libro, pp. 79, 81",
    "birth": "1895 o 1896",
-   "death": "1965",
-   "note": "Libro, pp. 79, 81"
+   "death": "1965"
   },
   "p131": {
    "id": "p131",
-   "mx": 2363,
-   "my": 429,
+   "mx": 3131,
+   "my": 5334,
    "name": "Nadia"
   },
   "p132": {
    "id": "p132",
-   "mx": 2452,
-   "my": 124,
+   "mx": 2649,
+   "my": 5118,
    "name": "Gino Borgonovi"
   },
   "p133": {
    "id": "p133",
-   "mx": 1863,
-   "my": -530,
+   "mx": 395,
+   "my": 4565,
    "name": "Odoardo Felice Caramaschi",
+   "note": "Detto anche Edoardo, nato a Tabellano · Libro, pp. 78-79",
    "birth": "1865",
-   "death": "1908",
-   "note": "Detto anche Edoardo, nato a Tabellano · Libro, pp. 78-79"
+   "death": "1908"
   },
   "p134": {
    "id": "p134",
-   "mx": 2069,
-   "my": -530,
+   "mx": 609,
+   "my": 4565,
    "name": "Sinfonille Ruggenini"
   },
   "p135": {
    "id": "p135",
-   "mx": 2001,
-   "my": -770,
+   "mx": -971,
+   "my": 4237,
    "name": "Luigi Vincenzo Caramaschi",
+   "note": "Nato a Riva · Libro, pp. 57, 78",
    "birth": "1837",
-   "death": "1912",
-   "note": "Nato a Riva · Libro, pp. 57, 78"
+   "death": "1912"
   },
   "p136": {
    "id": "p136",
-   "mx": 1896,
-   "my": -1500,
+   "mx": -664,
+   "my": 3905,
    "name": "Giovanni Battista Caramaschi",
+   "note": "Nato a Tabellano, dal 1842 alla Corte Mora di Polesine · Libro, pp. 47, 56-57",
    "birth": "1803",
-   "death": "1867",
-   "note": "Nato a Tabellano, dal 1842 alla Corte Mora di Polesine · Libro, pp. 47, 56-57"
+   "death": "1867"
   },
   "p137": {
    "id": "p137",
-   "mx": 1875,
-   "my": 140,
+   "mx": 2185,
+   "my": 5118,
    "name": "Sauro Mambrini"
   },
   "p138": {
    "id": "p138",
-   "mx": 1315,
-   "my": 70,
+   "mx": 1507,
+   "my": 5118,
    "name": "Francesco Rossato"
   },
   "p139": {
    "id": "p139",
-   "mx": 1891,
-   "my": 452,
+   "mx": 1739,
+   "my": 5334,
    "name": "Elena"
   },
   "p140": {
    "id": "p140",
-   "mx": 2109,
-   "my": 425,
+   "mx": 2203,
+   "my": 5334,
    "name": "Luisa"
   },
   "p141": {
    "id": "p141",
-   "mx": 2013,
-   "my": 740,
+   "mx": 2317,
+   "my": 5796,
    "name": "Filippo"
   },
   "p142": {
    "id": "p142",
-   "mx": 2614,
-   "my": 428,
+   "mx": 3595,
+   "my": 5334,
    "name": "Morena"
   },
   "p143": {
    "id": "p143",
-   "mx": 1470,
-   "my": 63,
+   "mx": 1293,
+   "my": 5118,
    "name": "Giulia Tagliati"
   },
   "p144": {
    "id": "p144",
-   "mx": 1409,
-   "my": 363,
+   "mx": 989,
+   "my": 5334,
    "name": "Giovanni"
   },
   "p145": {
    "id": "p145",
-   "mx": 1896,
-   "my": -1715,
+   "mx": -664,
+   "my": 3648,
    "name": "Vincenzo Caramaschi",
+   "note": "Nato a Tabellano · Libro, pp. 47, 53",
    "birth": "1775",
-   "death": "1853",
-   "note": "Nato a Tabellano · Libro, pp. 47, 53"
+   "death": "1853"
   },
   "p146": {
    "id": "p146",
-   "mx": 1896,
-   "my": -1930,
+   "mx": -664,
+   "my": 3376,
    "name": "Giovanni Battista Caramaschi",
+   "note": "Libro, pp. 47, 53",
    "birth": "1741",
-   "death": "1810",
-   "note": "Libro, pp. 47, 53"
+   "death": "1810"
   },
   "p147": {
    "id": "p147",
-   "mx": 1896,
-   "my": -2145,
+   "mx": -664,
+   "my": 3099,
    "name": "Francesco Caramaschi",
    "note": "Vivevano nella borgata di Riva, Luzzara · Libro, pp. 47, 53",
    "birth": "1711",
@@ -1908,604 +1925,604 @@ const DEFAULT = {
   },
   "p148": {
    "id": "p148",
-   "mx": 1896,
-   "my": -2360,
+   "mx": -664,
+   "my": 2862,
    "name": "Giovanni Caramaschi",
+   "note": "Libro, pp. 47, 53",
    "birth": "1670",
-   "death": "1724",
-   "note": "Libro, pp. 47, 53"
+   "death": "1724"
   },
   "p149": {
    "id": "p149",
-   "mx": 1896,
-   "my": -2575,
+   "mx": -664,
+   "my": 2625,
    "name": "Battista Caramaschi",
+   "note": "Libro, pp. 47, 53",
    "birth": "1645",
-   "death": "1681",
-   "note": "Libro, pp. 47, 53"
+   "death": "1681"
   },
   "p150": {
    "id": "p150",
-   "mx": 1896,
-   "my": -2790,
+   "mx": -664,
+   "my": 2348,
    "name": "Giulio Caramaschi",
+   "note": "Il primo a chiamarsi Caramaschi · Libro, pp. 42, 45-47",
    "birth": "1620",
-   "death": "1680",
-   "note": "Il primo a chiamarsi Caramaschi · Libro, pp. 42, 45-47"
+   "death": "1680"
   },
   "p151": {
    "id": "p151",
-   "mx": 2106,
-   "my": -2790,
+   "mx": -450,
+   "my": 2348,
    "name": "Siliprandi Margherita",
    "note": "Nel libro anche Bernardelli; sposati nel 1641 · Libro, pp. 42, 46"
   },
   "p152": {
    "id": "p152",
+   "mx": -557,
+   "my": 0,
    "name": "Salomone da Crema",
-   "birth": "circa 1360",
-   "death": "prima del 1430",
    "note": "Capostipite, vivente nel 1424 · Libro, pp. 5, 42",
-   "mx": 2001,
-   "my": -4725
+   "birth": "circa 1360",
+   "death": "prima del 1430"
   },
   "p153": {
    "id": "p153",
+   "mx": -664,
+   "my": 278,
    "name": "Melchiorre da Crema",
-   "birth": "circa 1390",
-   "death": "prima del 1440",
    "note": "Libro, pp. 5-6, 42",
-   "mx": 1896,
-   "my": -4510
+   "birth": "circa 1390",
+   "death": "prima del 1440"
   },
   "p154": {
    "id": "p154",
+   "mx": -450,
+   "my": 278,
    "name": "Giovanna",
-   "birth": "",
-   "death": "",
    "note": "Ancora vivente nel 1466 · Libro, pp. 5-6",
-   "mx": 2106,
-   "my": -4510
+   "birth": "",
+   "death": ""
   },
   "p155": {
    "id": "p155",
+   "mx": -664,
+   "my": 536,
    "name": "Bartolomeo da Crema",
-   "birth": "circa 1416",
-   "death": "1485",
    "note": "Libro, pp. 5, 42",
-   "mx": 1896,
-   "my": -4295
+   "birth": "circa 1416",
+   "death": "1485"
   },
   "p156": {
    "id": "p156",
+   "mx": -450,
+   "my": 536,
    "name": "Giovanna Accorsi",
-   "birth": "",
-   "death": "",
    "note": "Libro, pp. 5, 42",
-   "mx": 2106,
-   "my": -4295
+   "birth": "",
+   "death": ""
   },
   "p157": {
    "id": "p157",
+   "mx": -664,
+   "my": 773,
    "name": "Giovanni Antonio da Crema",
-   "birth": "circa 1450",
-   "death": "prima del 1519",
    "note": "Libro, pp. 42, 45",
-   "mx": 1896,
-   "my": -4080
+   "birth": "circa 1450",
+   "death": "prima del 1519"
   },
   "p158": {
    "id": "p158",
+   "mx": -450,
+   "my": 773,
    "name": "Giovannina Malio",
-   "birth": "",
-   "death": "",
    "note": "Libro, pp. 42, 45",
-   "mx": 2106,
-   "my": -4080
+   "birth": "",
+   "death": ""
   },
   "p159": {
    "id": "p159",
+   "mx": -557,
+   "my": 1066,
    "name": "Bernardino da Crema",
-   "birth": "circa 1480",
-   "death": "prima del 1541",
    "note": "Poi Cremaschi · Libro, pp. 42, 45",
-   "mx": 2001,
-   "my": -3865
+   "birth": "circa 1480",
+   "death": "prima del 1541"
   },
   "p160": {
    "id": "p160",
+   "mx": -664,
+   "my": 1344,
    "name": "Michele Cremaschi",
-   "birth": "circa 1520",
-   "death": "circa 1569",
    "note": "Libro, pp. 42, 45",
-   "mx": 1896,
-   "my": -3650
+   "birth": "circa 1520",
+   "death": "circa 1569"
   },
   "p161": {
    "id": "p161",
+   "mx": -450,
+   "my": 1344,
    "name": "Maria Tortella",
-   "birth": "",
-   "death": "",
    "note": "Sposati nel 1552 · Libro, pp. 42, 45",
-   "mx": 2106,
-   "my": -3650
+   "birth": "",
+   "death": ""
   },
   "p162": {
    "id": "p162",
+   "mx": -664,
+   "my": 1602,
    "name": "Giovanni Antonio Cremaschi",
-   "birth": "1555",
-   "death": "1622",
    "note": "Libro, pp. 42, 45",
-   "mx": 1896,
-   "my": -3435
+   "birth": "1555",
+   "death": "1622"
   },
   "p163": {
    "id": "p163",
+   "mx": -450,
+   "my": 1602,
    "name": "Santa Cani",
-   "birth": "",
-   "death": "",
    "note": "Sposati nel 1578 · Libro, pp. 42, 45",
-   "mx": 2106,
-   "my": -3435
+   "birth": "",
+   "death": ""
   },
   "p164": {
    "id": "p164",
+   "mx": -664,
+   "my": 1874,
    "name": "Michele Cremaschi",
-   "birth": "1579",
-   "death": "circa 1628",
    "note": "Libro, pp. 42, 45",
-   "mx": 1896,
-   "my": -3220
+   "birth": "1579",
+   "death": "circa 1628"
   },
   "p165": {
    "id": "p165",
+   "mx": -450,
+   "my": 1874,
    "name": "Antonia Mescoli",
-   "birth": "",
-   "death": "",
    "note": "Sposati nel 1597 · Libro, pp. 42, 45",
-   "mx": 2106,
-   "my": -3220
+   "birth": "",
+   "death": ""
   },
   "p166": {
    "id": "p166",
+   "mx": -664,
+   "my": 2111,
    "name": "Battistino Cremaschi",
-   "birth": "circa 1600",
-   "death": "",
    "note": "Libro, pp. 42, 45",
-   "mx": 1896,
-   "my": -3005
+   "birth": "circa 1600",
+   "death": ""
   },
   "p167": {
    "id": "p167",
+   "mx": -450,
+   "my": 2111,
    "name": "Margherita Ravanelli",
-   "birth": "",
-   "death": "",
    "note": "Sposati nel 1619 · Libro, pp. 42, 45",
-   "mx": 2106,
-   "my": -3005
+   "birth": "",
+   "death": ""
   },
   "p168": {
    "id": "p168",
+   "mx": -450,
+   "my": 2625,
    "name": "Susanna Maldotti",
-   "birth": "",
-   "death": "",
    "note": "Sposati nel 1666 · Libro, pp. 47, 53",
-   "mx": 2106,
-   "my": -2575
+   "birth": "",
+   "death": ""
   },
   "p169": {
    "id": "p169",
+   "mx": -450,
+   "my": 2862,
    "name": "Anna Maria Chierici",
-   "birth": "",
-   "death": "",
    "note": "Libro, pp. 47, 53",
-   "mx": 2106,
-   "my": -2360
+   "birth": "",
+   "death": ""
   },
   "p170": {
    "id": "p170",
+   "mx": -450,
+   "my": 3099,
    "name": "Anna Maria Bisi",
-   "birth": "",
-   "death": "",
    "note": "Sposati nel 1739 · Libro, pp. 47, 53",
-   "mx": 2106,
-   "my": -2145
+   "birth": "",
+   "death": ""
   },
   "p171": {
    "id": "p171",
+   "mx": -450,
+   "my": 3376,
    "name": "Caterina Acerbi",
-   "birth": "",
-   "death": "",
    "note": "Sposati nel 1774 · Libro, pp. 47, 53",
-   "mx": 2106,
-   "my": -1930
+   "birth": "",
+   "death": ""
   },
   "p172": {
    "id": "p172",
+   "mx": -450,
+   "my": 3648,
    "name": "Caterina Avanzi",
-   "birth": "",
-   "death": "",
    "note": "Sposati nel 1799 · Libro, pp. 47, 53",
-   "mx": 2106,
-   "my": -1715
+   "birth": "",
+   "death": ""
   },
   "p173": {
    "id": "p173",
+   "mx": -450,
+   "my": 3905,
    "name": "Angela Boiani",
-   "birth": "1808",
-   "death": "",
    "note": "Di San Martino di Guastalla, sposati nel 1825 · Libro, pp. 56-57",
-   "mx": 2106,
-   "my": -1500
+   "birth": "1808",
+   "death": ""
   },
   "p174": {
    "id": "p174",
+   "mx": -2935,
+   "my": 4237,
    "name": "Margherita Paola Caramaschi",
-   "birth": "1827",
-   "death": "",
    "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "mx": 1204,
-   "my": -1010
+   "birth": "1827",
+   "death": ""
   },
   "p175": {
    "id": "p175",
+   "mx": -2685,
+   "my": 4237,
    "name": "Modesta Caterina Caramaschi",
-   "birth": "1828",
-   "death": "",
    "note": "Libro, p. 57",
-   "mx": 1316,
-   "my": -1220
+   "birth": "1828",
+   "death": ""
   },
   "p176": {
    "id": "p176",
+   "mx": -2435,
+   "my": 4237,
    "name": "Gaetano Giulio Telesforo Caramaschi",
-   "birth": "1830",
-   "death": "",
    "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "mx": 1428,
-   "my": -1010
+   "birth": "1830",
+   "death": ""
   },
   "p177": {
    "id": "p177",
+   "mx": -2185,
+   "my": 4237,
    "name": "Pietro Caramaschi",
-   "birth": "1831",
-   "death": "",
    "note": "Libro, p. 57",
-   "mx": 1540,
-   "my": -1220
+   "birth": "1831",
+   "death": ""
   },
   "p178": {
    "id": "p178",
+   "mx": -1935,
+   "my": 4237,
    "name": "Cunegonda Caramaschi",
-   "birth": "1833",
-   "death": "",
    "note": "Libro, p. 57",
-   "mx": 1652,
-   "my": -1010
+   "birth": "1833",
+   "death": ""
   },
   "p179": {
    "id": "p179",
+   "mx": -1685,
+   "my": 4237,
    "name": "Gaetano Caramaschi",
-   "birth": "1834",
-   "death": "",
    "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "mx": 1764,
-   "my": -1220
+   "birth": "1834",
+   "death": ""
   },
   "p180": {
    "id": "p180",
+   "mx": -1435,
+   "my": 4237,
    "name": "Gaetano Caramaschi",
-   "birth": "1836",
-   "death": "",
    "note": "Libro, p. 57",
-   "mx": 1876,
-   "my": -1010
+   "birth": "1836",
+   "death": ""
   },
   "p181": {
    "id": "p181",
+   "mx": -507,
+   "my": 4237,
    "name": "Margherita Caterina Caramaschi",
-   "birth": "1839",
-   "death": "",
    "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "mx": 2126,
-   "my": -1010
+   "birth": "1839",
+   "death": ""
   },
   "p182": {
    "id": "p182",
+   "mx": -257,
+   "my": 4237,
    "name": "Caterina Caramaschi",
-   "birth": "1840",
-   "death": "",
    "note": "Libro, p. 57",
-   "mx": 2238,
-   "my": -1220
+   "birth": "1840",
+   "death": ""
   },
   "p183": {
    "id": "p183",
+   "mx": -7,
+   "my": 4237,
    "name": "Antonio Caramaschi",
-   "birth": "1842",
-   "death": "",
    "note": "Libro, p. 57",
-   "mx": 2350,
-   "my": -1010
+   "birth": "1842",
+   "death": ""
   },
   "p184": {
    "id": "p184",
+   "mx": 243,
+   "my": 4237,
    "name": "Lucia Luigia Caramaschi",
-   "birth": "1843",
-   "death": "",
    "note": "Libro, p. 57",
-   "mx": 2462,
-   "my": -1220
+   "birth": "1843",
+   "death": ""
   },
   "p185": {
    "id": "p185",
+   "mx": 493,
+   "my": 4237,
    "name": "Maria Caramaschi",
-   "birth": "1845",
-   "death": "",
    "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "mx": 2574,
-   "my": -1010
+   "birth": "1845",
+   "death": ""
   },
   "p186": {
    "id": "p186",
+   "mx": 743,
+   "my": 4237,
    "name": "Marco Caramaschi",
-   "birth": "1846",
-   "death": "",
    "note": "Libro, p. 57",
-   "mx": 2686,
-   "my": -1220
+   "birth": "1846",
+   "death": ""
   },
   "p187": {
    "id": "p187",
+   "mx": 993,
+   "my": 4237,
    "name": "Maria Caramaschi",
-   "birth": "1847",
-   "death": "",
    "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "mx": 2798,
-   "my": -1010
+   "birth": "1847",
+   "death": ""
   },
   "p188": {
    "id": "p188",
+   "mx": 1243,
+   "my": 4237,
    "name": "Carlo Ignazio Caramaschi",
-   "birth": "1849",
-   "death": "",
    "note": "Libro, p. 57",
-   "mx": 2910,
-   "my": -1220
+   "birth": "1849",
+   "death": ""
   },
   "p189": {
    "id": "p189",
+   "mx": 1493,
+   "my": 4237,
    "name": "Attilio Giacomo Caramaschi",
-   "birth": "1850",
-   "death": "",
    "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "mx": 3022,
-   "my": -1010
+   "birth": "1850",
+   "death": ""
   },
   "p190": {
    "id": "p190",
+   "mx": 1743,
+   "my": 4237,
    "name": "Francesco Caramaschi",
-   "birth": "1851",
-   "death": "",
    "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "mx": 3134,
-   "my": -1220
+   "birth": "1851",
+   "death": ""
   },
   "p191": {
    "id": "p191",
+   "mx": -757,
+   "my": 4237,
    "name": "Pasqua Castagnoli",
-   "birth": "",
-   "death": "",
    "note": "Sposati nel 1861 · Libro, p. 78",
-   "mx": 1789,
-   "my": -770
+   "birth": "",
+   "death": ""
   },
   "p192": {
    "id": "p192",
+   "mx": -1185,
+   "my": 4237,
    "name": "Albina Donelli",
-   "birth": "1857",
-   "death": "",
    "note": "Sposati nel 1902 · Libro, p. 78",
-   "mx": 2213,
-   "my": -770
+   "birth": "1857",
+   "death": ""
   },
   "p193": {
    "id": "p193",
+   "mx": 1787,
+   "my": 4565,
    "name": "Vitellio Camillo Caramaschi",
-   "birth": "1862",
-   "death": "1892",
    "note": "Morto a Spilimbergo (Udine) · Libro, p. 78",
-   "mx": 1110,
-   "my": -600
+   "birth": "1862",
+   "death": "1892"
   },
   "p194": {
    "id": "p194",
+   "mx": -69,
+   "my": 4565,
    "name": "Romilda Caramaschi",
-   "birth": "1863",
-   "death": "",
    "note": "Libro, p. 78",
-   "mx": 1330,
-   "my": -550
+   "birth": "1863",
+   "death": ""
   },
   "p195": {
    "id": "p195",
+   "mx": 145,
+   "my": 4565,
    "name": "D. Compagnoni",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 78",
-   "mx": 1540,
-   "my": -550
+   "birth": "",
+   "death": ""
   },
   "p196": {
    "id": "p196",
+   "mx": -1533,
+   "my": 4565,
    "name": "Rosa Caramaschi",
-   "birth": "1867",
-   "death": "1945",
    "note": "Libro, p. 78",
-   "mx": 2270,
-   "my": -550
+   "birth": "1867",
+   "death": "1945"
   },
   "p197": {
    "id": "p197",
+   "mx": -1747,
+   "my": 4565,
    "name": "E. Moretti",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 78",
-   "mx": 2482,
-   "my": -550
+   "birth": "",
+   "death": ""
   },
   "p198": {
    "id": "p198",
+   "mx": -783,
+   "my": 4565,
    "name": "Anselmo Caramaschi",
-   "birth": "1868",
-   "death": "1870",
    "note": "Libro, p. 78",
-   "mx": 2694,
-   "my": -550
+   "birth": "1868",
+   "death": "1870"
   },
   "p199": {
    "id": "p199",
+   "mx": -1033,
+   "my": 4565,
    "name": "Regina Caramaschi",
-   "birth": "1871",
-   "death": "",
    "note": "Libro, p. 78",
-   "mx": 2906,
-   "my": -550
+   "birth": "1871",
+   "death": ""
   },
   "p200": {
    "id": "p200",
+   "mx": -1283,
+   "my": 4565,
    "name": "Anselmo Caramaschi",
-   "birth": "1872",
-   "death": "",
    "note": "Libro, p. 78",
-   "mx": 3118,
-   "my": -550
+   "birth": "1872",
+   "death": ""
   },
   "p201": {
    "id": "p201",
+   "mx": -533,
+   "my": 4565,
    "name": "Angela Caramaschi",
-   "birth": "1875",
-   "death": "",
    "note": "Libro, p. 78",
-   "mx": 3330,
-   "my": -550
+   "birth": "1875",
+   "death": ""
   },
   "p202": {
    "id": "p202",
+   "mx": -319,
+   "my": 4565,
    "name": "Giuseppe Musi",
-   "birth": "1869",
-   "death": "",
    "note": "Sposati nel 1898 · Libro, p. 78",
-   "mx": 3542,
-   "my": -550
+   "birth": "1869",
+   "death": ""
   },
   "p203": {
    "id": "p203",
+   "mx": -1997,
+   "my": 4565,
    "name": "Emilia Caramaschi",
-   "birth": "1876",
-   "death": "",
    "note": "Libro, p. 78",
-   "mx": 3754,
-   "my": -550
+   "birth": "1876",
+   "death": ""
   },
   "p204": {
    "id": "p204",
+   "mx": -2211,
+   "my": 4565,
    "name": "Er. Moretti",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 78",
-   "mx": 3966,
-   "my": -550
+   "birth": "",
+   "death": ""
   },
   "p205": {
    "id": "p205",
+   "mx": 1982,
+   "my": 4877,
    "name": "Vitelia Caramaschi",
-   "birth": "1882",
-   "death": "1965",
    "note": "Libro, p. 78",
-   "mx": 1110,
-   "my": -395
+   "birth": "1882",
+   "death": "1965"
   },
   "p206": {
    "id": "p206",
+   "mx": 2196,
+   "my": 4877,
    "name": "Alessandro Ferrari",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 78",
-   "mx": 900,
-   "my": -395
+   "birth": "",
+   "death": ""
   },
   "p207": {
    "id": "p207",
+   "mx": 90,
+   "my": 4877,
    "name": "Edvige Fantuzzi",
-   "birth": "",
-   "death": "",
    "note": "Libro, pp. 79, 81",
-   "mx": 2911,
-   "my": -98
+   "birth": "",
+   "death": ""
   },
   "p208": {
    "id": "p208",
+   "mx": -374,
+   "my": 4877,
    "name": "L. Amaini",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 79",
-   "mx": 2487,
-   "my": -100
+   "birth": "",
+   "death": ""
   },
   "p209": {
    "id": "p209",
+   "mx": 115,
+   "my": 5118,
    "name": "Dolores Caramaschi",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 81",
-   "mx": 2710,
-   "my": 90
+   "birth": "",
+   "death": ""
   },
   "p210": {
    "id": "p210",
+   "mx": -99,
+   "my": 5118,
    "name": "Francesco Chinali",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 81",
-   "mx": 2922,
-   "my": 90
+   "birth": "",
+   "death": ""
   },
   "p211": {
    "id": "p211",
+   "mx": 365,
+   "my": 5118,
    "name": "Anna Caramaschi",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 81",
-   "mx": 3140,
-   "my": 90
+   "birth": "",
+   "death": ""
   },
   "p212": {
    "id": "p212",
+   "mx": 579,
+   "my": 5118,
    "name": "Enzo Facchini",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 81",
-   "mx": 3352,
-   "my": 90
+   "birth": "",
+   "death": ""
   },
   "p213": {
    "id": "p213",
+   "mx": -349,
+   "my": 5118,
    "name": "Silvana Caramaschi",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 81",
-   "mx": 3570,
-   "my": 90
+   "birth": "",
+   "death": ""
   },
   "p214": {
    "id": "p214",
+   "mx": -563,
+   "my": 5118,
    "name": "Bruno Gavioli",
-   "birth": "",
-   "death": "",
    "note": "Libro, p. 81",
-   "mx": 3782,
-   "my": 90
+   "birth": "",
+   "death": ""
   }
  }
 };
@@ -3072,7 +3089,71 @@ function toastAction(m,actionLabel,onAction,type,ms){
 // ════════════════════════════════════════════════════════════════
 //  PAN / ZOOM
 // ════════════════════════════════════════════════════════════════
-function applyT(){inner.style.transform=`translate(${panX}px,${panY}px) scale(${scale})`;}
+function applyT(){inner.style.transform=`translate(${panX}px,${panY}px) scale(${scale})`;placeAges();}
+
+// ── Century guides ──────────────────────────────────────────────
+// Cards are laid out by generation, not by date, so a century line is a guide:
+// it goes in the gap between cards that leaves the fewest people with a known
+// birth year on the wrong side. Recomputed on every render and drag.
+let ages=[];
+function computeAges(){
+  const all=Object.keys(pos).map(i=>({top:pos[i].y,bottom:pos[i].y+hOf(i),year:yearOf(data.persons[i].birth)}));
+  const dated=all.filter(p=>p.year);
+  ages=[];
+  document.getElementById('ages').replaceChildren(); document.getElementById('age-tags').replaceChildren();
+  if(dated.length<2) return;
+  const years=dated.map(p=>p.year), first=Math.ceil((Math.min(...years)+1)/100)*100, last=Math.max(...years);
+  const edges=[...new Set(all.flatMap(p=>[p.top,p.bottom]))].sort((a,b)=>a-b);
+  const spots=edges.slice(1).map((b,i)=>{
+    const y=(edges[i]+b)/2;
+    return {y, room:b-edges[i], cuts:all.filter(p=>p.top<y&&p.bottom>y).length};
+  });
+  let above=-Infinity;
+  for(let c=first;c<=last;c+=100){
+    let best=null;
+    spots.forEach(s=>{
+      if(s.y<=above) return;
+      const wrong=dated.filter(p=>(p.year<c)!==((p.top+p.bottom)/2<s.y)).length;
+      const cost=wrong*10+s.cuts*3-Math.min(s.room,90)/100;
+      if(!best||cost<best.cost) best={cost,y:s.y};
+    });
+    if(!best) break;
+    ages.push({year:c,y:best.y}); above=best.y;
+  }
+  const box=document.getElementById('ages'), tags=document.getElementById('age-tags');
+  ages.forEach((a,i)=>{
+    if(i%2===0){ a.band=document.createElement('div'); a.band.className='age shade'; box.appendChild(a.band); }
+    a.line=document.createElement('div'); a.line.className='age-line';
+    box.appendChild(a.line);
+    a.tag=document.createElement('div'); a.tag.className='age-tag'; a.tag.textContent=a.year; tags.appendChild(a.tag);
+  });
+}
+function placeAges(){
+  const at=y=>panY+y*scale;
+  ages.forEach((a,i)=>{
+    a.line.style.top=a.tag.style.top=at(a.y)+'px';
+    if(a.band){
+      const from=Math.max(-10,at(a.y)), to=ages[i+1]?at(ages[i+1].y):wrap.clientHeight+10;
+      a.band.style.top=from+'px'; a.band.style.height=Math.max(0,Math.min(to,wrap.clientHeight+10)-from)+'px';
+    }
+  });
+}
+function jumpTo(where){
+  if(!data) return;
+  const dated=Object.keys(pos).map(i=>({id:i,year:yearOf(data.persons[i].birth)})).filter(p=>p.year);
+  if(!dated.length){ zoomFit(); return; }
+  const newest=Math.max(...dated.map(p=>p.year));
+  const near=where==='start'?Math.min(...dated.map(p=>p.year)):where;
+  // "Oggi" aims at the middle of the last ten years' births, not at one far edge
+  const recent=dated.filter(p=>p.year>newest-10).sort((a,b)=>pos[a.id].x-pos[b.id].x);
+  const pick=where==='now'?recent[recent.length>>1]:dated.reduce((a,b)=>Math.abs(b.year-near)<Math.abs(a.year-near)?b:a);
+  hideQuickbar();
+  const line=ages.find(a=>a.year===where), q=pos[pick.id];
+  scale=window.innerWidth<=640?.55:.75;
+  panX=wrap.clientWidth/2-q.x*scale;
+  panY=where==='start'?90-q.y*scale:where==='now'?wrap.clientHeight*.62-q.y*scale:wrap.clientHeight/2-(line?line.y:q.y)*scale;
+  applyT();
+}
 wrap.addEventListener('mousedown',e=>{if(e.button!==0||dragPid)return;panning=true;moved=false;mx0=e.clientX;my0=e.clientY;wrap.classList.add('pan');});
 window.addEventListener('mousemove',e=>{if(!panning)return;const dx=e.clientX-mx0,dy=e.clientY-my0;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;panX+=dx;panY+=dy;mx0=e.clientX;my0=e.clientY;applyT();hideQuickbar();});
 window.addEventListener('mouseup',()=>{panning=false;wrap.classList.remove('pan');});
@@ -3317,50 +3398,6 @@ function renderStats(){
   box.replaceChildren(...out);
 }
 
-// Clear all manual drag positions → back to automatic layout.
-// This throws away hand-placed positions for EVERYONE and saves immediately, so
-// it says exactly how many are at stake up front and stays undoable afterwards.
-async function resetLayout(){
-  const manualCount=Object.values(data.persons).filter(p=>p.mx!==undefined).length;
-  if(!manualCount){ toast('Nessuna posizione manuale da reimpostare'); return; }
-  if(!confirm(`Riportare tutte le persone alla disposizione automatica?\n\n${manualCount} posizioni sistemate a mano verranno perse, per tutti.`)) return;
-
-  // Check for a conflicting save BEFORE touching anything, so cancelling here
-  // leaves the hand-placed positions exactly as they were.
-  if(cloudOn() && await remoteIsNewer() &&
-     !confirm('Qualcun altro ha salvato modifiche dopo il tuo ultimo caricamento. Riordinare comunque, sovrascrivendo le sue modifiche?')){
-    toast('Riordino annullato — premi ⟳ Aggiorna per vedere le modifiche altrui'); return;
-  }
-
-  const snapshot=clone(data); // restore point for the undo action below
-  Object.values(data.persons).forEach(p=>{ delete p.mx; delete p.my; });
-  render(); setTimeout(zoomFit,60);
-
-  const undo=()=>restoreSnapshot(snapshot,`${manualCount} posizioni ripristinate`);
-  // Persist immediately so the auto-layout overrides the shared tree for everyone.
-  if(cloudOn()){
-    try{
-      remoteUpdatedAt=await cloudSave(data); markSaved(); dismissUpdateBanner();
-      toastAction('Disposizione automatica salvata per tutti ✓','↺ Annulla',undo,'ok',15000);
-    }
-    catch(e){ markDirty(); toastAction('Riordinato — ma il salvataggio cloud è fallito: '+e.message,'↺ Annulla',undo,'err',15000); }
-  } else {
-    markDirty(); toastAction('Disposizione automatica ripristinata','↺ Annulla',undo,'ok',15000);
-  }
-}
-
-// Put a previous version of the whole tree back, re-saving it to the cloud so
-// the restore reaches everyone the same way the change did.
-async function restoreSnapshot(snapshot,okMsg){
-  data=snapshot; render(); setTimeout(zoomFit,60);
-  if(cloudOn()){
-    try{ remoteUpdatedAt=await cloudSave(data); markSaved(); toast(okMsg+' ✓','ok'); }
-    catch(e){ markDirty(); toast('Ripristinato qui, ma il salvataggio cloud è fallito — premi 💾 Salva','err'); }
-  } else {
-    markDirty(); toast(okMsg,'ok');
-  }
-}
-
 // ════════════════════════════════════════════════════════════════
 //  RENDER
 // ════════════════════════════════════════════════════════════════
@@ -3370,8 +3407,10 @@ function render(){
   svg.innerHTML='';
 
   const xs=Object.values(pos).map(p=>p.x), ys=Object.values(pos).map(p=>p.y);
-  svg.setAttribute('width',(Math.max(...xs)+400));
-  svg.setAttribute('height',(Math.max(...ys)+400));
+  // never zero or negative, or the browser draws no lines at all when the whole
+  // tree sits left of (or above) the origin
+  svg.setAttribute('width',Math.max(400,Math.max(...xs)+400));
+  svg.setAttribute('height',Math.max(400,Math.max(...ys)+400));
 
   // Cards go in FIRST so their real heights can be measured; the SVG stays the
   // first child of #inner, so lines still paint underneath the cards.
@@ -3383,6 +3422,7 @@ function render(){
   // lines + partner diamonds, using the measured heights
   drawConnections();
   drawDiamonds();
+  computeAges(); placeAges();
   if(statsOpen()) renderStats();
 }
 
