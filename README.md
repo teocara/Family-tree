@@ -76,6 +76,14 @@ in-laws without recorded parents beside the oldest ancestor.
 not dates, so each line goes where the fewest dated people end up on the wrong
 side. `Origini`, `1800` and `Oggi` jump to a period.
 
+## Family password
+
+Anyone can read the tree; saving needs the family password. The check runs in
+the database: `supabase/family-password.sql` creates `save_tree()`, stores a
+bcrypt hash and makes the `trees` table read-only for the web key. The password
+must never be committed. Until that file has been run in Supabase, the app falls
+back to saving without a password.
+
 ## Adding people by message
 
 "🎤 Messaggio" takes typed, pasted or dictated Italian text ("Luca Rossi, figlio

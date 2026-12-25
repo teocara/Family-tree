@@ -446,6 +446,22 @@ body.bar-hidden .controls{display:none;}
   </div>
 </div>
 
+<!-- FAMILY PASSWORD modal: asked only when saving -->
+<div class="overlay" id="ov-pw" onclick="if(event.target===this)closePw(null)">
+  <form class="modal" onsubmit="event.preventDefault();submitPw()">
+    <h2>Password di famiglia</h2>
+    <p class="sub">Serve solo per salvare. Questo dispositivo la ricorderà.</p>
+    <div class="field"><label for="pw-input">Password</label>
+      <input id="pw-input" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="pw-err"></div>
+    <label class="msg-keep"><input type="checkbox" id="pw-show" onchange="document.getElementById('pw-input').type=this.checked?'text':'password'"> Mostra la password</label>
+    <p class="msg-warn" id="pw-err" role="alert"></p>
+    <div class="mactions">
+      <button type="button" class="btn" onclick="closePw(null)">Annulla</button>
+      <button type="submit" class="btn primary">Salva</button>
+    </div>
+  </form>
+</div>
+
 <!-- SHARE modal -->
 <div class="overlay" id="ov-share" onclick="if(event.target===this)closeShare()">
   <div class="modal">
@@ -457,7 +473,7 @@ body.bar-hidden .controls{display:none;}
       <b>Tutti vedono lo stesso albero ☁️</b><br>
       1. Pubblica il file online una volta sola (es. Netlify Drop)<br>
       2. Invia il link a chi vuoi — WhatsApp, email…<br>
-      3. Ognuno apre il link, aggiunge persone e preme <b>💾 Salva</b><br>
+      3. Ognuno apre il link, aggiunge persone e preme <b>💾 Salva</b> (serve la password di famiglia)<br>
       4. Premendo <b>⟳ Aggiorna</b> vedete le modifiche degli altri
     </div>
     <div id="share-steps-local" class="share-steps">
@@ -2894,13 +2910,66 @@ async function cloudUpdatedAt(){
   const rows=await r.json();
   return (rows && rows[0]) ? rows[0].updated_at : null;
 }
+// Saving goes through the save_tree() database function, which checks the family
+// password on the server (supabase/family-password.sql). The password is never
+// in this file: each device remembers the one its owner typed.
+const PW_KEY='albero_password';
+let familyPw=null;
+try{ familyPw=localStorage.getItem(PW_KEY); }catch(_){}
+function rememberPw(pw){
+  familyPw=pw;
+  try{ pw===null?localStorage.removeItem(PW_KEY):localStorage.setItem(PW_KEY,pw); }catch(_){}
+}
 async function cloudSave(obj){
+  const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/save_tree`,{method:'POST',headers:sbHeaders(),
+    body:JSON.stringify({p_id:TREE_ID,p_password:familyPw||'',p_data:obj})});
+  if(r.ok) return await r.json();
+  const t=await r.text();
+  if(t.includes('wrong_password')) throw Object.assign(new Error('Password errata'),{wrongPassword:true});
+  // PGRST202 = the function doesn't exist: password not switched on yet
+  if(r.status===404 && t.includes('PGRST202')) return cloudSaveOpen(obj);
+  throw new Error('HTTP '+r.status+' '+t);
+}
+async function cloudSaveOpen(obj){
   const stamp=new Date().toISOString();
   const url=`${SUPABASE_URL}/rest/v1/trees?on_conflict=id`;
   const body=JSON.stringify([{ id:TREE_ID, data:obj, updated_at:stamp }]);
   const r=await fetch(url,{method:'POST',headers:sbHeaders(),body});
   if(!r.ok){ const t=await r.text(); throw new Error('HTTP '+r.status+' '+t); }
   return stamp;
+}
+// Saves, asking for the password as often as needed. Returns null if the
+// person gives up.
+async function cloudSaveAsking(obj){
+  for(;;){
+    try{ return await cloudSave(obj); }
+    catch(e){
+      if(!e.wrongPassword) throw e;
+      const again=familyPw!==null;
+      rememberPw(null);
+      const pw=await askPw(again?'Password errata. Riprova: contano anche maiuscole e minuscole.':'');
+      if(pw===null) return null;
+      rememberPw(pw);
+    }
+  }
+}
+let pwDone=null;
+function askPw(error){
+  const box=document.getElementById('ov-pw'), input=document.getElementById('pw-input');
+  document.getElementById('pw-err').textContent=error;
+  input.value=''; input.type='password'; document.getElementById('pw-show').checked=false;
+  box.classList.add('open'); setTimeout(()=>input.focus(),60);
+  return new Promise(res=>{ pwDone=res; });
+}
+function closePw(value){
+  if(!pwDone) return;
+  const done=pwDone; pwDone=null;
+  document.getElementById('ov-pw').classList.remove('open');
+  done(value);
+}
+function submitPw(){
+  const v=document.getElementById('pw-input').value.trim();
+  if(v) closePw(v); else document.getElementById('pw-err').textContent='Scrivi la password.';
 }
 // Returns true if someone else has saved a newer version since we last loaded/saved.
 async function remoteIsNewer(){
@@ -2937,7 +3006,7 @@ async function loadTree(){
       else{
         // first run with empty cloud → seed it with the default tree
         data=clone(DEFAULT);
-        try{ remoteUpdatedAt=await cloudSave(data); setS('Albero creato nel cloud ✓'); }
+        try{ remoteUpdatedAt=await cloudSaveOpen(data); setS('Albero creato nel cloud ✓'); }
         catch(_){ setS('Albero predefinito'); }
       }
     } else {
@@ -2975,7 +3044,13 @@ function checkTreeSize(json){
   toast('Attenzione: l’albero pesa '+Math.round(json.length/1024/1024*10)/10+' MB — le foto rallentano il caricamento per tutti','err');
 }
 
+let saving=false;
 async function saveTree(){
+  if(saving) return;           // e.g. Ctrl+S while the password box is open
+  saving=true;
+  try{ await saveTreeNow(); } finally{ saving=false; }
+}
+async function saveTreeNow(){
   setS('Salvataggio…');
   const snapshot=clone(data);
   const json=JSON.stringify(data);
@@ -2989,7 +3064,9 @@ async function saveTree(){
       if(!overwrite){ setS('Salvataggio annullato'); toast('Salvataggio annullato — premi ⟳ Aggiorna per vedere le modifiche altrui'); return; }
     }
     try{
-      remoteUpdatedAt=await cloudSave(snapshot);
+      const saved=await cloudSaveAsking(snapshot);
+      if(saved===null){ setS('Non salvato'); toast('Non salvato: serve la password di famiglia. Le modifiche sono ancora qui, premi 💾 Salva per riprovare','err'); return; }
+      remoteUpdatedAt=saved;
       markSaved(); setS('Salvato nel cloud ✓ – '+new Date().toLocaleTimeString('it'));
       toast('Salvato — ora lo vedono tutti','ok');
       dismissUpdateBanner();
@@ -4278,7 +4355,7 @@ function fallbackCopy(text){
 //  KEYBOARD
 // ════════════════════════════════════════════════════════════════
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeStats();closeMsg();}
+  if(e.key==='Escape'){closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeStats();closeMsg();closePw(null);}
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveTree();}
 });
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
