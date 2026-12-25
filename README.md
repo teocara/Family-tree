@@ -76,6 +76,11 @@ in-laws without recorded parents beside the oldest ancestor.
 not dates, so each line goes where the fewest dated people end up on the wrong
 side. `Origini`, `1800` and `Oggi` jump to a period.
 
+## Privacy
+
+The page and the backups are public. For anyone who may still be living the app
+keeps only the year of birth (`hideExactBirths()`).
+
 ## Family password
 
 Anyone can read the tree; saving needs the family password. The check runs in
