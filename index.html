@@ -74,6 +74,16 @@ h1{font-family:'Cinzel',serif;font-size:clamp(1.2rem,2.6vw,1.9rem);font-weight:6
 .jumps button{min-width:44px;min-height:44px;padding:0 .75rem;border:1px solid var(--card-b);border-radius:10px;background:rgba(255,252,245,.96);
   color:var(--gold);font-family:'EB Garamond',serif;font-size:1.05rem;font-variant-numeric:lining-nums;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1);}
 .jumps button:hover{border-color:var(--gold-dim);}
+/* La mia linea: everyone outside the chosen person's direct line steps back */
+.card.off-line{opacity:.22;}
+.card.on-line{border-color:var(--gold);box-shadow:0 0 0 5px rgba(139,105,20,.5);}
+.line-bar{position:absolute;left:50%;top:.8rem;transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:.8rem;
+  width:max-content;max-width:calc(100% - 1.6rem);background:#fffdf8;border:1px solid var(--gold-dim);border-radius:10px;padding:.35rem .4rem .35rem .9rem;box-shadow:0 4px 16px rgba(0,0,0,.14);}
+.line-bar.show{display:flex;}
+.line-bar p{font-size:1.02rem;line-height:1.3;}
+.line-bar b{font-weight:600;color:var(--gold);}
+.line-bar button{flex:none;min-height:44px;padding:0 .9rem;border:1px solid var(--card-b);border-radius:8px;background:#fff;color:var(--gold);font-family:'EB Garamond',serif;font-size:1.02rem;cursor:pointer;}
+@media (max-width:640px){.line-bar{top:4rem;}}
 #svg{position:absolute;top:0;left:0;pointer-events:none;overflow:visible;}
 
 /* Context quick-add toolbar that appears under a selected card */
@@ -253,6 +263,23 @@ body.bar-hidden .controls{display:none;}
   .st-facts{grid-template-columns:1fr;}
 }
 @media (max-height:500px) and (orientation:landscape){ .stats-fab{display:block;} }
+/* La nostra storia: the river Po runs down the page as the thread of time */
+.story-fab{right:calc(.55rem + 150px);}
+.story{position:relative;max-width:46rem;margin:0 auto;padding:2.2rem 20px 5rem 84px;font-size:1.14rem;line-height:1.6;}
+.story::before{content:'';position:absolute;left:12px;top:0;bottom:0;width:48px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='240'%3E%3Cpath d='M8-60C8 0 40 0 40 60S8 120 8 180 40 240 40 300' fill='none' stroke='%239db9c4' stroke-width='13'/%3E%3Cpath d='M8-60C8 0 40 0 40 60S8 120 8 180 40 240 40 300' fill='none' stroke='%23c4d7dd' stroke-width='5'/%3E%3C/svg%3E") repeat-y;}
+.story h2{font-family:'Cinzel',serif;font-size:clamp(1.8rem,6vw,2.7rem);font-weight:600;color:var(--gold);letter-spacing:.03em;line-height:1.15;text-wrap:balance;}
+.story .intro{font-size:1.3rem;line-height:1.5;margin-top:.9rem;}
+.story section{position:relative;margin-top:2.8rem;}
+.story section::before{content:'';position:absolute;left:-57px;top:.35rem;width:18px;height:18px;border-radius:50%;background:var(--gold);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--gold);}
+.story h3{font-family:'Cormorant Garamond',serif;font-size:1.75rem;font-weight:600;line-height:1.2;color:var(--text);text-wrap:balance;}
+.story .when{color:#7d6532;font-style:italic;font-variant-numeric:lining-nums;}
+.story p+p{margin-top:.8rem;}
+.story h3+p{margin-top:.4rem;}
+.story .who{font:inherit;color:#76580d;background:none;border:0;border-bottom:1px solid var(--gold-dim);padding:0;cursor:pointer;display:inline;text-align:left;}
+.story .who:hover{background:rgba(139,105,20,.12);}
+.story .who:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+.story .src{margin-top:3rem;padding-top:1.1rem;border-top:1px solid var(--card-b);font-size:1rem;color:var(--text-dim);}
 /* Add by message */
 .msg-fab{right:calc(.55rem + 100px);}
 .msg-modal{max-width:520px;max-height:calc(100dvh - 2rem);overflow-y:auto;}
@@ -289,6 +316,7 @@ body.bar-hidden .controls{display:none;}
 <button class="search-fab" id="search-fab" onclick="toggleSearch()" title="Cerca persona">🔍</button>
 <button class="stats-fab msg-fab" onclick="openMsg()" title="Aggiungi con un messaggio" aria-label="Aggiungi con un messaggio">🎤</button>
 <button class="stats-fab" onclick="openStats()" title="Statistiche" aria-label="Statistiche">📊</button>
+<button class="stats-fab story-fab" onclick="openStory()" title="La nostra storia" aria-label="La nostra storia">📖</button>
 <div class="search-panel" id="search-panel">
   <input type="text" id="search-input" placeholder="Cerca per nome…" autocomplete="off" oninput="onSearchInput()" onkeydown="onSearchKeydown(event)">
   <div class="search-results" id="search-results"></div>
@@ -318,6 +346,7 @@ body.bar-hidden .controls{display:none;}
   <div class="ctrl-group">
     <button class="btn" onclick="zoomFit()" title="Centra e adatta l'albero">⊡ Adatta</button>
     <button class="btn" onclick="openStats()" title="Numeri e curiosità della famiglia">📊 Statistiche</button>
+    <button class="btn" onclick="openStory()" title="Da dove viene la famiglia">📖 Storia</button>
   </div>
   <div class="ctrl-divider"></div>
   <div class="ctrl-group">
@@ -331,6 +360,7 @@ body.bar-hidden .controls{display:none;}
   <div id="ages"></div>
   <div id="inner"><svg id="svg"></svg></div>
   <div id="age-tags"></div>
+  <div class="line-bar" id="line-bar" role="status"><p id="line-text"></p><button onclick="showLine(null)">Mostra tutti</button></div>
   <nav class="jumps" aria-label="Vai a un periodo">
     <button onclick="jumpTo('start')" title="Vai agli antenati più antichi">Origini</button>
     <button onclick="jumpTo(1800)" title="Vai all'Ottocento">1800</button>
@@ -347,6 +377,7 @@ body.bar-hidden .controls{display:none;}
 <!-- Quick-add toolbar -->
 <div class="quickbar" id="quickbar">
   <div class="qb-name" id="qb-name"></div>
+  <button class="qb-btn" onclick="showLine(selId)">★ La mia linea</button>
   <div class="qb-label">Aggiungi parente</div>
   <div class="qb-row">
     <button class="qb-btn" onclick="quickAdd('child')">↓ Figlio/a</button>
@@ -485,6 +516,23 @@ body.bar-hidden .controls{display:none;}
 </div>
 
 <!-- STATISTICHE — also reachable directly at #statistiche -->
+<div class="stats" id="story" role="dialog" aria-modal="true" aria-label="La nostra storia">
+  <div class="st-bar"><button class="btn" id="story-close" onclick="closeStory()">← Torna all’albero</button></div>
+  <article class="story" id="story-body">
+    <h2>La nostra storia</h2>
+    <p class="intro">Più di sei secoli lungo il Po, da un canale scavato nelle paludi fino a noi. Tocca un nome per trovarlo nell’albero.</p>
+    <section><p class="when">circa 1228</p><h3>Una terra strappata all’acqua</h3><p>Tra Guastalla e Reggiolo le piene del Po lasciavano paludi che nessuno poteva coltivare. Nel 1228 si cominciò a scavare un lungo canale per farle defluire. Quel taglio nel terreno, la <i>Tagliata</i>, diede il nome al paese che gli crebbe accanto. È qui che si trovano le tracce più antiche della famiglia.</p></section>
+    <section><p class="when">1360–1492</p><h3>I “da Crema”</h3><p>Il primo antenato di cui conosciamo il nome è <button class="who" data-p="p152">Salomone da Crema</button>, nato intorno al 1360. Un notaio lo cita ancora vivo nel 1424; nel 1430 era già morto.</p><p>Suo figlio <button class="who" data-p="p153">Melchiorre</button> vendeva terreni alla Tagliata. Con la moglie <button class="who" data-p="p154">Giovanna</button> ebbe almeno sei figli maschi, e da vedova, nel 1461, lei donò loro delle terre. Noi discendiamo dal terzo, <button class="who" data-p="p155">Bartolomeo</button>, uno dei capifamiglia che nel 1460 giurarono fedeltà ai Torelli, signori di Guastalla.</p><p>Erano piccoli proprietari, abili negli affari e presenti nella vita pubblica: alcuni dei da Crema sedettero nel consiglio del Comune.</p></section>
+    <section><p class="when">Cinquecento e Seicento</p><h3>Da Crema, a Cremaschi, a Caramaschi</h3><p>Nel Cinquecento “da Crema” diventò Cremaschi. Poi <button class="who" data-p="p150">Giulio</button>, nato nel 1620 a Pieve di Guastalla, si trasferì a Luzzara, e lì il cognome cambiò ancora: fu il primo a chiamarsi <b>Caramaschi</b>.</p><p>In un documento il nome è scritto con la K. In alcune famiglie si racconta di origini nell’Est o nel Nord Europa, ma la ricerca del libro lo esclude: veniamo da qui.</p></section>
+    <section><p class="when">1702–1786</p><h3>La guerra e il passaggio nel Mantovano</h3><p>Il 15 agosto 1702 gli eserciti di mezza Europa si scontrarono a Luzzara. Forse anche per quegli anni difficili la famiglia cominciò a spostarsi, prima verso Codisotto e poi a Riva, già in terra mantovana.</p><p><button class="who" data-p="p147">Francesco</button> (1711–1786) comprò terreni a Tabellano, dove viveva nella casa detta “Sabbioni”. In un acquisto del 1775 pagò con monete del Portogallo, di Francia e di Firenze.</p><p>I Caramaschi di allora non sapevano scrivere e firmavano con una croce. Ma conoscevano bene la terra, il bestiame e le persone, e preferivano non mettere in mostra quello che avevano.</p></section>
+    <section><p class="when">1821–1837</p><h3>La piena e la chiesa di Riva</h3><p>Nel 1821 una piena del Po distrusse Riva, che fu ricostruita circa due chilometri più in là. <button class="who" data-p="p145">Vincenzo</button> e suo figlio <button class="who" data-p="p136">Giovanni Battista</button> donarono il terreno per la nuova chiesa. Il primo battesimo vi fu celebrato nel 1827, a lavori ancora in corso.</p></section>
+    <section><p class="when">1825–1910</p><h3>Diciotto figli e la Corte Mora</h3><p><button class="who" data-p="p136">Giovanni Battista</button> sposò <button class="who" data-p="p173">Angela Boiani</button> a Riva nel 1825. Ebbero diciotto figli, alcuni dei quali morti piccolissimi.</p><p>Nel 1842 presero in affitto la Corte Mora, all’ingresso di Polesine. La grande famiglia vi rimase per più di sessant’anni, fino al 1910.</p></section>
+    <section><p class="when">1861–1971</p><h3>Tabellano, Sailetto e il Novecento</h3><p><button class="who" data-p="p135">Luigi Vincenzo</button> si stabilì a Tabellano, dove nel 1861 sposò <button class="who" data-p="p191">Pasqua Castagnoli</button>, e più tardi a Sailetto. Da suo figlio <button class="who" data-p="p133">Odoardo Felice</button> e da <button class="who" data-p="p134">Sinfonille</button> nacquero cinque maschi: <button class="who" data-p="p30">Vitellio</button>, <button class="who" data-p="p130">Guido</button>, <button class="who" data-p="p127">Luigi</button>, <button class="who" data-p="p129">Onorio</button> ed <button class="who" data-p="p128">Enore</button>.</p><p><button class="who" data-p="p127">Luigi</button>, uno dei “ragazzi del ’99”, perse una gamba nella Prima guerra mondiale. Diventò sacerdote e fu parroco di Sailetto dal 1940 fino alla morte, nel 1971. Oggi una via del paese porta il suo nome.</p><p>Nel 1922 la famiglia si spostò a Curtatone, poi a Pietole e infine a Marmirolo, sempre su terre in affitto, finché i fratelli presero ognuno la propria strada.</p></section>
+    <section><p class="when">Oggi</p><h3>E la storia continua</h3><p>Da <button class="who" data-p="p30">Vitellio</button> ed <button class="who" data-p="p31">Erina Rodella</button> discende il ramo più numeroso di questo albero. Da Salomone ai bambini di oggi sono passate ventitré generazioni, e il Po scorre sempre lì accanto.</p><p>Hai un ricordo, una foto o una data da aggiungere? Torna all’albero, tocca una persona e scegli Modifica.</p></section>
+    <p class="src">Raccontato con parole nostre a partire dal libro sulla famiglia Caramaschi (pp. 3–6, 42–57 e 78–81), basato su atti notarili e registri parrocchiali. Molte date più antiche sono approssimative.</p>
+  </article>
+</div>
+
 <div class="stats" id="stats" role="dialog" aria-modal="true" aria-label="Statistiche della famiglia">
   <div class="st-bar"><button class="btn" id="stats-close" onclick="closeStats()">← Torna all’albero</button></div>
   <div class="st-sheet" id="stats-body"></div>
@@ -3336,9 +3384,32 @@ function closeStats(){
   document.getElementById('stats').classList.remove('open');
   if(location.hash===STATS_HASH) history.replaceState(null,'',location.pathname+location.search);
 }
-// the browser's back/forward buttons open and close the page too
+// La nostra storia: fixed text, with names that lead to the person in the tree
+const STORY_HASH='#storia';
+function storyOpen(){ return document.getElementById('story').classList.contains('open'); }
+function openStory(){
+  hideQuickbar(); closeSearch();
+  const box=document.getElementById('story');
+  box.classList.add('open'); box.scrollTop=0;
+  if(location.hash!==STORY_HASH) location.hash=STORY_HASH;
+  document.getElementById('story-close').focus();
+}
+function closeStory(){
+  if(!storyOpen()) return;
+  document.getElementById('story').classList.remove('open');
+  if(location.hash===STORY_HASH) history.replaceState(null,'',location.pathname+location.search);
+}
+document.getElementById('story-body').addEventListener('click',e=>{
+  const who=e.target.closest('.who'); if(!who) return;
+  if(!data||!pos[who.dataset.p]){ toast('Questa persona non è più nell’albero'); return; }
+  closeStory();
+  if(lineSet&&!lineSet.has(who.dataset.p)) showLine(null);
+  goToPerson(who.dataset.p);
+});
+// the browser's back/forward buttons open and close these pages too
 window.addEventListener('hashchange',()=>{
-  if(location.hash===STATS_HASH){ if(!statsOpen()) openStats(); } else closeStats();
+  if(location.hash===STATS_HASH){ closeStory(); if(!statsOpen()) openStats(); } else closeStats();
+  if(location.hash===STORY_HASH){ if(!storyOpen()) openStory(); } else closeStory();
 });
 
 const yearOf=s=>{ const m=String(s||'').match(/\b(\d{4})\b/); return m?+m[1]:null; };
@@ -3480,6 +3551,7 @@ function renderStats(){
 // ════════════════════════════════════════════════════════════════
 function render(){
   computeLayout();
+  refreshLine();
   [...inner.children].forEach(el=>{if(el.id!=='svg')el.remove();});
   svg.innerHTML='';
 
@@ -3547,7 +3619,8 @@ function placeCard(pid){
   node.dataset.pid=pid;
 
   const card=document.createElement('div');
-  card.className='card'+(p.bridge?' bridge':'')+(p.unknown?' unknown':'')+(pid===selId?' sel':'')+(pt.manual?' moved':'');
+  card.className='card'+(p.bridge?' bridge':'')+(p.unknown?' unknown':'')+(pid===selId?' sel':'')+(pt.manual?' moved':'')
+    +(lineSet?(lineSet.has(pid)?' on-line':' off-line'):'');
   card.onclick=e=>{e.stopPropagation(); if(!dragMoved) selectPerson(pid, node);};
 
   // ── drag via Pointer Events (works for mouse, touch, pen) ──
@@ -3631,15 +3704,58 @@ function redrawLines(){
 }
 
 // ── Curved connections ───────────────────────────────────────────
-function path(d,color,dashed,w=1.6){
+function path(d,color,dashed,w=1.6,fade=1){
   const e=document.createElementNS('http://www.w3.org/2000/svg','path');
   e.setAttribute('d',d);e.setAttribute('stroke',color);e.setAttribute('stroke-width',w);
   e.setAttribute('fill','none');if(dashed)e.setAttribute('stroke-dasharray','6,5');
+  if(fade<1)e.setAttribute('opacity',fade);
+  else if(lineSet)e.setAttribute('vector-effect','non-scaling-stroke'); // stays visible when zoomed out
   svg.appendChild(e);
 }
-function sCurve(x1,y1,x2,y2,color='#5a4c30',dashed=false,w=1.7){
+function sCurve(x1,y1,x2,y2,color='#5a4c30',dashed=false,w=1.7,fade=1){
   const m=(y1+y2)/2;
-  path(`M${x1},${y1} C${x1},${m} ${x2},${m} ${x2},${y2}`,color,dashed,w);
+  path(`M${x1},${y1} C${x1},${m} ${x2},${m} ${x2},${y2}`,color,dashed,w,fade);
+}
+
+// ── La mia linea ────────────────────────────────────────────────
+// One person plus every recorded ancestor, on all sides of the family.
+let linePid=null, lineSet=null;
+function ancestorsOf(pid){
+  const depth=new Map([[pid,0]]), queue=[pid];
+  for(const c of queue) data.unions.filter(u=>u.children.includes(c)).forEach(u=>u.partners.forEach(p=>{
+    if(data.persons[p]&&!depth.has(p)){ depth.set(p,depth.get(c)+1); queue.push(p); }
+  }));
+  return depth;
+}
+// a child's line belongs to the highlighted path when the child is on it
+function lineStyle(child,w){ return !lineSet?[w,1]:lineSet.has(child)?[w*2,1]:[w,.15]; }
+function refreshLine(){           // data may have changed since the last draw
+  if(linePid&&!data.persons[linePid]) linePid=null;
+  const depth=linePid?ancestorsOf(linePid):null;
+  lineSet=depth?new Set(depth.keys()):null;
+  document.getElementById('line-bar').classList.toggle('show',!!depth);
+  if(!depth) return;
+  const n=depth.size-1, gens=Math.max(...depth.values())+1, name=document.createElement('b');
+  name.textContent=data.persons[linePid].name;
+  document.getElementById('line-text').replaceChildren(name,n?` · ${plural(n,'antenato','antenati')} in ${gens} generazioni`:' · nessun antenato inserito finora');
+}
+function showLine(pid){
+  const from=linePid;
+  hideQuickbar(); linePid=pid; render();
+  if(!pid){ if(from&&pos[from]) centreOn(from); return; }
+  const on=[...lineSet].filter(i=>pos[i]);
+  if(on.length>1) fitCards(on);
+}
+function centreOn(pid){
+  scale=Math.max(scale,.6);
+  panX=wrap.clientWidth/2-pos[pid].x*scale; panY=wrap.clientHeight/2-pos[pid].y*scale; applyT();
+}
+function fitCards(ids){
+  const xs=ids.map(i=>pos[i].x), top=Math.min(...ids.map(i=>pos[i].y)), bottom=Math.max(...ids.map(bottomOf));
+  const minX=Math.min(...xs)-CW/2, maxX=Math.max(...xs)+CW/2, ww=wrap.clientWidth, hh=wrap.clientHeight, head=innerWidth<=640?130:80, foot=70;
+  scale=Math.min((ww-90)/(maxX-minX),(hh-head-foot)/(bottom-top),1);
+  panX=70+(ww-90-(maxX-minX)*scale)/2-minX*scale; panY=head+(hh-head-foot-(bottom-top)*scale)/2-top*scale;
+  applyT();
 }
 
 function drawConnections(){
@@ -3659,7 +3775,8 @@ function drawConnections(){
       if(!pos[ch])return;
       if(data.persons[ch] && data.persons[ch].bridge) return;
       const c=pos[ch];
-      sCurve(ox, oy, c.x, c.y, '#5a4c30', false, 1.7);
+      const [w,fade]=lineStyle(ch,1.7);
+      sCurve(ox, oy, c.x, c.y, fade===1&&lineSet?'#8b6914':'#5a4c30', false, w, fade);
     });
   });
 
@@ -3675,7 +3792,8 @@ function drawConnections(){
     if(parts.length>=2){ox=(pos[parts[0]].x+pos[parts[1]].x)/2;oy=coupleMidY(parts[0],parts[1]);}
     else{ox=pos[parts[0]].x;oy=bottomOf(parts[0]);}
     const c=pos[pid];
-    sCurve(ox,oy,c.x,c.y,'#8a6a28',true,1.5);
+    const [w,fade]=lineStyle(pid,1.5);
+    sCurve(ox,oy,c.x,c.y,'#8a6a28',true,w,fade);
   });
 }
 
@@ -4355,7 +4473,7 @@ function fallbackCopy(text){
 //  KEYBOARD
 // ════════════════════════════════════════════════════════════════
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeStats();closeMsg();closePw(null);}
+  if(e.key==='Escape'){closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeStats();closeStory();closeMsg();closePw(null);}
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveTree();}
 });
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
@@ -4374,6 +4492,7 @@ if(window.matchMedia('(max-width:640px), (max-height:500px) and (orientation:lan
   document.body.classList.add('bar-hidden');
 }
 if(location.hash===STATS_HASH) openStats();
+if(location.hash===STORY_HASH) openStory();
 loadTree();
 </script>
 </body>
