@@ -351,7 +351,7 @@ body.bar-hidden .controls{display:none;}
     </div>
     <div id="share-steps-local" class="share-steps">
       <b>⚠️ Condivisione cloud non ancora attiva</b><br>
-      Al momento l'albero si salva solo su questo dispositivo. Per far vedere a tutti la stessa versione, va configurato il cloud (Supabase) — chiedi a chi ti ha preparato il file. In alternativa puoi usare <b>↓ Backup</b> e <b>↑ Importa</b> per scambiare il file manualmente.
+      Al momento l'albero si salva solo su questo dispositivo. Per far vedere a tutti la stessa versione, va configurato il cloud — chiedi a chi ti ha preparato il file. In alternativa puoi usare <b>↓ Backup</b> e <b>↑ Importa</b> per scambiare il file manualmente.
     </div>
     <div class="mactions"><button class="btn" onclick="closeShare()">Chiudi</button></div>
   </div>
@@ -361,18 +361,17 @@ body.bar-hidden .controls{display:none;}
 
 <script>
 // ════════════════════════════════════════════════════════════════
-//  ☁️  CONFIGURAZIONE CONDIVISIONE (SUPABASE)
+//  ☁️  CONDIVISIONE (CLOUDFLARE D1)
 //  ────────────────────────────────────────────────────────────────
-//  Per far vedere a TUTTI lo stesso albero, incolla qui sotto i due
-//  valori del tuo progetto Supabase gratuito (istruzioni a parte).
-//  Finché restano vuoti, l'albero si salva solo su questo dispositivo.
+//  L'albero condiviso sta su Cloudflare D1 e si raggiunge tramite
+//  /api/tree, servito dalla stessa pagina: niente chiavi da copiare
+//  qui dentro. Aprendo il file in locale (file://) non c'è nessuna
+//  API, quindi l'albero si salva solo su questo dispositivo.
 // ════════════════════════════════════════════════════════════════
-const SUPABASE_URL = "https://czvjsuhsubhffostxhwm.supabase.co";
-const SUPABASE_KEY = "sb_publishable_YmM2LwI6NLv8uCNHzgs38Q_ViAqSH7O";
-const TREE_ID      = "famiglia-principale"; // nome dell'albero (lascia così)
+const API_URL = "/api/tree";
 
 const STORAGE_KEY = 'albero_v4'; // chiave per il salvataggio locale di riserva
-const cloudOn = () => SUPABASE_URL && SUPABASE_KEY;
+const cloudOn = () => location.protocol === 'http:' || location.protocol === 'https:';
 
 // ════════════════════════════════════════════════════════════════
 //  DEFAULT DATA
@@ -383,7 +382,7 @@ const cloudOn = () => SUPABASE_URL && SUPABASE_KEY;
 //  so contributors never deal with coordinates.
 // ════════════════════════════════════════════════════════════════
 // Fallback tree: the last committed backup from albero-famiglia.json.
-// Shown when Supabase can't be reached, so relatives see the real family
+// Shown when the cloud can't be reached, so relatives see the real family
 // instead of the old demo tree. Refresh it together with DEFAULT_SNAPSHOT
 // whenever you copy a newer backup in.
 const DEFAULT_SNAPSHOT = '11 agosto 2026';
@@ -1807,36 +1806,32 @@ function computeLayout(){
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function migrate(d){ return (d&&d.unions&&d.persons)?d:clone(DEFAULT); }
 
-// ── Supabase REST helpers ──────────────────────────────────────
-function sbHeaders(){
-  return {
-    'apikey': SUPABASE_KEY,
-    'Authorization': 'Bearer '+SUPABASE_KEY,
-    'Content-Type': 'application/json',
-    'Prefer': 'resolution=merge-duplicates,return=minimal',
-  };
+// ── Cloudflare D1 helpers (via /api/tree) ──────────────────────
+// The API answers {exists:false} when no tree is stored yet. Any non-OK
+// reply throws, so a host without these Functions behaves exactly like an
+// unreachable cloud and the page falls back to its local copy.
+async function apiGet(qs){
+  const r=await fetch(API_URL+(qs||''),{headers:{'Accept':'application/json'},cache:'no-store'});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return await r.json();
 }
 async function cloudLoad(){
-  const url=`${SUPABASE_URL}/rest/v1/trees?id=eq.${encodeURIComponent(TREE_ID)}&select=data,updated_at`;
-  const r=await fetch(url,{headers:sbHeaders()});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const rows=await r.json();
-  return (rows && rows[0]) ? rows[0] : null; // {data, updated_at}
+  const j=await apiGet();
+  return j && j.exists ? {data:j.data, updated_at:j.updated_at} : null;
 }
 async function cloudUpdatedAt(){
-  const url=`${SUPABASE_URL}/rest/v1/trees?id=eq.${encodeURIComponent(TREE_ID)}&select=updated_at`;
-  const r=await fetch(url,{headers:sbHeaders()});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const rows=await r.json();
-  return (rows && rows[0]) ? rows[0].updated_at : null;
+  const j=await apiGet('?meta=1');
+  return (j && j.exists) ? j.updated_at : null;
 }
 async function cloudSave(obj){
-  const stamp=new Date().toISOString();
-  const url=`${SUPABASE_URL}/rest/v1/trees?on_conflict=id`;
-  const body=JSON.stringify([{ id:TREE_ID, data:obj, updated_at:stamp }]);
-  const r=await fetch(url,{method:'POST',headers:sbHeaders(),body});
+  const r=await fetch(API_URL,{
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({data:obj}),
+  });
   if(!r.ok){ const t=await r.text(); throw new Error('HTTP '+r.status+' '+t); }
-  return stamp;
+  const j=await r.json();
+  return j.updated_at; // the server stamps the time, not the browser clock
 }
 // Returns true if someone else has saved a newer version since we last loaded/saved.
 async function remoteIsNewer(){
@@ -2382,7 +2377,7 @@ wrap.addEventListener('mousedown',()=>{ if(quickbar.classList.contains('show')) 
 
 // ════════════════════════════════════════════════════════════════
 //  PHOTO HANDLING — downscale a chosen file client-side so the shared
-//  tree data (synced through Supabase / localStorage) stays small.
+//  tree data (synced through the cloud / localStorage) stays small.
 // ════════════════════════════════════════════════════════════════
 let addPhotoData=null, editPhotoData=null, editPhotoChanged=false;
 
