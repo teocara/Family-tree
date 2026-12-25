@@ -1,0 +1,34 @@
+name: Daily check that the tree is locked
+
+# Also keeps the free Supabase project awake: it is paused after a week without
+# requests. Backups are kept in the database (family_private.history).
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nothing may be readable or writable without the password
+        run: |
+          set -euo pipefail
+          url=$(grep -oP 'SUPABASE_URL = "\K[^"]+' index.html)
+          key=$(grep -oP 'SUPABASE_KEY = "\K[^"]+' index.html)
+          call() { curl -sS --max-time 60 -o out.json -w '%{http_code}' -H "apikey: $key" -H 'Content-Type: application/json' "$@"; }
+          refused() {
+            echo "$1: HTTP $2 (expected $3)"
+            [[ "$2" =~ ^40[13]$ ]] && grep -q "$3" out.json || { echo "::error::$1 was not refused as expected"; exit 1; }
+          }
+          code=$(call "$url/rest/v1/trees?select=id")
+          refused 'Reading the table' "$code" 'permission denied'
+          code=$(call -X PATCH "$url/rest/v1/trees?id=eq.none" -d '{"data":{}}')
+          refused 'Writing the table' "$code" 'permission denied'
+          code=$(call -X POST "$url/rest/v1/rpc/get_tree" -d '{"p_id":"famiglia-principale","p_password":""}')
+          refused 'Opening without a password' "$code" 'wrong_password'
