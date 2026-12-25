@@ -4,12 +4,11 @@ Interactive family tree web app for the Caramaschi family. Single self-contained
 HTML file (vanilla JS, no build step). Everyone opens the same link and edits one
 shared tree stored in the cloud.
 
-## Live sites
+## Live site
 
 - GitHub Pages: https://teocara.github.io/Family-tree/
-- Netlify: https://ornate-cheesecake-283c5a.netlify.app/
 
-Both serve the same `index.html` and auto-deploy on every push to `main`.
+It serves `index.html` and deploys on every push to `main`.
 
 ## How the pieces fit together
 
@@ -20,8 +19,7 @@ Both serve the same `index.html` and auto-deploy on every push to `main`.
         │                                       ▼
    GitHub repo (teocara/Family-tree)  ◄──  albero-famiglia.json
         │
-        ├─► GitHub Pages   (hosting)
-        └─► Netlify        (hosting)
+        └─► GitHub Pages   (hosting)
 ```
 
 - **Supabase** — stores the tree. Table `trees` (`id text PK`, `data jsonb`,
@@ -29,7 +27,7 @@ Both serve the same `index.html` and auto-deploy on every push to `main`.
   policies allow read/insert/update. The **publishable** key is safe to ship in
   the HTML; the secret/service key must never be committed.
 - **GitHub** — source of truth for the code + daily data backups.
-- **Netlify + GitHub Pages** — two mirrors of the same static site.
+- **GitHub Pages** — hosts the static site.
 
 ## Files
 
