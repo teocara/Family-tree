@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
 <title>Albero Genealogico – Famiglia Caramaschi</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Cinzel:wght@400;600&family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -263,6 +264,26 @@ body.bar-hidden .controls{display:none;}
   .st-facts{grid-template-columns:1fr;}
 }
 @media (max-height:500px) and (orientation:landscape){ .stats-fab{display:block;} }
+/* Lock screen: covers everything until the tree has arrived from the cloud */
+.lock{position:fixed;inset:0;z-index:500;background:var(--bg);display:none;overflow:auto;padding:max(12vh,2rem) 22px 2rem;}
+body.locked{overflow:hidden;}
+body.locked .lock{display:block;}
+.lock-in{max-width:23rem;margin:0 auto;text-align:center;}
+.lock .tree{width:92px;height:92px;color:var(--gold);}
+.lock h1{font-family:'Cinzel',serif;font-size:clamp(1.55rem,6.4vw,2.1rem);font-weight:600;line-height:1.2;color:var(--gold);margin-top:.9rem;text-wrap:balance;}
+.lock .say{font-size:1.18rem;line-height:1.45;margin:.8rem 0 1.5rem;}
+.lock form{text-align:left;}
+.lock label.pw{display:block;font-size:1.05rem;margin-bottom:.35rem;}
+.lock input[type=password],.lock input[type=text]{width:100%;min-height:52px;padding:.5rem .85rem;font:1.2rem 'EB Garamond',serif;color:var(--text);background:#fffdf8;border:1px solid var(--gold-dim);border-radius:9px;}
+.lock input:focus-visible,.lock button:focus-visible{outline:3px solid rgba(139,105,20,.45);outline-offset:2px;}
+.lock .show{display:flex;align-items:center;gap:.55rem;min-height:44px;font-size:1.08rem;cursor:pointer;}
+.lock .show input{width:20px;height:20px;accent-color:var(--gold);}
+.lock .err{color:#9a2f1c;font-size:1.08rem;line-height:1.35;min-height:1.4em;margin:.1rem 0 .6rem;}
+.lock .go{width:100%;min-height:52px;border:0;border-radius:9px;background:var(--gold);color:#fff;font:600 1.15rem 'EB Garamond',serif;cursor:pointer;}
+.lock .go:disabled{opacity:.6;cursor:default;}
+.lock .foot{margin-top:1.3rem;color:var(--text-dim);font-size:1.02rem;line-height:1.4;text-align:center;}
+.lock.waiting form,.lock.waiting .foot{display:none;}
+.link-btn{background:none;border:0;padding:.7rem 0;min-height:44px;color:#76580d;font:1.02rem 'EB Garamond',serif;text-decoration:underline;cursor:pointer;}
 /* La nostra storia: the river Po runs down the page as the thread of time */
 .story-fab{right:calc(.55rem + 150px);}
 .story{position:relative;max-width:46rem;margin:0 auto;padding:2.2rem 20px 5rem 84px;font-size:1.14rem;line-height:1.6;}
@@ -304,7 +325,24 @@ body.bar-hidden .controls{display:none;}
 .btn:disabled{opacity:.5;cursor:default;}
 </style>
 </head>
-<body>
+<body class="locked">
+
+<!-- Lock screen: nothing about the family is in this file -->
+<main class="lock waiting" id="lock">
+  <div class="lock-in">
+    <svg class="tree" viewBox="0 0 92 92" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M46 86V50M46 62C46 50 24 54 24 38M46 58C46 46 68 52 68 36M46 50V26"/><circle cx="46" cy="17" r="8"/><circle cx="24" cy="29" r="8"/><circle cx="68" cy="27" r="8"/><path d="M30 86h32"/></svg>
+    <h1>Albero della Famiglia Caramaschi</h1>
+    <p class="say" id="lock-say" role="status">Apro l’albero…</p>
+    <form onsubmit="event.preventDefault();submitLock()">
+      <label class="pw" for="lock-input">Password di famiglia</label>
+      <input id="lock-input" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="lock-err">
+      <label class="show"><input type="checkbox" id="lock-show" onchange="document.getElementById('lock-input').type=this.checked?'text':'password'"> Mostra la password</label>
+      <p class="err" id="lock-err" role="alert"></p>
+      <button class="go" id="lock-go" type="submit">Entra</button>
+    </form>
+    <p class="foot">Non la conosci? Chiedila a chi ti ha mandato il link.</p>
+  </div>
+</main>
 
 <!-- Floating toggle to show/hide the whole top bar (header + toolbar) -->
 <button class="bar-toggle" id="bar-toggle" onclick="toggleBar()" title="Mostra/nascondi barra">≡</button>
@@ -481,7 +519,7 @@ body.bar-hidden .controls{display:none;}
 <div class="overlay" id="ov-pw" onclick="if(event.target===this)closePw(null)">
   <form class="modal" onsubmit="event.preventDefault();submitPw()">
     <h2>Password di famiglia</h2>
-    <p class="sub">Serve solo per salvare. Questo dispositivo la ricorderà.</p>
+    <p class="sub">La password è cambiata. Scrivi quella nuova per salvare.</p>
     <div class="field"><label for="pw-input">Password</label>
       <input id="pw-input" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="pw-err"></div>
     <label class="msg-keep"><input type="checkbox" id="pw-show" onchange="document.getElementById('pw-input').type=this.checked?'text':'password'"> Mostra la password</label>
@@ -504,13 +542,14 @@ body.bar-hidden .controls{display:none;}
       <b>Tutti vedono lo stesso albero ☁️</b><br>
       1. Pubblica il file online una volta sola (es. Netlify Drop)<br>
       2. Invia il link a chi vuoi — WhatsApp, email…<br>
-      3. Ognuno apre il link, aggiunge persone e preme <b>💾 Salva</b> (serve la password di famiglia)<br>
+      3. Ognuno apre il link, scrive la password di famiglia, aggiunge persone e preme <b>💾 Salva</b><br>
       4. Premendo <b>⟳ Aggiorna</b> vedete le modifiche degli altri
     </div>
     <div id="share-steps-local" class="share-steps">
       <b>⚠️ Condivisione cloud non ancora attiva</b><br>
       Al momento l'albero si salva solo su questo dispositivo. Per far vedere a tutti la stessa versione, va configurato il cloud (Supabase) — chiedi a chi ti ha preparato il file. In alternativa puoi usare <b>↓ Backup</b> e <b>↑ Importa</b> per scambiare il file manualmente.
     </div>
+    <button class="link-btn" onclick="forgetDevice()">Dimentica la password su questo dispositivo</button>
     <div class="mactions"><button class="btn" onclick="closeShare()">Chiudi</button></div>
   </div>
 </div>
@@ -518,19 +557,7 @@ body.bar-hidden .controls{display:none;}
 <!-- STATISTICHE — also reachable directly at #statistiche -->
 <div class="stats" id="story" role="dialog" aria-modal="true" aria-label="La nostra storia">
   <div class="st-bar"><button class="btn" id="story-close" onclick="closeStory()">← Torna all’albero</button></div>
-  <article class="story" id="story-body">
-    <h2>La nostra storia</h2>
-    <p class="intro">Più di sei secoli lungo il Po, da un canale scavato nelle paludi fino a noi. Tocca un nome per trovarlo nell’albero.</p>
-    <section><p class="when">circa 1228</p><h3>Una terra strappata all’acqua</h3><p>Tra Guastalla e Reggiolo le piene del Po lasciavano paludi che nessuno poteva coltivare. Nel 1228 si cominciò a scavare un lungo canale per farle defluire. Quel taglio nel terreno, la <i>Tagliata</i>, diede il nome al paese che gli crebbe accanto. È qui che si trovano le tracce più antiche della famiglia.</p></section>
-    <section><p class="when">1360–1492</p><h3>I “da Crema”</h3><p>Il primo antenato di cui conosciamo il nome è <button class="who" data-p="p152">Salomone da Crema</button>, nato intorno al 1360. Un notaio lo cita ancora vivo nel 1424; nel 1430 era già morto.</p><p>Suo figlio <button class="who" data-p="p153">Melchiorre</button> vendeva terreni alla Tagliata. Con la moglie <button class="who" data-p="p154">Giovanna</button> ebbe almeno sei figli maschi, e da vedova, nel 1461, lei donò loro delle terre. Noi discendiamo dal terzo, <button class="who" data-p="p155">Bartolomeo</button>, uno dei capifamiglia che nel 1460 giurarono fedeltà ai Torelli, signori di Guastalla.</p><p>Erano piccoli proprietari, abili negli affari e presenti nella vita pubblica: alcuni dei da Crema sedettero nel consiglio del Comune.</p></section>
-    <section><p class="when">Cinquecento e Seicento</p><h3>Da Crema, a Cremaschi, a Caramaschi</h3><p>Nel Cinquecento “da Crema” diventò Cremaschi. Poi <button class="who" data-p="p150">Giulio</button>, nato nel 1620 a Pieve di Guastalla, si trasferì a Luzzara, e lì il cognome cambiò ancora: fu il primo a chiamarsi <b>Caramaschi</b>.</p><p>In un documento il nome è scritto con la K. In alcune famiglie si racconta di origini nell’Est o nel Nord Europa, ma la ricerca del libro lo esclude: veniamo da qui.</p></section>
-    <section><p class="when">1702–1786</p><h3>La guerra e il passaggio nel Mantovano</h3><p>Il 15 agosto 1702 gli eserciti di mezza Europa si scontrarono a Luzzara. Forse anche per quegli anni difficili la famiglia cominciò a spostarsi, prima verso Codisotto e poi a Riva, già in terra mantovana.</p><p><button class="who" data-p="p147">Francesco</button> (1711–1786) comprò terreni a Tabellano, dove viveva nella casa detta “Sabbioni”. In un acquisto del 1775 pagò con monete del Portogallo, di Francia e di Firenze.</p><p>I Caramaschi di allora non sapevano scrivere e firmavano con una croce. Ma conoscevano bene la terra, il bestiame e le persone, e preferivano non mettere in mostra quello che avevano.</p></section>
-    <section><p class="when">1821–1837</p><h3>La piena e la chiesa di Riva</h3><p>Nel 1821 una piena del Po distrusse Riva, che fu ricostruita circa due chilometri più in là. <button class="who" data-p="p145">Vincenzo</button> e suo figlio <button class="who" data-p="p136">Giovanni Battista</button> donarono il terreno per la nuova chiesa. Il primo battesimo vi fu celebrato nel 1827, a lavori ancora in corso.</p></section>
-    <section><p class="when">1825–1910</p><h3>Diciotto figli e la Corte Mora</h3><p><button class="who" data-p="p136">Giovanni Battista</button> sposò <button class="who" data-p="p173">Angela Boiani</button> a Riva nel 1825. Ebbero diciotto figli, alcuni dei quali morti piccolissimi.</p><p>Nel 1842 presero in affitto la Corte Mora, all’ingresso di Polesine. La grande famiglia vi rimase per più di sessant’anni, fino al 1910.</p></section>
-    <section><p class="when">1861–1971</p><h3>Tabellano, Sailetto e il Novecento</h3><p><button class="who" data-p="p135">Luigi Vincenzo</button> si stabilì a Tabellano, dove nel 1861 sposò <button class="who" data-p="p191">Pasqua Castagnoli</button>, e più tardi a Sailetto. Da suo figlio <button class="who" data-p="p133">Odoardo Felice</button> e da <button class="who" data-p="p134">Sinfonille</button> nacquero cinque maschi: <button class="who" data-p="p30">Vitellio</button>, <button class="who" data-p="p130">Guido</button>, <button class="who" data-p="p127">Luigi</button>, <button class="who" data-p="p129">Onorio</button> ed <button class="who" data-p="p128">Enore</button>.</p><p><button class="who" data-p="p127">Luigi</button>, uno dei “ragazzi del ’99”, perse una gamba nella Prima guerra mondiale. Diventò sacerdote e fu parroco di Sailetto dal 1940 fino alla morte, nel 1971. Oggi una via del paese porta il suo nome.</p><p>Nel 1922 la famiglia si spostò a Curtatone, poi a Pietole e infine a Marmirolo, sempre su terre in affitto, finché i fratelli presero ognuno la propria strada.</p></section>
-    <section><p class="when">Oggi</p><h3>E la storia continua</h3><p>Da <button class="who" data-p="p30">Vitellio</button> ed <button class="who" data-p="p31">Erina Rodella</button> discende il ramo più numeroso di questo albero. Da Salomone ai bambini di oggi sono passate ventitré generazioni, e il Po scorre sempre lì accanto.</p><p>Hai un ricordo, una foto o una data da aggiungere? Torna all’albero, tocca una persona e scegli Modifica.</p></section>
-    <p class="src">Raccontato con parole nostre a partire dal libro sulla famiglia Caramaschi (pp. 3–6, 42–57 e 78–81), basato su atti notarili e registri parrocchiali. Molte date più antiche sono approssimative.</p>
-  </article>
+  <article class="story" id="story-body"></article>
 </div>
 
 <div class="stats" id="stats" role="dialog" aria-modal="true" aria-label="Statistiche della famiglia">
@@ -555,2041 +582,9 @@ const TREE_ID      = "famiglia-principale"; // nome dell'albero (lascia così)
 const STORAGE_KEY = 'albero_v4'; // chiave per il salvataggio locale di riserva
 const cloudOn = () => SUPABASE_URL && SUPABASE_KEY;
 
-// ════════════════════════════════════════════════════════════════
-//  DEFAULT DATA
-//  Relationship-based model. Layout is computed AUTOMATICALLY.
-//  - persons: {id, name, birth, death, note, bridge?, unknown?}
-//  - unions:  {id, partners:[a,b] (b optional), children:[...]}
-//  Each person's generation (depth) and x-position are auto-derived,
-//  so contributors never deal with coordinates.
-// ════════════════════════════════════════════════════════════════
-// Fallback tree: the last committed backup from albero-famiglia.json.
-// Shown when Supabase can't be reached, so relatives see the real family
-// instead of the old demo tree. Refresh it together with DEFAULT_SNAPSHOT
-// whenever you copy a newer backup in.
-const DEFAULT_SNAPSHOT = '25 dicembre 2026';
-const DEFAULT = {
- "nextP": 215,
- "nextU": 97,
- "unions": [
-  {
-   "id": "u1",
-   "children": [
-    "p1",
-    "p33",
-    "p34",
-    "p69"
-   ],
-   "partners": [
-    "p30",
-    "p31"
-   ]
-  },
-  {
-   "id": "u2",
-   "children": [
-    "p2"
-   ],
-   "partners": [
-    "p32",
-    "p68"
-   ]
-  },
-  {
-   "id": "u3",
-   "children": [
-    "p3",
-    "p25"
-   ],
-   "partners": [
-    "p1",
-    "p2"
-   ]
-  },
-  {
-   "id": "u4",
-   "children": [
-    "p4",
-    "p13"
-   ],
-   "partners": [
-    "p11",
-    "p12"
-   ]
-  },
-  {
-   "id": "u6",
-   "children": [
-    "p5",
-    "p6",
-    "p63"
-   ],
-   "partners": [
-    "p3",
-    "p4"
-   ]
-  },
-  {
-   "id": "u7",
-   "children": [
-    "p27",
-    "p28"
-   ],
-   "partners": [
-    "p25",
-    "p26"
-   ]
-  },
-  {
-   "id": "u8",
-   "children": [
-    "p15"
-   ],
-   "partners": [
-    "p13",
-    "p14"
-   ]
-  },
-  {
-   "id": "u31",
-   "children": [],
-   "partners": [
-    "p6",
-    "p52"
-   ]
-  },
-  {
-   "id": "u32",
-   "children": [
-    "p53"
-   ],
-   "partners": [
-    "p28",
-    "p54"
-   ]
-  },
-  {
-   "id": "u36",
-   "children": [
-    "p65",
-    "p67"
-   ],
-   "partners": [
-    "p63",
-    "p66"
-   ]
-  },
-  {
-   "id": "u37",
-   "children": [
-    "p30",
-    "p127",
-    "p128",
-    "p129",
-    "p130"
-   ],
-   "partners": [
-    "p133",
-    "p134"
-   ]
-  },
-  {
-   "id": "u38",
-   "children": [
-    "p71",
-    "p72"
-   ],
-   "partners": [
-    "p69",
-    "p138"
-   ]
-  },
-  {
-   "id": "u39",
-   "children": [
-    "p73"
-   ],
-   "partners": [
-    "p33",
-    "p137"
-   ]
-  },
-  {
-   "id": "u40",
-   "children": [
-    "p74",
-    "p75",
-    "p76",
-    "p77"
-   ],
-   "partners": [
-    "p34",
-    "p132"
-   ]
-  },
-  {
-   "id": "u41",
-   "children": [
-    "p78"
-   ],
-   "partners": [
-    "p77"
-   ]
-  },
-  {
-   "id": "u42",
-   "children": [
-    "p79"
-   ],
-   "partners": [
-    "p73",
-    "p139"
-   ]
-  },
-  {
-   "id": "u43",
-   "children": [
-    "p80"
-   ],
-   "partners": [
-    "p74",
-    "p140"
-   ]
-  },
-  {
-   "id": "u44",
-   "children": [
-    "p81"
-   ],
-   "partners": [
-    "p75",
-    "p131"
-   ]
-  },
-  {
-   "id": "u45",
-   "children": [],
-   "partners": [
-    "p6"
-   ]
-  },
-  {
-   "id": "u46",
-   "children": [
-    "p66",
-    "p85"
-   ],
-   "partners": [
-    "p83",
-    "p84"
-   ]
-  },
-  {
-   "id": "u47",
-   "children": [],
-   "partners": [
-    "p85",
-    "p86"
-   ]
-  },
-  {
-   "id": "u48",
-   "children": [
-    "p52",
-    "p89"
-   ],
-   "partners": [
-    "p87",
-    "p88"
-   ]
-  },
-  {
-   "id": "u49",
-   "children": [
-    "p91"
-   ],
-   "partners": [
-    "p89"
-   ]
-  },
-  {
-   "id": "u50",
-   "children": [
-    "p91"
-   ],
-   "partners": [
-    "p92"
-   ]
-  },
-  {
-   "id": "u51",
-   "children": [
-    "p12"
-   ],
-   "partners": [
-    "p93",
-    "p94"
-   ]
-  },
-  {
-   "id": "u52",
-   "children": [
-    "p11",
-    "p97",
-    "p98",
-    "p99",
-    "p107"
-   ],
-   "partners": [
-    "p95",
-    "p96"
-   ]
-  },
-  {
-   "id": "u53",
-   "children": [
-    "p100",
-    "p101"
-   ],
-   "partners": [
-    "p98"
-   ]
-  },
-  {
-   "id": "u54",
-   "children": [
-    "p102"
-   ],
-   "partners": [
-    "p100",
-    "p103"
-   ]
-  },
-  {
-   "id": "u55",
-   "children": [
-    "p105",
-    "p106"
-   ],
-   "partners": [
-    "p97",
-    "p104"
-   ]
-  },
-  {
-   "id": "u56",
-   "children": [
-    "p108"
-   ],
-   "partners": [
-    "p107"
-   ]
-  },
-  {
-   "id": "u57",
-   "children": [
-    "p110",
-    "p111"
-   ],
-   "partners": [
-    "p108",
-    "p109"
-   ]
-  },
-  {
-   "id": "u58",
-   "children": [
-    "p112",
-    "p113"
-   ],
-   "partners": [
-    "p105"
-   ]
-  },
-  {
-   "id": "u59",
-   "children": [
-    "p26",
-    "p116"
-   ],
-   "partners": [
-    "p114",
-    "p115"
-   ]
-  },
-  {
-   "id": "u60",
-   "children": [
-    "p118"
-   ],
-   "partners": [
-    "p116",
-    "p117"
-   ]
-  },
-  {
-   "id": "u61",
-   "children": [
-    "p114"
-   ],
-   "partners": [
-    "p119",
-    "p120"
-   ]
-  },
-  {
-   "id": "u62",
-   "children": [
-    "p115"
-   ],
-   "partners": [
-    "p121",
-    "p122"
-   ]
-  },
-  {
-   "id": "u63",
-   "children": [
-    "p32"
-   ],
-   "partners": [
-    "p123",
-    "p124"
-   ]
-  },
-  {
-   "id": "u64",
-   "children": [
-    "p68"
-   ],
-   "partners": [
-    "p125",
-    "p126"
-   ]
-  },
-  {
-   "id": "u65",
-   "children": [
-    "p193",
-    "p194",
-    "p133",
-    "p196",
-    "p198",
-    "p199",
-    "p200",
-    "p201",
-    "p203"
-   ],
-   "partners": [
-    "p135",
-    "p191"
-   ]
-  },
-  {
-   "id": "u66",
-   "children": [
-    "p174",
-    "p175",
-    "p176",
-    "p177",
-    "p178",
-    "p179",
-    "p180",
-    "p135",
-    "p181",
-    "p182",
-    "p183",
-    "p184",
-    "p185",
-    "p186",
-    "p187",
-    "p188",
-    "p189",
-    "p190"
-   ],
-   "partners": [
-    "p136",
-    "p173"
-   ]
-  },
-  {
-   "id": "u67",
-   "children": [
-    "p141"
-   ],
-   "partners": [
-    "p80"
-   ]
-  },
-  {
-   "id": "u68",
-   "children": [],
-   "partners": [
-    "p76",
-    "p142"
-   ]
-  },
-  {
-   "id": "u69",
-   "children": [
-    "p144"
-   ],
-   "partners": [
-    "p138",
-    "p143"
-   ]
-  },
-  {
-   "id": "u70",
-   "children": [
-    "p136"
-   ],
-   "partners": [
-    "p145",
-    "p172"
-   ]
-  },
-  {
-   "id": "u71",
-   "children": [
-    "p145"
-   ],
-   "partners": [
-    "p146",
-    "p171"
-   ]
-  },
-  {
-   "id": "u72",
-   "children": [
-    "p146"
-   ],
-   "partners": [
-    "p147",
-    "p170"
-   ]
-  },
-  {
-   "id": "u73",
-   "children": [
-    "p147"
-   ],
-   "partners": [
-    "p148",
-    "p169"
-   ]
-  },
-  {
-   "id": "u74",
-   "children": [
-    "p148"
-   ],
-   "partners": [
-    "p149",
-    "p168"
-   ]
-  },
-  {
-   "id": "u75",
-   "children": [
-    "p149"
-   ],
-   "partners": [
-    "p150",
-    "p151"
-   ]
-  },
-  {
-   "id": "u76",
-   "children": [
-    "p153"
-   ],
-   "partners": [
-    "p152"
-   ]
-  },
-  {
-   "id": "u77",
-   "children": [
-    "p155"
-   ],
-   "partners": [
-    "p153",
-    "p154"
-   ]
-  },
-  {
-   "id": "u78",
-   "children": [
-    "p157"
-   ],
-   "partners": [
-    "p155",
-    "p156"
-   ]
-  },
-  {
-   "id": "u79",
-   "children": [
-    "p159"
-   ],
-   "partners": [
-    "p157",
-    "p158"
-   ]
-  },
-  {
-   "id": "u80",
-   "children": [
-    "p160"
-   ],
-   "partners": [
-    "p159"
-   ]
-  },
-  {
-   "id": "u81",
-   "children": [
-    "p162"
-   ],
-   "partners": [
-    "p160",
-    "p161"
-   ]
-  },
-  {
-   "id": "u82",
-   "children": [
-    "p164"
-   ],
-   "partners": [
-    "p162",
-    "p163"
-   ]
-  },
-  {
-   "id": "u83",
-   "children": [
-    "p166"
-   ],
-   "partners": [
-    "p164",
-    "p165"
-   ]
-  },
-  {
-   "id": "u84",
-   "children": [
-    "p150"
-   ],
-   "partners": [
-    "p166",
-    "p167"
-   ]
-  },
-  {
-   "id": "u85",
-   "children": [],
-   "partners": [
-    "p135",
-    "p192"
-   ]
-  },
-  {
-   "id": "u86",
-   "children": [],
-   "partners": [
-    "p194",
-    "p195"
-   ]
-  },
-  {
-   "id": "u87",
-   "children": [],
-   "partners": [
-    "p196",
-    "p197"
-   ]
-  },
-  {
-   "id": "u88",
-   "children": [],
-   "partners": [
-    "p201",
-    "p202"
-   ]
-  },
-  {
-   "id": "u89",
-   "children": [],
-   "partners": [
-    "p203",
-    "p204"
-   ]
-  },
-  {
-   "id": "u90",
-   "children": [
-    "p205"
-   ],
-   "partners": [
-    "p193"
-   ]
-  },
-  {
-   "id": "u91",
-   "children": [],
-   "partners": [
-    "p205",
-    "p206"
-   ]
-  },
-  {
-   "id": "u92",
-   "children": [],
-   "partners": [
-    "p129",
-    "p208"
-   ]
-  },
-  {
-   "id": "u93",
-   "children": [],
-   "partners": [
-    "p209",
-    "p210"
-   ]
-  },
-  {
-   "id": "u94",
-   "children": [],
-   "partners": [
-    "p211",
-    "p212"
-   ]
-  },
-  {
-   "id": "u95",
-   "children": [],
-   "partners": [
-    "p213",
-    "p214"
-   ]
-  },
-  {
-   "id": "u96",
-   "children": [
-    "p209",
-    "p211",
-    "p213"
-   ],
-   "partners": [
-    "p130",
-    "p207"
-   ]
-  }
- ],
- "persons": {
-  "p1": {
-   "id": "p1",
-   "mx": 1043,
-   "my": 5118,
-   "name": "Alberto",
-   "birth": "1931",
-   "death": "2022"
-  },
-  "p2": {
-   "id": "p2",
-   "mx": 829,
-   "my": 5118,
-   "name": "Rosa Maria Parladore",
-   "birth": "1936"
-  },
-  "p3": {
-   "id": "p3",
-   "mx": -281,
-   "my": 5334,
-   "name": "Raffaele"
-  },
-  "p4": {
-   "id": "p4",
-   "mx": -495,
-   "my": 5334,
-   "name": "Chiara Molinari",
-   "bridge": "Molinari"
-  },
-  "p5": {
-   "id": "p5",
-   "mx": -458,
-   "my": 5555,
-   "name": "Michele",
-   "note": "Born in Mantova",
-   "birth": "1992"
-  },
-  "p6": {
-   "id": "p6",
-   "mx": -708,
-   "my": 5555,
-   "name": "Sara",
-   "note": "Born in Mantova. Living in Denmark.",
-   "birth": "1998"
-  },
-  "p11": {
-   "id": "p11",
-   "mx": -1678,
-   "my": 5118,
-   "name": "Giulio Molinari"
-  },
-  "p12": {
-   "id": "p12",
-   "mx": -1464,
-   "my": 5118,
-   "name": "Edda Molinari"
-  },
-  "p13": {
-   "id": "p13",
-   "mx": -1703,
-   "my": 5334,
-   "name": "Paolo Molinari"
-  },
-  "p14": {
-   "id": "p14",
-   "mx": -1917,
-   "my": 5334,
-   "name": "Daniela Sissa"
-  },
-  "p15": {
-   "id": "p15",
-   "mx": -1886,
-   "my": 5555,
-   "name": "Penelope Molinari"
-  },
-  "p25": {
-   "id": "p25",
-   "mx": 647,
-   "my": 5334,
-   "name": "Paolo"
-  },
-  "p26": {
-   "id": "p26",
-   "mx": 433,
-   "my": 5334,
-   "name": "Manuela"
-  },
-  "p27": {
-   "id": "p27",
-   "mx": 1184,
-   "my": 5555,
-   "name": "Matteo"
-  },
-  "p28": {
-   "id": "p28",
-   "mx": 720,
-   "my": 5555,
-   "name": "Andrea"
-  },
-  "p30": {
-   "id": "p30",
-   "mx": 1518,
-   "my": 4877,
-   "name": "Vitellio Caramaschi",
-   "note": "nonno · Libro, pp. 79-80",
-   "birth": "1894",
-   "death": "1955"
-  },
-  "p31": {
-   "id": "p31",
-   "mx": 1732,
-   "my": 4877,
-   "name": "Erina Rodella",
-   "note": "nonna · Libro, p. 80",
-   "death": "1970"
-  },
-  "p32": {
-   "id": "p32",
-   "mx": 1268,
-   "my": 4877,
-   "name": "Santina Rossato"
-  },
-  "p33": {
-   "id": "p33",
-   "mx": 1971,
-   "my": 5118,
-   "name": "Emilia",
-   "birth": "1941"
-  },
-  "p34": {
-   "id": "p34",
-   "mx": 2435,
-   "my": 5118,
-   "name": "Adriana",
-   "birth": "1924"
-  },
-  "p52": {
-   "id": "p52",
-   "mx": -922,
-   "my": 5555,
-   "name": "Tomas Vodak",
-   "note": "Kromieriz, Copenhagen",
-   "birth": "1998"
-  },
-  "p53": {
-   "id": "p53",
-   "mx": 827,
-   "my": 5796,
-   "name": "Nicola Caramaschi",
-   "note": "Born in Suzzara, Mantova",
-   "birth": "2026"
-  },
-  "p54": {
-   "id": "p54",
-   "mx": 934,
-   "my": 5555,
-   "name": "Rebecca"
-  },
-  "p63": {
-   "id": "p63",
-   "mx": -208,
-   "my": 5555,
-   "name": "Matteo",
-   "note": "Born in Mantova. Living in Denmark.",
-   "birth": "1990"
-  },
-  "p65": {
-   "id": "p65",
-   "mx": -226,
-   "my": 5796,
-   "name": "Sofia Lin",
-   "note": "Born in Denmark",
-   "birth": "2019"
-  },
-  "p66": {
-   "id": "p66",
-   "mx": 6,
-   "my": 5555,
-   "name": "Jingwen Lin",
-   "note": "Born in Zhanjiang, China. Living in Denmark.",
-   "birth": "1983"
-  },
-  "p67": {
-   "id": "p67",
-   "mx": 24,
-   "my": 5796,
-   "name": "Emily Lin",
-   "note": "Born in Denmark",
-   "birth": "2021"
-  },
-  "p68": {
-   "id": "p68",
-   "mx": 1054,
-   "my": 4877,
-   "name": "Edoardo Parladore"
-  },
-  "p69": {
-   "id": "p69",
-   "mx": 1721,
-   "my": 5118,
-   "name": "Anna",
-   "note": "Libro, p. 80",
-   "birth": "1925",
-   "death": "1958"
-  },
-  "p71": {
-   "id": "p71",
-   "mx": 1489,
-   "my": 5334,
-   "name": "Don Augusto"
-  },
-  "p72": {
-   "id": "p72",
-   "mx": 1239,
-   "my": 5334,
-   "name": "Carlo"
-  },
-  "p73": {
-   "id": "p73",
-   "mx": 1953,
-   "my": 5334,
-   "name": "Marco Mambrini"
-  },
-  "p74": {
-   "id": "p74",
-   "mx": 2417,
-   "my": 5334,
-   "name": "Bruno Borgonovi"
-  },
-  "p75": {
-   "id": "p75",
-   "mx": 2917,
-   "my": 5334,
-   "name": "Giovanni Borgonovi"
-  },
-  "p76": {
-   "id": "p76",
-   "mx": 3381,
-   "my": 5334,
-   "name": "Mauro Borgonovi"
-  },
-  "p77": {
-   "id": "p77",
-   "mx": 2667,
-   "my": 5334,
-   "name": "Anna Borgonovi"
-  },
-  "p78": {
-   "id": "p78",
-   "mx": 2667,
-   "my": 5555,
-   "name": "Leonardo Cacciarella"
-  },
-  "p79": {
-   "id": "p79",
-   "mx": 1846,
-   "my": 5555,
-   "name": "Filippo"
-  },
-  "p80": {
-   "id": "p80",
-   "mx": 2317,
-   "my": 5555,
-   "name": "Federica"
-  },
-  "p81": {
-   "id": "p81",
-   "mx": 3024,
-   "my": 5555,
-   "name": "Samuele"
-  },
-  "p83": {
-   "id": "p83",
-   "mx": 183,
-   "my": 5334,
-   "name": "Yong Lin",
-   "note": "Born in Zhanjiang, China",
-   "birth": "1956"
-  },
-  "p84": {
-   "id": "p84",
-   "mx": -31,
-   "my": 5334,
-   "name": "Mei Qing Huan"
-  },
-  "p85": {
-   "id": "p85",
-   "mx": 256,
-   "my": 5555,
-   "name": "Fon",
-   "birth": "1986"
-  },
-  "p86": {
-   "id": "p86",
-   "mx": 470,
-   "my": 5555,
-   "name": "Amei"
-  },
-  "p87": {
-   "id": "p87",
-   "mx": -775,
-   "my": 5334,
-   "name": "Dagmar Vodáková",
-   "birth": "1966"
-  },
-  "p88": {
-   "id": "p88",
-   "mx": -989,
-   "my": 5334,
-   "name": "Petr Vodák",
-   "birth": "1964"
-  },
-  "p89": {
-   "id": "p89",
-   "mx": -1386,
-   "my": 5555,
-   "name": "Petr Vodák",
-   "birth": "1993"
-  },
-  "p91": {
-   "id": "p91",
-   "mx": -1279,
-   "my": 5796,
-   "name": "Daniel Vodák",
-   "birth": "2026"
-  },
-  "p92": {
-   "id": "p92",
-   "mx": -1172,
-   "my": 5555,
-   "name": "Mirka Vodáková",
-   "birth": "1993"
-  },
-  "p93": {
-   "id": "p93",
-   "mx": -1552,
-   "my": 4877,
-   "name": "Grazie Danieli"
-  },
-  "p94": {
-   "id": "p94",
-   "mx": -1766,
-   "my": 4877,
-   "name": "Rocco Pio Zanetti",
-   "note": "Commerciante"
-  },
-  "p95": {
-   "id": "p95",
-   "mx": -2536,
-   "my": 4877,
-   "name": "Vincenzo Molinari",
-   "note": "Cavaliere, ingegnere"
-  },
-  "p96": {
-   "id": "p96",
-   "mx": -2322,
-   "my": 4877,
-   "name": "Bice Superchi",
-   "death": "1933"
-  },
-  "p97": {
-   "id": "p97",
-   "mx": -2546,
-   "my": 5118,
-   "name": "Alfredo"
-  },
-  "p98": {
-   "id": "p98",
-   "mx": -3051,
-   "my": 5118,
-   "name": "Carlo"
-  },
-  "p99": {
-   "id": "p99",
-   "mx": -2082,
-   "my": 5118,
-   "name": "Alberto"
-  },
-  "p100": {
-   "id": "p100",
-   "mx": -3131,
-   "my": 5334,
-   "name": "Alberto"
-  },
-  "p101": {
-   "id": "p101",
-   "mx": -3595,
-   "my": 5334,
-   "name": "Marco"
-  },
-  "p102": {
-   "id": "p102",
-   "mx": -3238,
-   "my": 5555,
-   "name": "Arianna"
-  },
-  "p103": {
-   "id": "p103",
-   "mx": -3345,
-   "my": 5334,
-   "name": "Angela"
-  },
-  "p104": {
-   "id": "p104",
-   "mx": -2332,
-   "my": 5118,
-   "name": "Silvana"
-  },
-  "p105": {
-   "id": "p105",
-   "mx": -2167,
-   "my": 5334,
-   "name": "Cristina"
-  },
-  "p106": {
-   "id": "p106",
-   "mx": -2417,
-   "my": 5334,
-   "name": "Umberto"
-  },
-  "p107": {
-   "id": "p107",
-   "mx": -2796,
-   "my": 5118,
-   "name": "Anna Gorla"
-  },
-  "p108": {
-   "id": "p108",
-   "mx": -2667,
-   "my": 5334,
-   "name": "Franca"
-  },
-  "p109": {
-   "id": "p109",
-   "mx": -2881,
-   "my": 5334,
-   "name": "Ovidio",
-   "note": "Imprenditore"
-  },
-  "p110": {
-   "id": "p110",
-   "mx": -2899,
-   "my": 5555,
-   "name": "Anna"
-  },
-  "p111": {
-   "id": "p111",
-   "mx": -2649,
-   "my": 5555,
-   "name": "Carlo"
-  },
-  "p112": {
-   "id": "p112",
-   "mx": -2136,
-   "my": 5555,
-   "name": "Laura",
-   "note": "PhD Biology, Denmark"
-  },
-  "p113": {
-   "id": "p113",
-   "mx": -2386,
-   "my": 5555,
-   "name": "Francesco"
-  },
-  "p114": {
-   "id": "p114",
-   "mx": -813,
-   "my": 5118,
-   "name": "Antonio Copelli"
-  },
-  "p115": {
-   "id": "p115",
-   "mx": -1027,
-   "my": 5118,
-   "name": "Luigia"
-  },
-  "p116": {
-   "id": "p116",
-   "mx": -1239,
-   "my": 5334,
-   "name": "Ilaria"
-  },
-  "p117": {
-   "id": "p117",
-   "mx": -1453,
-   "my": 5334,
-   "name": "Bellani Massimo"
-  },
-  "p118": {
-   "id": "p118",
-   "mx": -1636,
-   "my": 5555,
-   "name": "Alessia"
-  },
-  "p119": {
-   "id": "p119",
-   "mx": -838,
-   "my": 4877,
-   "name": "Copelli Giuseppe"
-  },
-  "p120": {
-   "id": "p120",
-   "mx": -624,
-   "my": 4877,
-   "name": "Maria Fornasari"
-  },
-  "p121": {
-   "id": "p121",
-   "mx": -1088,
-   "my": 4877,
-   "name": "Rino Zampolli"
-  },
-  "p122": {
-   "id": "p122",
-   "mx": -1302,
-   "my": 4877,
-   "name": "Nerina Melli"
-  },
-  "p123": {
-   "id": "p123",
-   "mx": 1323,
-   "my": 4565,
-   "name": "Augusto Rossato"
-  },
-  "p124": {
-   "id": "p124",
-   "mx": 1537,
-   "my": 4565,
-   "name": "Rosa Sinico"
-  },
-  "p125": {
-   "id": "p125",
-   "mx": 859,
-   "my": 4565,
-   "name": "Angelo Parladore"
-  },
-  "p126": {
-   "id": "p126",
-   "mx": 1073,
-   "my": 4565,
-   "name": "Maria"
-  },
-  "p127": {
-   "id": "p127",
-   "mx": 804,
-   "my": 4877,
-   "name": "Don Luigi",
-   "note": "Parroco a Sailetto, dove una via porta il suo nome · Libro, pp. 79, 81",
-   "birth": "1899",
-   "death": "1971"
-  },
-  "p128": {
-   "id": "p128",
-   "mx": 554,
-   "my": 4877,
-   "name": "Enore",
-   "note": "Libro, p. 79",
-   "birth": "1904",
-   "death": "1984"
-  },
-  "p129": {
-   "id": "p129",
-   "mx": -160,
-   "my": 4877,
-   "name": "Onorio",
-   "note": "Libro, p. 79",
-   "birth": "1902",
-   "death": "1985"
-  },
-  "p130": {
-   "id": "p130",
-   "mx": 304,
-   "my": 4877,
-   "name": "Guido",
-   "note": "Libro, pp. 79, 81",
-   "birth": "1895 o 1896",
-   "death": "1965"
-  },
-  "p131": {
-   "id": "p131",
-   "mx": 3131,
-   "my": 5334,
-   "name": "Nadia"
-  },
-  "p132": {
-   "id": "p132",
-   "mx": 2649,
-   "my": 5118,
-   "name": "Gino Borgonovi"
-  },
-  "p133": {
-   "id": "p133",
-   "mx": 395,
-   "my": 4565,
-   "name": "Odoardo Felice Caramaschi",
-   "note": "Detto anche Edoardo, nato a Tabellano · Libro, pp. 78-79",
-   "birth": "1865",
-   "death": "1908"
-  },
-  "p134": {
-   "id": "p134",
-   "mx": 609,
-   "my": 4565,
-   "name": "Sinfonille Ruggenini"
-  },
-  "p135": {
-   "id": "p135",
-   "mx": -971,
-   "my": 4237,
-   "name": "Luigi Vincenzo Caramaschi",
-   "note": "Nato a Riva · Libro, pp. 57, 78",
-   "birth": "1837",
-   "death": "1912"
-  },
-  "p136": {
-   "id": "p136",
-   "mx": -664,
-   "my": 3905,
-   "name": "Giovanni Battista Caramaschi",
-   "note": "Nato a Tabellano, dal 1842 alla Corte Mora di Polesine · Libro, pp. 47, 56-57",
-   "birth": "1803",
-   "death": "1867"
-  },
-  "p137": {
-   "id": "p137",
-   "mx": 2185,
-   "my": 5118,
-   "name": "Sauro Mambrini"
-  },
-  "p138": {
-   "id": "p138",
-   "mx": 1507,
-   "my": 5118,
-   "name": "Francesco Rossato"
-  },
-  "p139": {
-   "id": "p139",
-   "mx": 1739,
-   "my": 5334,
-   "name": "Elena"
-  },
-  "p140": {
-   "id": "p140",
-   "mx": 2203,
-   "my": 5334,
-   "name": "Luisa"
-  },
-  "p141": {
-   "id": "p141",
-   "mx": 2317,
-   "my": 5796,
-   "name": "Filippo"
-  },
-  "p142": {
-   "id": "p142",
-   "mx": 3595,
-   "my": 5334,
-   "name": "Morena"
-  },
-  "p143": {
-   "id": "p143",
-   "mx": 1293,
-   "my": 5118,
-   "name": "Giulia Tagliati"
-  },
-  "p144": {
-   "id": "p144",
-   "mx": 989,
-   "my": 5334,
-   "name": "Giovanni"
-  },
-  "p145": {
-   "id": "p145",
-   "mx": -664,
-   "my": 3648,
-   "name": "Vincenzo Caramaschi",
-   "note": "Nato a Tabellano · Libro, pp. 47, 53",
-   "birth": "1775",
-   "death": "1853"
-  },
-  "p146": {
-   "id": "p146",
-   "mx": -664,
-   "my": 3376,
-   "name": "Giovanni Battista Caramaschi",
-   "note": "Libro, pp. 47, 53",
-   "birth": "1741",
-   "death": "1810"
-  },
-  "p147": {
-   "id": "p147",
-   "mx": -664,
-   "my": 3099,
-   "name": "Francesco Caramaschi",
-   "note": "Vivevano nella borgata di Riva, Luzzara · Libro, pp. 47, 53",
-   "birth": "1711",
-   "death": "1786"
-  },
-  "p148": {
-   "id": "p148",
-   "mx": -664,
-   "my": 2862,
-   "name": "Giovanni Caramaschi",
-   "note": "Libro, pp. 47, 53",
-   "birth": "1670",
-   "death": "1724"
-  },
-  "p149": {
-   "id": "p149",
-   "mx": -664,
-   "my": 2625,
-   "name": "Battista Caramaschi",
-   "note": "Libro, pp. 47, 53",
-   "birth": "1645",
-   "death": "1681"
-  },
-  "p150": {
-   "id": "p150",
-   "mx": -664,
-   "my": 2348,
-   "name": "Giulio Caramaschi",
-   "note": "Il primo a chiamarsi Caramaschi · Libro, pp. 42, 45-47",
-   "birth": "1620",
-   "death": "1680"
-  },
-  "p151": {
-   "id": "p151",
-   "mx": -450,
-   "my": 2348,
-   "name": "Siliprandi Margherita",
-   "note": "Nel libro anche Bernardelli; sposati nel 1641 · Libro, pp. 42, 46"
-  },
-  "p152": {
-   "id": "p152",
-   "mx": -557,
-   "my": 0,
-   "name": "Salomone da Crema",
-   "note": "Capostipite, vivente nel 1424 · Libro, pp. 5, 42",
-   "birth": "circa 1360",
-   "death": "prima del 1430"
-  },
-  "p153": {
-   "id": "p153",
-   "mx": -664,
-   "my": 278,
-   "name": "Melchiorre da Crema",
-   "note": "Libro, pp. 5-6, 42",
-   "birth": "circa 1390",
-   "death": "prima del 1440"
-  },
-  "p154": {
-   "id": "p154",
-   "mx": -450,
-   "my": 278,
-   "name": "Giovanna",
-   "note": "Ancora vivente nel 1466 · Libro, pp. 5-6",
-   "birth": "",
-   "death": ""
-  },
-  "p155": {
-   "id": "p155",
-   "mx": -664,
-   "my": 536,
-   "name": "Bartolomeo da Crema",
-   "note": "Libro, pp. 5, 42",
-   "birth": "circa 1416",
-   "death": "1485"
-  },
-  "p156": {
-   "id": "p156",
-   "mx": -450,
-   "my": 536,
-   "name": "Giovanna Accorsi",
-   "note": "Libro, pp. 5, 42",
-   "birth": "",
-   "death": ""
-  },
-  "p157": {
-   "id": "p157",
-   "mx": -664,
-   "my": 773,
-   "name": "Giovanni Antonio da Crema",
-   "note": "Libro, pp. 42, 45",
-   "birth": "circa 1450",
-   "death": "prima del 1519"
-  },
-  "p158": {
-   "id": "p158",
-   "mx": -450,
-   "my": 773,
-   "name": "Giovannina Malio",
-   "note": "Libro, pp. 42, 45",
-   "birth": "",
-   "death": ""
-  },
-  "p159": {
-   "id": "p159",
-   "mx": -557,
-   "my": 1066,
-   "name": "Bernardino da Crema",
-   "note": "Poi Cremaschi · Libro, pp. 42, 45",
-   "birth": "circa 1480",
-   "death": "prima del 1541"
-  },
-  "p160": {
-   "id": "p160",
-   "mx": -664,
-   "my": 1344,
-   "name": "Michele Cremaschi",
-   "note": "Libro, pp. 42, 45",
-   "birth": "circa 1520",
-   "death": "circa 1569"
-  },
-  "p161": {
-   "id": "p161",
-   "mx": -450,
-   "my": 1344,
-   "name": "Maria Tortella",
-   "note": "Sposati nel 1552 · Libro, pp. 42, 45",
-   "birth": "",
-   "death": ""
-  },
-  "p162": {
-   "id": "p162",
-   "mx": -664,
-   "my": 1602,
-   "name": "Giovanni Antonio Cremaschi",
-   "note": "Libro, pp. 42, 45",
-   "birth": "1555",
-   "death": "1622"
-  },
-  "p163": {
-   "id": "p163",
-   "mx": -450,
-   "my": 1602,
-   "name": "Santa Cani",
-   "note": "Sposati nel 1578 · Libro, pp. 42, 45",
-   "birth": "",
-   "death": ""
-  },
-  "p164": {
-   "id": "p164",
-   "mx": -664,
-   "my": 1874,
-   "name": "Michele Cremaschi",
-   "note": "Libro, pp. 42, 45",
-   "birth": "1579",
-   "death": "circa 1628"
-  },
-  "p165": {
-   "id": "p165",
-   "mx": -450,
-   "my": 1874,
-   "name": "Antonia Mescoli",
-   "note": "Sposati nel 1597 · Libro, pp. 42, 45",
-   "birth": "",
-   "death": ""
-  },
-  "p166": {
-   "id": "p166",
-   "mx": -664,
-   "my": 2111,
-   "name": "Battistino Cremaschi",
-   "note": "Libro, pp. 42, 45",
-   "birth": "circa 1600",
-   "death": ""
-  },
-  "p167": {
-   "id": "p167",
-   "mx": -450,
-   "my": 2111,
-   "name": "Margherita Ravanelli",
-   "note": "Sposati nel 1619 · Libro, pp. 42, 45",
-   "birth": "",
-   "death": ""
-  },
-  "p168": {
-   "id": "p168",
-   "mx": -450,
-   "my": 2625,
-   "name": "Susanna Maldotti",
-   "note": "Sposati nel 1666 · Libro, pp. 47, 53",
-   "birth": "",
-   "death": ""
-  },
-  "p169": {
-   "id": "p169",
-   "mx": -450,
-   "my": 2862,
-   "name": "Anna Maria Chierici",
-   "note": "Libro, pp. 47, 53",
-   "birth": "",
-   "death": ""
-  },
-  "p170": {
-   "id": "p170",
-   "mx": -450,
-   "my": 3099,
-   "name": "Anna Maria Bisi",
-   "note": "Sposati nel 1739 · Libro, pp. 47, 53",
-   "birth": "",
-   "death": ""
-  },
-  "p171": {
-   "id": "p171",
-   "mx": -450,
-   "my": 3376,
-   "name": "Caterina Acerbi",
-   "note": "Sposati nel 1774 · Libro, pp. 47, 53",
-   "birth": "",
-   "death": ""
-  },
-  "p172": {
-   "id": "p172",
-   "mx": -450,
-   "my": 3648,
-   "name": "Caterina Avanzi",
-   "note": "Sposati nel 1799 · Libro, pp. 47, 53",
-   "birth": "",
-   "death": ""
-  },
-  "p173": {
-   "id": "p173",
-   "mx": -450,
-   "my": 3905,
-   "name": "Angela Boiani",
-   "note": "Di San Martino di Guastalla, sposati nel 1825 · Libro, pp. 56-57",
-   "birth": "1808",
-   "death": ""
-  },
-  "p174": {
-   "id": "p174",
-   "mx": -2935,
-   "my": 4237,
-   "name": "Margherita Paola Caramaschi",
-   "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "birth": "1827",
-   "death": ""
-  },
-  "p175": {
-   "id": "p175",
-   "mx": -2685,
-   "my": 4237,
-   "name": "Modesta Caterina Caramaschi",
-   "note": "Libro, p. 57",
-   "birth": "1828",
-   "death": ""
-  },
-  "p176": {
-   "id": "p176",
-   "mx": -2435,
-   "my": 4237,
-   "name": "Gaetano Giulio Telesforo Caramaschi",
-   "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "birth": "1830",
-   "death": ""
-  },
-  "p177": {
-   "id": "p177",
-   "mx": -2185,
-   "my": 4237,
-   "name": "Pietro Caramaschi",
-   "note": "Libro, p. 57",
-   "birth": "1831",
-   "death": ""
-  },
-  "p178": {
-   "id": "p178",
-   "mx": -1935,
-   "my": 4237,
-   "name": "Cunegonda Caramaschi",
-   "note": "Libro, p. 57",
-   "birth": "1833",
-   "death": ""
-  },
-  "p179": {
-   "id": "p179",
-   "mx": -1685,
-   "my": 4237,
-   "name": "Gaetano Caramaschi",
-   "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "birth": "1834",
-   "death": ""
-  },
-  "p180": {
-   "id": "p180",
-   "mx": -1435,
-   "my": 4237,
-   "name": "Gaetano Caramaschi",
-   "note": "Libro, p. 57",
-   "birth": "1836",
-   "death": ""
-  },
-  "p181": {
-   "id": "p181",
-   "mx": -507,
-   "my": 4237,
-   "name": "Margherita Caterina Caramaschi",
-   "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "birth": "1839",
-   "death": ""
-  },
-  "p182": {
-   "id": "p182",
-   "mx": -257,
-   "my": 4237,
-   "name": "Caterina Caramaschi",
-   "note": "Libro, p. 57",
-   "birth": "1840",
-   "death": ""
-  },
-  "p183": {
-   "id": "p183",
-   "mx": -7,
-   "my": 4237,
-   "name": "Antonio Caramaschi",
-   "note": "Libro, p. 57",
-   "birth": "1842",
-   "death": ""
-  },
-  "p184": {
-   "id": "p184",
-   "mx": 243,
-   "my": 4237,
-   "name": "Lucia Luigia Caramaschi",
-   "note": "Libro, p. 57",
-   "birth": "1843",
-   "death": ""
-  },
-  "p185": {
-   "id": "p185",
-   "mx": 493,
-   "my": 4237,
-   "name": "Maria Caramaschi",
-   "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "birth": "1845",
-   "death": ""
-  },
-  "p186": {
-   "id": "p186",
-   "mx": 743,
-   "my": 4237,
-   "name": "Marco Caramaschi",
-   "note": "Libro, p. 57",
-   "birth": "1846",
-   "death": ""
-  },
-  "p187": {
-   "id": "p187",
-   "mx": 993,
-   "my": 4237,
-   "name": "Maria Caramaschi",
-   "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "birth": "1847",
-   "death": ""
-  },
-  "p188": {
-   "id": "p188",
-   "mx": 1243,
-   "my": 4237,
-   "name": "Carlo Ignazio Caramaschi",
-   "note": "Libro, p. 57",
-   "birth": "1849",
-   "death": ""
-  },
-  "p189": {
-   "id": "p189",
-   "mx": 1493,
-   "my": 4237,
-   "name": "Attilio Giacomo Caramaschi",
-   "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "birth": "1850",
-   "death": ""
-  },
-  "p190": {
-   "id": "p190",
-   "mx": 1743,
-   "my": 4237,
-   "name": "Francesco Caramaschi",
-   "note": "Segnato/a con + nel libro · Libro, p. 57",
-   "birth": "1851",
-   "death": ""
-  },
-  "p191": {
-   "id": "p191",
-   "mx": -757,
-   "my": 4237,
-   "name": "Pasqua Castagnoli",
-   "note": "Sposati nel 1861 · Libro, p. 78",
-   "birth": "",
-   "death": ""
-  },
-  "p192": {
-   "id": "p192",
-   "mx": -1185,
-   "my": 4237,
-   "name": "Albina Donelli",
-   "note": "Sposati nel 1902 · Libro, p. 78",
-   "birth": "1857",
-   "death": ""
-  },
-  "p193": {
-   "id": "p193",
-   "mx": 1787,
-   "my": 4565,
-   "name": "Vitellio Camillo Caramaschi",
-   "note": "Morto a Spilimbergo (Udine) · Libro, p. 78",
-   "birth": "1862",
-   "death": "1892"
-  },
-  "p194": {
-   "id": "p194",
-   "mx": -69,
-   "my": 4565,
-   "name": "Romilda Caramaschi",
-   "note": "Libro, p. 78",
-   "birth": "1863",
-   "death": ""
-  },
-  "p195": {
-   "id": "p195",
-   "mx": 145,
-   "my": 4565,
-   "name": "D. Compagnoni",
-   "note": "Libro, p. 78",
-   "birth": "",
-   "death": ""
-  },
-  "p196": {
-   "id": "p196",
-   "mx": -1533,
-   "my": 4565,
-   "name": "Rosa Caramaschi",
-   "note": "Libro, p. 78",
-   "birth": "1867",
-   "death": "1945"
-  },
-  "p197": {
-   "id": "p197",
-   "mx": -1747,
-   "my": 4565,
-   "name": "E. Moretti",
-   "note": "Libro, p. 78",
-   "birth": "",
-   "death": ""
-  },
-  "p198": {
-   "id": "p198",
-   "mx": -783,
-   "my": 4565,
-   "name": "Anselmo Caramaschi",
-   "note": "Libro, p. 78",
-   "birth": "1868",
-   "death": "1870"
-  },
-  "p199": {
-   "id": "p199",
-   "mx": -1033,
-   "my": 4565,
-   "name": "Regina Caramaschi",
-   "note": "Libro, p. 78",
-   "birth": "1871",
-   "death": ""
-  },
-  "p200": {
-   "id": "p200",
-   "mx": -1283,
-   "my": 4565,
-   "name": "Anselmo Caramaschi",
-   "note": "Libro, p. 78",
-   "birth": "1872",
-   "death": ""
-  },
-  "p201": {
-   "id": "p201",
-   "mx": -533,
-   "my": 4565,
-   "name": "Angela Caramaschi",
-   "note": "Libro, p. 78",
-   "birth": "1875",
-   "death": ""
-  },
-  "p202": {
-   "id": "p202",
-   "mx": -319,
-   "my": 4565,
-   "name": "Giuseppe Musi",
-   "note": "Sposati nel 1898 · Libro, p. 78",
-   "birth": "1869",
-   "death": ""
-  },
-  "p203": {
-   "id": "p203",
-   "mx": -1997,
-   "my": 4565,
-   "name": "Emilia Caramaschi",
-   "note": "Libro, p. 78",
-   "birth": "1876",
-   "death": ""
-  },
-  "p204": {
-   "id": "p204",
-   "mx": -2211,
-   "my": 4565,
-   "name": "Er. Moretti",
-   "note": "Libro, p. 78",
-   "birth": "",
-   "death": ""
-  },
-  "p205": {
-   "id": "p205",
-   "mx": 1982,
-   "my": 4877,
-   "name": "Vitelia Caramaschi",
-   "note": "Libro, p. 78",
-   "birth": "1882",
-   "death": "1965"
-  },
-  "p206": {
-   "id": "p206",
-   "mx": 2196,
-   "my": 4877,
-   "name": "Alessandro Ferrari",
-   "note": "Libro, p. 78",
-   "birth": "",
-   "death": ""
-  },
-  "p207": {
-   "id": "p207",
-   "mx": 90,
-   "my": 4877,
-   "name": "Edvige Fantuzzi",
-   "note": "Libro, pp. 79, 81",
-   "birth": "",
-   "death": ""
-  },
-  "p208": {
-   "id": "p208",
-   "mx": -374,
-   "my": 4877,
-   "name": "L. Amaini",
-   "note": "Libro, p. 79",
-   "birth": "",
-   "death": ""
-  },
-  "p209": {
-   "id": "p209",
-   "mx": 115,
-   "my": 5118,
-   "name": "Dolores Caramaschi",
-   "note": "Libro, p. 81",
-   "birth": "",
-   "death": ""
-  },
-  "p210": {
-   "id": "p210",
-   "mx": -99,
-   "my": 5118,
-   "name": "Francesco Chinali",
-   "note": "Libro, p. 81",
-   "birth": "",
-   "death": ""
-  },
-  "p211": {
-   "id": "p211",
-   "mx": 365,
-   "my": 5118,
-   "name": "Anna Caramaschi",
-   "note": "Libro, p. 81",
-   "birth": "",
-   "death": ""
-  },
-  "p212": {
-   "id": "p212",
-   "mx": 579,
-   "my": 5118,
-   "name": "Enzo Facchini",
-   "note": "Libro, p. 81",
-   "birth": "",
-   "death": ""
-  },
-  "p213": {
-   "id": "p213",
-   "mx": -349,
-   "my": 5118,
-   "name": "Silvana Caramaschi",
-   "note": "Libro, p. 81",
-   "birth": "",
-   "death": ""
-  },
-  "p214": {
-   "id": "p214",
-   "mx": -563,
-   "my": 5118,
-   "name": "Bruno Gavioli",
-   "note": "Libro, p. 81",
-   "birth": "",
-   "death": ""
-  }
- }
-};
+// Only a placeholder for running without a cloud. The page is public: family
+// data must never be written in this file.
+const DEFAULT = {persons:{p1:{id:'p1',name:'Prima persona'}},unions:[],nextP:2,nextU:1};
 
 // ════════════════════════════════════════════════════════════════
 //  CONSTANTS
@@ -2832,7 +827,7 @@ function computeLayout(){
   // A person is a "spouse somewhere" if they appear as the non-anchor partner
   // in any union. Such people are placed BESIDE their partner by that partner's
   // block — they must NOT be added as standalone roots, or they'd be torn away
-  // from their couple (e.g. Erina was being separated from Vitello).
+  // from their couple (a wife was being separated from her husband).
   function isSpouseSomewhere(pid){
     return data.unions.some(u=>{
       const ai=anchorIndex(u);
@@ -2933,7 +928,7 @@ function computeLayout(){
 //  STORAGE
 // ════════════════════════════════════════════════════════════════
 function clone(o){return JSON.parse(JSON.stringify(o));}
-function migrate(d){ return (d&&d.unions&&d.persons)?d:clone(DEFAULT); }
+function migrate(d){ if(d&&d.unions&&d.persons) return d; throw new Error('Albero non valido'); }
 
 // ── Supabase REST helpers ──────────────────────────────────────
 function sbHeaders(){
@@ -2944,23 +939,10 @@ function sbHeaders(){
     'Prefer': 'resolution=merge-duplicates,return=minimal',
   };
 }
-async function cloudLoad(){
-  const url=`${SUPABASE_URL}/rest/v1/trees?id=eq.${encodeURIComponent(TREE_ID)}&select=data,updated_at`;
-  const r=await fetch(url,{headers:sbHeaders()});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const rows=await r.json();
-  return (rows && rows[0]) ? rows[0] : null; // {data, updated_at}
-}
-async function cloudUpdatedAt(){
-  const url=`${SUPABASE_URL}/rest/v1/trees?id=eq.${encodeURIComponent(TREE_ID)}&select=updated_at`;
-  const r=await fetch(url,{headers:sbHeaders()});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const rows=await r.json();
-  return (rows && rows[0]) ? rows[0].updated_at : null;
-}
-// Saving goes through the save_tree() database function, which checks the family
-// password on the server (supabase/family-password.sql). The password is never
-// in this file: each device remembers the one its owner typed.
+// The database only answers people who know the family password: reading and
+// saving both go through functions that check it (supabase/family-password.sql).
+// The password is never in this file: each device remembers the one its owner
+// typed, and only after the database has accepted it.
 const PW_KEY='albero_password';
 let familyPw=null;
 try{ familyPw=localStorage.getItem(PW_KEY); }catch(_){}
@@ -2968,24 +950,17 @@ function rememberPw(pw){
   familyPw=pw;
   try{ pw===null?localStorage.removeItem(PW_KEY):localStorage.setItem(PW_KEY,pw); }catch(_){}
 }
-async function cloudSave(obj){
-  const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/save_tree`,{method:'POST',headers:sbHeaders(),
-    body:JSON.stringify({p_id:TREE_ID,p_password:familyPw||'',p_data:obj})});
+async function rpc(name,args,pw=familyPw){
+  const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`,{method:'POST',headers:sbHeaders(),
+    body:JSON.stringify({p_id:TREE_ID,p_password:pw||'',...args})});
   if(r.ok) return await r.json();
   const t=await r.text();
   if(t.includes('wrong_password')) throw Object.assign(new Error('Password errata'),{wrongPassword:true});
-  // PGRST202 = the function doesn't exist: password not switched on yet
-  if(r.status===404 && t.includes('PGRST202')) return cloudSaveOpen(obj);
   throw new Error('HTTP '+r.status+' '+t);
 }
-async function cloudSaveOpen(obj){
-  const stamp=new Date().toISOString();
-  const url=`${SUPABASE_URL}/rest/v1/trees?on_conflict=id`;
-  const body=JSON.stringify([{ id:TREE_ID, data:obj, updated_at:stamp }]);
-  const r=await fetch(url,{method:'POST',headers:sbHeaders(),body});
-  if(!r.ok){ const t=await r.text(); throw new Error('HTTP '+r.status+' '+t); }
-  return stamp;
-}
+const cloudLoad=pw=>rpc('get_tree',{},pw);            // {data, updated_at, story}
+const cloudUpdatedAt=()=>rpc('get_tree_version',{});
+const cloudSave=obj=>rpc('save_tree',{p_data:obj});
 // Saves, asking for the password as often as needed. Returns null if the
 // person gives up.
 async function cloudSaveAsking(obj){
@@ -3045,40 +1020,68 @@ async function pollForChanges(){
 function showUpdateBanner(){ document.getElementById('update-banner').classList.add('show'); }
 function dismissUpdateBanner(){ document.getElementById('update-banner').classList.remove('show'); }
 
-async function loadTree(){
-  setS('Caricamento…');
-  try{
-    if(cloudOn()){
-      const remote=await cloudLoad();
-      if(remote){ data=migrate(remote.data); remoteUpdatedAt=remote.updated_at; setS('Caricato dal cloud ✓'); }
-      else{
-        // first run with empty cloud → seed it with the default tree
-        data=clone(DEFAULT);
-        try{ remoteUpdatedAt=await cloudSaveOpen(data); setS('Albero creato nel cloud ✓'); }
-        catch(_){ setS('Albero predefinito'); }
-      }
-    } else {
-      // local-only fallback
-      let saved=null;
-      if(window.storage){ try{ const r=await window.storage.get(STORAGE_KEY,true); if(r&&r.value) saved=r.value; }catch(_){} }
-      if(!saved) saved=localStorage.getItem(STORAGE_KEY);
-      data = saved ? migrate(JSON.parse(saved)) : clone(DEFAULT);
-      setS(saved?'Caricato (solo qui)':'Albero predefinito');
-    }
-  }catch(e){
-    // network/config error → try local, else default
-    let saved=null; try{ saved=localStorage.getItem(STORAGE_KEY); }catch(_){}
-    data = saved ? migrate(JSON.parse(saved)) : clone(DEFAULT);
-    if(saved){
-      setS('Cloud non raggiungibile – copia locale');
-      toast('Cloud non raggiungibile, uso la copia salvata su questo dispositivo','err');
-    } else {
-      setS('Cloud non raggiungibile – backup del '+DEFAULT_SNAPSHOT);
-      toast('Cloud non raggiungibile: stai vedendo il backup del '+DEFAULT_SNAPSHOT,'err');
-    }
+// ── Lock screen ─────────────────────────────────────────────────
+const lockEl=id=>document.getElementById(id);
+function showLock(error=''){
+  document.body.classList.add('locked');
+  lockEl('lock').classList.remove('waiting');
+  lockEl('lock-say').textContent='Scrivi la password per vedere l’albero. Su questo dispositivo la chiederemo una volta sola.';
+  lockEl('lock-err').textContent=error;
+  lockEl('lock-go').disabled=false; lockEl('lock-go').textContent='Entra';
+  setInert(true); lockEl('lock-input').focus();
+}
+// keep the keyboard and screen readers out of the page behind the lock
+function setInert(on){ [...document.body.children].forEach(e=>{ if(e.id!=='lock'&&e.tagName!=='SCRIPT') e.inert=on; }); }
+async function submitLock(){
+  const pw=lockEl('lock-input').value.trim();
+  if(!pw){ lockEl('lock-err').textContent='Scrivi la password.'; return; }
+  lockEl('lock-go').disabled=true; lockEl('lock-go').textContent='Controllo…'; lockEl('lock-err').textContent='';
+  try{ const remote=await cloudLoad(pw); useRemote(remote); rememberPw(pw); }
+  catch(e){
+    showLock(e.wrongPassword?'Password errata. Contano anche maiuscole e minuscole.':'Non riesco a collegarmi. Controlla la connessione e riprova.');
+    return;
   }
-  render(); setTimeout(zoomFit,90);
-  startPolling();
+  setS('Caricato dal cloud ✓'); unlock();
+}
+function useRemote(remote){
+  if(!remote) throw new Error('Nessun albero');
+  data=migrate(remote.data); remoteUpdatedAt=remote.updated_at;
+  document.getElementById('story-body').innerHTML=remote.story||'<h2>La nostra storia</h2><p class="intro">La storia non è disponibile in questo momento.</p>';
+}
+function unlock(){
+  lockEl('lock-input').value='';
+  document.body.classList.remove('locked'); setInert(false);
+  render(); setTimeout(zoomFit,90); startPolling();
+  if(location.hash===STATS_HASH) openStats();
+  if(location.hash===STORY_HASH) openStory();
+}
+// for a borrowed or shared device
+function forgetDevice(){
+  if(!confirm((dirty?'Hai modifiche non salvate, che andranno perse.\n\n':'')+'Vuoi dimenticare la password su questo dispositivo? Per rivedere l’albero dovrai scriverla di nuovo.')) return;
+  dirty=false; wipeDevice(); location.reload();
+}
+function wipeDevice(){ rememberPw(null); try{ localStorage.removeItem(STORAGE_KEY); }catch(_){} }
+
+async function loadTree(){
+  setS('Caricamento…'); setInert(true);
+  let saved=null; try{ saved=localStorage.getItem(STORAGE_KEY); }catch(_){}
+  if(!cloudOn()){                 // local-only fallback
+    if(window.storage){ try{ const r=await window.storage.get(STORAGE_KEY,true); if(r&&r.value) saved=r.value; }catch(_){} }
+    data=saved?migrate(JSON.parse(saved)):clone(DEFAULT);
+    setS(saved?'Caricato (solo qui)':'Albero nuovo'); unlock(); return;
+  }
+  if(familyPw===null){ showLock(); return; }
+  try{ useRemote(await cloudLoad()); setS('Caricato dal cloud ✓'); }
+  catch(e){
+    if(e.wrongPassword){ wipeDevice(); showLock('La password è cambiata. Scrivi quella nuova.'); return; }
+    // offline: this device was let in before, so its own copy may be shown
+    if(!saved){ showLock('Non riesco a collegarmi. Controlla la connessione e riprova.'); return; }
+    try{ useRemote({data:JSON.parse(saved),updated_at:null}); }
+    catch(_){ showLock('Non riesco a collegarmi. Controlla la connessione e riprova.'); return; }
+    setS('Cloud non raggiungibile – copia locale');
+    toast('Cloud non raggiungibile, uso la copia salvata su questo dispositivo','err');
+  }
+  unlock();
 }
 
 // The whole tree travels as one blob on every load and save, so warn once it
@@ -3094,7 +1097,7 @@ function checkTreeSize(json){
 
 let saving=false;
 async function saveTree(){
-  if(saving) return;           // e.g. Ctrl+S while the password box is open
+  if(saving||document.body.classList.contains('locked')) return;           // e.g. Ctrl+S while the password box is open
   saving=true;
   try{ await saveTreeNow(); } finally{ saving=false; }
 }
@@ -3138,7 +1141,7 @@ async function refreshTree(){
   setS('Aggiornamento…');
   try{
     const remote=await cloudLoad();
-    if(remote){ data=migrate(remote.data); remoteUpdatedAt=remote.updated_at; markSaved(); render(); setTimeout(zoomFit,60); setS('Aggiornato ✓'); toast('Albero aggiornato','ok'); dismissUpdateBanner(); }
+    if(remote){ useRemote(remote); markSaved(); render(); setTimeout(zoomFit,60); setS('Aggiornato ✓'); toast('Albero aggiornato','ok'); dismissUpdateBanner(); }
     else toast('Nessun dato nel cloud');
   }catch(e){ setS('Errore'); toast('Aggiornamento fallito','err'); }
 }
@@ -3408,6 +1411,7 @@ document.getElementById('story-body').addEventListener('click',e=>{
 });
 // the browser's back/forward buttons open and close these pages too
 window.addEventListener('hashchange',()=>{
+  if(document.body.classList.contains('locked')) return;
   if(location.hash===STATS_HASH){ closeStory(); if(!statsOpen()) openStats(); } else closeStats();
   if(location.hash===STORY_HASH){ if(!storyOpen()) openStory(); } else closeStory();
 });
@@ -4516,8 +2520,6 @@ if(!cloudOn()){ const rb=document.getElementById('refresh-btn'); if(rb) rb.style
 if(window.matchMedia('(max-width:640px), (max-height:500px) and (orientation:landscape)').matches){
   document.body.classList.add('bar-hidden');
 }
-if(location.hash===STATS_HASH) openStats();
-if(location.hash===STORY_HASH) openStory();
 loadTree();
 </script>
 </body>

@@ -83,11 +83,15 @@ keeps only the year of birth (`hideExactBirths()`).
 
 ## Family password
 
-Anyone can read the tree; saving needs the family password. The check runs in
-the database: `supabase/family-password.sql` creates `save_tree()`, stores a
-bcrypt hash and makes the `trees` table read-only for the web key. The password
-must never be committed. Until that file has been run in Supabase, the app falls
-back to saving without a password.
+Seeing and saving the tree both need the family password. The page contains no
+family data: it calls `get_tree()`, `get_tree_version()` and `save_tree()`, which
+check the password in the database (`supabase/family-password.sql`). A bcrypt
+hash and the text of the story page live in the private schema
+`family_private`; the `trees` table is closed to the web key. The password and
+family data must never be committed to a public repository.
+
+**Before deploying:** the database functions must exist and backups must have
+moved to a private place, because the old backup job reads the table directly.
 
 ## La mia linea and La nostra storia
 
