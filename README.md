@@ -69,8 +69,12 @@ positions are saved per-person and always win). Current rules:
 4. **Centered** — parents are centered over the midpoint of their children;
    the whole tree is centered in the viewport.
 
-`↺ Riordina` clears all manual positions, re-applies the auto-layout, and saves
-to the cloud for everyone.
+Positions are shared by everyone. There is no automatic re-layout button: it put
+in-laws without recorded parents beside the oldest ancestor.
+
+**Century lines** are drawn from the birth years in the tree. Rows are generations,
+not dates, so each line goes where the fewest dated people end up on the wrong
+side. `Origini`, `1800` and `Oggi` jump to a period.
 
 ## Adding people by message
 
