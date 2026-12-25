@@ -1,4 +1,4 @@
-name: Backup family tree from Cloudflare
+name: Backup family tree from Supabase
 
 on:
   schedule:
@@ -13,57 +13,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch tree from Cloudflare
+      - name: Fetch tree from Supabase
         env:
-          TREE_API_URL: ${{ secrets.TREE_API_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "${TREE_API_URL:-}" ]; then
-            echo "::error::TREE_API_URL secret is not set (e.g. https://<project>.pages.dev/api/tree)"
-            exit 1
-          fi
-          # --fail turns an HTTP error into a non-zero exit instead of an empty file
-          curl --fail --silent --show-error --location --max-time 60 \
-               "$TREE_API_URL" -o response.json
+          curl --fail --silent --show-error --max-time 60 \
+            "$SUPABASE_URL/rest/v1/trees?id=eq.famiglia-principale&select=data,updated_at" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -o "$RUNNER_TEMP/response.json"
 
       - name: Validate before overwriting the backup
         run: |
           set -euo pipefail
-          python3 -I - <<'PY'
-          import json, os, sys
+          python3 -I - "$RUNNER_TEMP/response.json" <<'PY'
+          import json, sys
 
-          with open('response.json', encoding='utf-8') as fh:
-              payload = json.load(fh)
+          rows = json.load(open(sys.argv[1], encoding='utf-8'))
+          if not rows:
+              sys.exit('Supabase has no stored tree: keeping the existing backup.')
+          tree = rows[0].get('data')
+          if not isinstance(tree, dict) or not isinstance(tree.get('persons'), dict) \
+                  or not isinstance(tree.get('unions'), list) or not tree['persons']:
+              sys.exit('Response is not a valid tree: keeping the existing backup.')
 
-          if not payload.get('exists'):
-              sys.exit('API reports no stored tree — refusing to overwrite the backup.')
-
-          tree = payload['data']
-          persons, unions = tree.get('persons'), tree.get('unions')
-          if not isinstance(persons, dict) or not isinstance(unions, list):
-              sys.exit('Response is not shaped like a tree — refusing to overwrite the backup.')
-          if not persons:
-              sys.exit('Tree has no people — refusing to overwrite the backup.')
-
-          # Guard against a half-empty response quietly replacing a good snapshot.
-          try:
-              with open('albero-famiglia.json', encoding='utf-8') as fh:
-                  previous = len(json.load(fh).get('persons', {}))
-          except (OSError, ValueError):
-              previous = 0
-          if previous and len(persons) < previous / 2 and os.environ.get('ALLOW_SHRINK') != '1':
-              sys.exit(
-                  f'Tree shrank from {previous} to {len(persons)} people. '
-                  'Refusing automatically; re-run with ALLOW_SHRINK=1 if this is real.'
-              )
+          count = len(tree['persons'])
+          previous = len(json.load(open('albero-famiglia.json', encoding='utf-8'))['persons'])
+          print(f"Supabase: {count} people, {len(tree['unions'])} unions, "
+                f"updated_at {rows[0].get('updated_at')}; previous backup: {previous} people")
+          if count < previous / 2:
+              sys.exit('Tree shrank by more than half: keeping the existing backup.')
 
           with open('albero-famiglia.json', 'w', encoding='utf-8') as fh:
               json.dump(tree, fh, indent=2, ensure_ascii=False)
               fh.write('\n')
-
-          print(f'Snapshot OK: {len(persons)} people, {len(unions)} unions')
           PY
-          rm -f response.json
 
       - name: Commit and push if changed
         run: |
