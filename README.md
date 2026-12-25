@@ -12,34 +12,25 @@ It serves `index.html` and deploys on every push to `main`.
 
 ## How the pieces fit together
 
-```
-   Browser (index.html)  ──edit & Save──►  Supabase  (shared tree data)
-        ▲                                       │
-        │ auto-deploy on push                   │ daily backup (GitHub Action)
-        │                                       ▼
-   GitHub repo (teocara/Family-tree)  ◄──  albero-famiglia.json
-        │
-        └─► GitHub Pages   (hosting)
-```
-
-- **Supabase** — stores the tree. Table `trees` (`id text PK`, `data jsonb`,
-  `updated_at`). Row id used by the app: `famiglia-principale`. Public RLS
-  policies allow read/insert/update. The **publishable** key is safe to ship in
-  the HTML; the secret/service key must never be committed.
-- **GitHub** — source of truth for the code + daily data backups.
-- **GitHub Pages** — hosts the static site.
+- **Supabase** stores the tree: table `trees` (`id text PK`, `data jsonb`,
+  `updated_at`), row `famiglia-principale`. The web key cannot touch the table;
+  it can only call functions that check the family password. The
+  **publishable** key is safe to ship in the HTML; the secret/service key must
+  never be committed.
+- **GitHub Pages** hosts the static site. This repository is public: code only.
 
 ## Files
 
 - `index.html` — the entire app (UI, layout engine, Supabase sync).
-- `albero-famiglia.json` — daily snapshot of the tree data (auto-committed).
-- `.github/workflows/backup.yml` — GitHub Action, runs daily at 02:00 UTC +
-  manual trigger; fetches the tree from Supabase and commits the JSON.
-- `backup.sh` — manual on-demand backup; reads credentials from `.env`.
-- `.env` — Supabase credentials (gitignored, never commit). See `.env.example`.
+- `supabase/family-password.sql` — password, reading, saving and backups.
+- `.github/workflows/check-lock.yml` — daily check that nothing is readable
+  without the password; it also keeps the free Supabase project awake.
 
-> Note: a working copy also lives at `../famiglia-caramaschi.html` on the
-> original author's desktop. When editing `index.html`, keep that copy in sync.
+## Backups
+
+Every save first keeps the version it replaces in `family_private.history`
+(last 300). To see them: `select n, updated_at from family_private.history
+order by n desc`. `↓ Backup` in the app downloads a copy.
 
 ## Config (in `index.html`)
 
@@ -48,8 +39,6 @@ const SUPABASE_URL = "https://czvjsuhsubhffostxhwm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_...";   // publishable key — safe in client
 const TREE_ID      = "famiglia-principale";
 ```
-
-GitHub Action secrets required: `SUPABASE_URL`, `SUPABASE_KEY`.
 
 ## Layout engine (auto-layout rules)
 
@@ -76,7 +65,7 @@ side. `Origini`, `1800` and `Oggi` jump to a period.
 
 ## Privacy
 
-The page and the backups are public. For anyone who may still be living the app
+For anyone who may still be living the app
 keeps only the year of birth (`hideExactBirths()`).
 
 ## Family password
@@ -87,9 +76,6 @@ check the password in the database (`supabase/family-password.sql`). A bcrypt
 hash and the text of the story page live in the private schema
 `family_private`; the `trees` table is closed to the web key. The password and
 family data must never be committed to a public repository.
-
-**Before deploying:** the database functions must exist and backups must have
-moved to a private place, because the old backup job reads the table directly.
 
 ## La mia linea and La nostra storia
 

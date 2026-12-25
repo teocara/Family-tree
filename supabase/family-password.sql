@@ -26,6 +26,15 @@ create table if not exists family_private.story (
 );
 revoke all on family_private.story from public, anon, authenticated;
 
+-- Private backups: each save first keeps the version it replaces (last 300).
+create table if not exists family_private.history (
+  n bigint generated always as identity primary key,
+  tree_id text not null,
+  updated_at timestamptz,
+  data jsonb not null
+);
+revoke all on family_private.history from public, anon, authenticated;
+
 create or replace function family_private.check_password(p_password text)
 returns void
 language plpgsql security definer set search_path = ''
@@ -78,6 +87,11 @@ begin
      or p_data->'persons' = '{}'::jsonb then
     raise exception 'invalid_tree' using errcode = '22023';
   end if;
+  insert into family_private.history (tree_id, updated_at, data)
+    select t.id, t.updated_at, t.data from public.trees t
+     where t.id = p_id and t.data is distinct from p_data;
+  delete from family_private.history h where h.n <=
+    (select max(n) - 300 from family_private.history);
   update public.trees
      set data = p_data, updated_at = pg_catalog.clock_timestamp()
    where id = p_id
