@@ -401,7 +401,7 @@ body.bar-hidden .controls{display:none;}
     <p class="sub" id="add-sub"></p>
     <div class="field"><label>Nome completo *</label><input id="f-name" type="text" placeholder="es. Maria Rossi" autocomplete="off"></div>
     <div class="row2">
-      <div class="field"><label>Nascita</label><input id="f-birth" type="text" placeholder="es. 1955"></div>
+      <div class="field"><label>Anno di nascita</label><input id="f-birth" type="text" placeholder="es. 1955"></div>
       <div class="field"><label>Morte</label><input id="f-death" type="text" placeholder="—"></div>
     </div>
     <div class="field"><label>Nota (facoltativa)</label><input id="f-note" type="text" placeholder="città, professione…"></div>
@@ -458,7 +458,7 @@ body.bar-hidden .controls{display:none;}
     <p class="sub" id="edit-sub"></p>
     <div class="field"><label>Nome completo *</label><input id="ef-name" type="text"></div>
     <div class="row2">
-      <div class="field"><label>Nascita</label><input id="ef-birth" type="text"></div>
+      <div class="field"><label>Anno di nascita</label><input id="ef-birth" type="text" placeholder="es. 1955"></div>
       <div class="field"><label>Morte</label><input id="ef-death" type="text"></div>
     </div>
     <div class="field"><label>Nota</label><input id="ef-note" type="text"></div>
@@ -1303,7 +1303,7 @@ const DEFAULT = {
    "mx": 829,
    "my": 5118,
    "name": "Rosa Maria Parladore",
-   "birth": "7.2.1936"
+   "birth": "1936"
   },
   "p3": {
    "id": "p3",
@@ -1324,7 +1324,7 @@ const DEFAULT = {
    "my": 5555,
    "name": "Michele",
    "note": "Born in Mantova",
-   "birth": "17/08/1992"
+   "birth": "1992"
   },
   "p6": {
    "id": "p6",
@@ -1332,7 +1332,7 @@ const DEFAULT = {
    "my": 5555,
    "name": "Sara",
    "note": "Born in Mantova. Living in Denmark.",
-   "birth": "16/07/1998"
+   "birth": "1998"
   },
   "p11": {
    "id": "p11",
@@ -1431,7 +1431,7 @@ const DEFAULT = {
    "my": 5555,
    "name": "Tomas Vodak",
    "note": "Kromieriz, Copenhagen",
-   "birth": "13/09/1998"
+   "birth": "1998"
   },
   "p53": {
    "id": "p53",
@@ -1453,7 +1453,7 @@ const DEFAULT = {
    "my": 5555,
    "name": "Matteo",
    "note": "Born in Mantova. Living in Denmark.",
-   "birth": "20/06/1990"
+   "birth": "1990"
   },
   "p65": {
    "id": "p65",
@@ -1461,7 +1461,7 @@ const DEFAULT = {
    "my": 5796,
    "name": "Sofia Lin",
    "note": "Born in Denmark",
-   "birth": "24/01/2019"
+   "birth": "2019"
   },
   "p66": {
    "id": "p66",
@@ -1469,7 +1469,7 @@ const DEFAULT = {
    "my": 5555,
    "name": "Jingwen Lin",
    "note": "Born in Zhanjiang, China. Living in Denmark.",
-   "birth": "17/03/1983"
+   "birth": "1983"
   },
   "p67": {
    "id": "p67",
@@ -1477,7 +1477,7 @@ const DEFAULT = {
    "my": 5796,
    "name": "Emily Lin",
    "note": "Born in Denmark",
-   "birth": "05/12/2021"
+   "birth": "2021"
   },
   "p68": {
    "id": "p68",
@@ -3549,7 +3549,32 @@ function renderStats(){
 // ════════════════════════════════════════════════════════════════
 //  RENDER
 // ════════════════════════════════════════════════════════════════
+// Privacy: the page is public, so anyone who may still be living is shown with
+// the year of birth only. Runs on every draw, so it covers loading, importing,
+// adding and editing, and an exact date never reaches a save.
+const MONTHS_RE=/gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic|jan|may|jun|jul|aug|sep|oct|dec/i;
+function birthYearOnly(birth){
+  const s=String(birth||''), full=s.match(/\b\d{4}\b/);
+  let year=full&&full[0];
+  if(!year){                      // 20/06/90
+    const short=s.match(/\b\d{1,2}\s*[.\/-]\s*\d{1,2}\s*[.\/-]\s*(\d{2})\b/);
+    if(!short) return birth;
+    const now=new Date().getFullYear(); year=2000+ +short[1]; if(year>now) year-=100;
+  }
+  const rest=s.replace(String(year),'');
+  if(!/\d/.test(rest)&&!MONTHS_RE.test(rest)) return birth;   // "circa 1955" stays
+  return String(year);
+}
+function hideExactBirths(){
+  const oldest=new Date().getFullYear()-110;
+  Object.values(data.persons).forEach(p=>{
+    if(!p.birth||p.death) return;
+    const y=birthYearOnly(p.birth), n=yearOf(y);
+    if(y!==p.birth&&n>=oldest) p.birth=y;
+  });
+}
 function render(){
+  hideExactBirths();
   computeLayout();
   refreshLine();
   [...inner.children].forEach(el=>{if(el.id!=='svg')el.remove();});
