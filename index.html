@@ -63,6 +63,17 @@ h1{font-family:'Cinzel',serif;font-size:clamp(1.2rem,2.6vw,1.9rem);font-weight:6
 .cnote{font-style:italic;font-size:1rem;color:#7d6532;margin-top:.08rem;}
 
 .diamond{position:absolute;width:12px;height:12px;background:var(--bg);border:1px solid var(--gold-dim);transform:rotate(45deg);}
+/* Century guides: they live outside #inner so labels stay at the left edge */
+#ages,#age-tags{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.age{position:absolute;left:0;right:0;}
+.age.shade{background:rgba(139,105,20,.055);}
+.age-line{position:absolute;left:0;right:0;border-top:1px solid #c9b07a;}
+.age-tag{position:absolute;left:0;margin-top:-.8rem;background:var(--gold);color:#fff;font-family:'EB Garamond',serif;
+  font-size:1.02rem;line-height:1.6rem;padding:0 .6rem 0 .5rem;border-radius:0 5px 5px 0;font-variant-numeric:lining-nums;}
+.jumps{position:absolute;left:.8rem;bottom:.9rem;z-index:6;display:flex;gap:.35rem;}
+.jumps button{min-width:44px;min-height:44px;padding:0 .75rem;border:1px solid var(--card-b);border-radius:10px;background:rgba(255,252,245,.96);
+  color:var(--gold);font-family:'EB Garamond',serif;font-size:1.05rem;font-variant-numeric:lining-nums;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1);}
+.jumps button:hover{border-color:var(--gold-dim);}
 #svg{position:absolute;top:0;left:0;pointer-events:none;overflow:visible;}
 
 /* Context quick-add toolbar that appears under a selected card */
@@ -318,7 +329,14 @@ body.bar-hidden .controls{display:none;}
 </div>
 
 <div id="wrap">
+  <div id="ages"></div>
   <div id="inner"><svg id="svg"></svg></div>
+  <div id="age-tags"></div>
+  <nav class="jumps" aria-label="Vai a un periodo">
+    <button onclick="jumpTo('start')" title="Vai agli antenati più antichi">Origini</button>
+    <button onclick="jumpTo(1800)" title="Vai all'Ottocento">1800</button>
+    <button onclick="jumpTo('now')" title="Vai agli ultimi nati">Oggi</button>
+  </nav>
   <div class="hint" id="hint">
     <span class="hint-item">✋ Trascina lo sfondo per spostarti</span>
     <span class="hint-item">🔍 Scorri per ingrandire</span>
@@ -3072,7 +3090,71 @@ function toastAction(m,actionLabel,onAction,type,ms){
 // ════════════════════════════════════════════════════════════════
 //  PAN / ZOOM
 // ════════════════════════════════════════════════════════════════
-function applyT(){inner.style.transform=`translate(${panX}px,${panY}px) scale(${scale})`;}
+function applyT(){inner.style.transform=`translate(${panX}px,${panY}px) scale(${scale})`;placeAges();}
+
+// ── Century guides ──────────────────────────────────────────────
+// Cards are laid out by generation, not by date, so a century line is a guide:
+// it goes in the gap between cards that leaves the fewest people with a known
+// birth year on the wrong side. Recomputed on every render and drag.
+let ages=[];
+function computeAges(){
+  const all=Object.keys(pos).map(i=>({top:pos[i].y,bottom:pos[i].y+hOf(i),year:yearOf(data.persons[i].birth)}));
+  const dated=all.filter(p=>p.year);
+  ages=[];
+  document.getElementById('ages').replaceChildren(); document.getElementById('age-tags').replaceChildren();
+  if(dated.length<2) return;
+  const years=dated.map(p=>p.year), first=Math.ceil((Math.min(...years)+1)/100)*100, last=Math.max(...years);
+  const edges=[...new Set(all.flatMap(p=>[p.top,p.bottom]))].sort((a,b)=>a-b);
+  const spots=edges.slice(1).map((b,i)=>{
+    const y=(edges[i]+b)/2;
+    return {y, room:b-edges[i], cuts:all.filter(p=>p.top<y&&p.bottom>y).length};
+  });
+  let above=-Infinity;
+  for(let c=first;c<=last;c+=100){
+    let best=null;
+    spots.forEach(s=>{
+      if(s.y<=above) return;
+      const wrong=dated.filter(p=>(p.year<c)!==((p.top+p.bottom)/2<s.y)).length;
+      const cost=wrong*10+s.cuts*3-Math.min(s.room,90)/100;
+      if(!best||cost<best.cost) best={cost,y:s.y};
+    });
+    if(!best) break;
+    ages.push({year:c,y:best.y}); above=best.y;
+  }
+  const box=document.getElementById('ages'), tags=document.getElementById('age-tags');
+  ages.forEach((a,i)=>{
+    if(i%2===0){ a.band=document.createElement('div'); a.band.className='age shade'; box.appendChild(a.band); }
+    a.line=document.createElement('div'); a.line.className='age-line';
+    box.appendChild(a.line);
+    a.tag=document.createElement('div'); a.tag.className='age-tag'; a.tag.textContent=a.year; tags.appendChild(a.tag);
+  });
+}
+function placeAges(){
+  const at=y=>panY+y*scale;
+  ages.forEach((a,i)=>{
+    a.line.style.top=a.tag.style.top=at(a.y)+'px';
+    if(a.band){
+      const from=Math.max(-10,at(a.y)), to=ages[i+1]?at(ages[i+1].y):wrap.clientHeight+10;
+      a.band.style.top=from+'px'; a.band.style.height=Math.max(0,Math.min(to,wrap.clientHeight+10)-from)+'px';
+    }
+  });
+}
+function jumpTo(where){
+  if(!data) return;
+  const dated=Object.keys(pos).map(i=>({id:i,year:yearOf(data.persons[i].birth)})).filter(p=>p.year);
+  if(!dated.length){ zoomFit(); return; }
+  const newest=Math.max(...dated.map(p=>p.year));
+  const near=where==='start'?Math.min(...dated.map(p=>p.year)):where;
+  // "Oggi" aims at the middle of the last ten years' births, not at one far edge
+  const recent=dated.filter(p=>p.year>newest-10).sort((a,b)=>pos[a.id].x-pos[b.id].x);
+  const pick=where==='now'?recent[recent.length>>1]:dated.reduce((a,b)=>Math.abs(b.year-near)<Math.abs(a.year-near)?b:a);
+  hideQuickbar();
+  const line=ages.find(a=>a.year===where), q=pos[pick.id];
+  scale=window.innerWidth<=640?.55:.75;
+  panX=wrap.clientWidth/2-q.x*scale;
+  panY=where==='start'?90-q.y*scale:where==='now'?wrap.clientHeight*.62-q.y*scale:wrap.clientHeight/2-(line?line.y:q.y)*scale;
+  applyT();
+}
 wrap.addEventListener('mousedown',e=>{if(e.button!==0||dragPid)return;panning=true;moved=false;mx0=e.clientX;my0=e.clientY;wrap.classList.add('pan');});
 window.addEventListener('mousemove',e=>{if(!panning)return;const dx=e.clientX-mx0,dy=e.clientY-my0;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;panX+=dx;panY+=dy;mx0=e.clientX;my0=e.clientY;applyT();hideQuickbar();});
 window.addEventListener('mouseup',()=>{panning=false;wrap.classList.remove('pan');});
@@ -3370,8 +3452,10 @@ function render(){
   svg.innerHTML='';
 
   const xs=Object.values(pos).map(p=>p.x), ys=Object.values(pos).map(p=>p.y);
-  svg.setAttribute('width',(Math.max(...xs)+400));
-  svg.setAttribute('height',(Math.max(...ys)+400));
+  // never zero or negative, or the browser draws no lines at all when the whole
+  // tree sits left of (or above) the origin
+  svg.setAttribute('width',Math.max(400,Math.max(...xs)+400));
+  svg.setAttribute('height',Math.max(400,Math.max(...ys)+400));
 
   // Cards go in FIRST so their real heights can be measured; the SVG stays the
   // first child of #inner, so lines still paint underneath the cards.
@@ -3383,6 +3467,7 @@ function render(){
   // lines + partner diamonds, using the measured heights
   drawConnections();
   drawDiamonds();
+  computeAges(); placeAges();
   if(statsOpen()) renderStats();
 }
 
