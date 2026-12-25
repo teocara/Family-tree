@@ -72,6 +72,14 @@ positions are saved per-person and always win). Current rules:
 `↺ Riordina` clears all manual positions, re-applies the auto-layout, and saves
 to the cloud for everyone.
 
+## Adding people by message
+
+"🎤 Messaggio" takes typed, pasted or dictated Italian text ("Luca Rossi, figlio
+di Mario e Carla, nato il 3 maggio 1990"). `parseMessage()` reads it with rules
+in the page: no AI service and no key. The result is always shown in an editable
+preview before anything is added. Dictation uses the browser's Web Speech API,
+which may send audio to the browser vendor; without it the button is hidden.
+
 ## Statistics page
 
 "📊 Statistiche" opens a page over the tree, linkable at `#statistiche`. All
