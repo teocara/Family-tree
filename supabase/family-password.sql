@@ -1,5 +1,4 @@
--- Family password: everyone can read the tree, only people who know the
--- password can save it. Run once in Supabase → SQL Editor.
+-- Family password: only people who know it can see or save the tree. Run once in Supabase → SQL Editor.
 -- Put the real password in place of CHANGE-ME below. Never commit it here.
 -- To change the password later, run the file again with the new one.
 begin;
@@ -20,13 +19,28 @@ insert into family_private.secret (hash)
 values (extensions.crypt('CHANGE-ME', extensions.gen_salt('bf', 10)))
 on conflict (only_row) do update set hash = excluded.hash;
 
-create or replace function public.save_tree(p_id text, p_password text, p_data jsonb)
-returns timestamptz
+-- The family story: page text shown only after the password.
+create table if not exists family_private.story (
+  only_row boolean primary key default true check (only_row),
+  html text not null
+);
+revoke all on family_private.story from public, anon, authenticated;
+
+-- Private backups: each save first keeps the version it replaces (last 300).
+create table if not exists family_private.history (
+  n bigint generated always as identity primary key,
+  tree_id text not null,
+  updated_at timestamptz,
+  data jsonb not null
+);
+revoke all on family_private.history from public, anon, authenticated;
+
+create or replace function family_private.check_password(p_password text)
+returns void
 language plpgsql security definer set search_path = ''
 as $$
 declare
   v_hash text;
-  v_saved timestamptz;
 begin
   select hash into v_hash from family_private.secret;
   if v_hash is null or p_password is null
@@ -34,11 +48,50 @@ begin
     perform pg_catalog.pg_sleep(1);  -- slows down guessing
     raise exception 'wrong_password' using errcode = '28P01';
   end if;
+end
+$$;
+revoke all on function family_private.check_password(text) from public, anon, authenticated;
+
+create or replace function public.get_tree(p_id text, p_password text)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform family_private.check_password(p_password);
+  return (select pg_catalog.jsonb_build_object('data', t.data, 'updated_at', t.updated_at,
+                 'story', (select html from family_private.story))
+            from public.trees t where t.id = p_id);
+end
+$$;
+
+create or replace function public.get_tree_version(p_id text, p_password text)
+returns timestamptz
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform family_private.check_password(p_password);
+  return (select updated_at from public.trees where id = p_id);
+end
+$$;
+
+create or replace function public.save_tree(p_id text, p_password text, p_data jsonb)
+returns timestamptz
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_saved timestamptz;
+begin
+  perform family_private.check_password(p_password);
   if pg_catalog.jsonb_typeof(p_data->'persons') is distinct from 'object'
      or pg_catalog.jsonb_typeof(p_data->'unions') is distinct from 'array'
      or p_data->'persons' = '{}'::jsonb then
     raise exception 'invalid_tree' using errcode = '22023';
   end if;
+  insert into family_private.history (tree_id, updated_at, data)
+    select t.id, t.updated_at, t.data from public.trees t
+     where t.id = p_id and t.data is distinct from p_data;
+  delete from family_private.history h where h.n <=
+    (select max(n) - 300 from family_private.history);
   update public.trees
      set data = p_data, updated_at = pg_catalog.clock_timestamp()
    where id = p_id
@@ -49,12 +102,13 @@ begin
   return v_saved;
 end
 $$;
-revoke all on function public.save_tree(text, text, jsonb) from public;
-grant execute on function public.save_tree(text, text, jsonb) to anon, authenticated;
+revoke all on function public.save_tree(text, text, jsonb), public.get_tree(text, text),
+  public.get_tree_version(text, text) from public;
+grant execute on function public.save_tree(text, text, jsonb), public.get_tree(text, text),
+  public.get_tree_version(text, text) to anon, authenticated;
 
--- From here on the table itself is read-only for the website.
+-- The website never touches the table itself.
 revoke all on public.trees from public, anon, authenticated;
-grant select on public.trees to anon, authenticated;
 
 commit;
 notify pgrst, 'reload schema';

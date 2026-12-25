@@ -4,44 +4,33 @@ Interactive family tree web app for the Caramaschi family. Single self-contained
 HTML file (vanilla JS, no build step). Everyone opens the same link and edits one
 shared tree stored in the cloud.
 
-## Live sites
+## Live site
 
 - GitHub Pages: https://teocara.github.io/Family-tree/
-- Netlify: https://ornate-cheesecake-283c5a.netlify.app/
 
-Both serve the same `index.html` and auto-deploy on every push to `main`.
+It serves `index.html` and deploys on every push to `main`.
 
 ## How the pieces fit together
 
-```
-   Browser (index.html)  ──edit & Save──►  Supabase  (shared tree data)
-        ▲                                       │
-        │ auto-deploy on push                   │ daily backup (GitHub Action)
-        │                                       ▼
-   GitHub repo (teocara/Family-tree)  ◄──  albero-famiglia.json
-        │
-        ├─► GitHub Pages   (hosting)
-        └─► Netlify        (hosting)
-```
-
-- **Supabase** — stores the tree. Table `trees` (`id text PK`, `data jsonb`,
-  `updated_at`). Row id used by the app: `famiglia-principale`. Public RLS
-  policies allow read/insert/update. The **publishable** key is safe to ship in
-  the HTML; the secret/service key must never be committed.
-- **GitHub** — source of truth for the code + daily data backups.
-- **Netlify + GitHub Pages** — two mirrors of the same static site.
+- **Supabase** stores the tree: table `trees` (`id text PK`, `data jsonb`,
+  `updated_at`), row `famiglia-principale`. The web key cannot touch the table;
+  it can only call functions that check the family password. The
+  **publishable** key is safe to ship in the HTML; the secret/service key must
+  never be committed.
+- **GitHub Pages** hosts the static site. This repository is public: code only.
 
 ## Files
 
 - `index.html` — the entire app (UI, layout engine, Supabase sync).
-- `albero-famiglia.json` — daily snapshot of the tree data (auto-committed).
-- `.github/workflows/backup.yml` — GitHub Action, runs daily at 02:00 UTC +
-  manual trigger; fetches the tree from Supabase and commits the JSON.
-- `backup.sh` — manual on-demand backup; reads credentials from `.env`.
-- `.env` — Supabase credentials (gitignored, never commit). See `.env.example`.
+- `supabase/family-password.sql` — password, reading, saving and backups.
+- `.github/workflows/check-lock.yml` — daily check that nothing is readable
+  without the password; it also keeps the free Supabase project awake.
 
-> Note: a working copy also lives at `../famiglia-caramaschi.html` on the
-> original author's desktop. When editing `index.html`, keep that copy in sync.
+## Backups
+
+Every save first keeps the version it replaces in `family_private.history`
+(last 300). To see them: `select n, updated_at from family_private.history
+order by n desc`. `↓ Backup` in the app downloads a copy.
 
 ## Config (in `index.html`)
 
@@ -50,8 +39,6 @@ const SUPABASE_URL = "https://czvjsuhsubhffostxhwm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_...";   // publishable key — safe in client
 const TREE_ID      = "famiglia-principale";
 ```
-
-GitHub Action secrets required: `SUPABASE_URL`, `SUPABASE_KEY`.
 
 ## Layout engine (auto-layout rules)
 
@@ -78,16 +65,17 @@ side. `Origini`, `1800` and `Oggi` jump to a period.
 
 ## Privacy
 
-The page and the backups are public. For anyone who may still be living the app
+For anyone who may still be living the app
 keeps only the year of birth (`hideExactBirths()`).
 
 ## Family password
 
-Anyone can read the tree; saving needs the family password. The check runs in
-the database: `supabase/family-password.sql` creates `save_tree()`, stores a
-bcrypt hash and makes the `trees` table read-only for the web key. The password
-must never be committed. Until that file has been run in Supabase, the app falls
-back to saving without a password.
+Seeing and saving the tree both need the family password. The page contains no
+family data: it calls `get_tree()`, `get_tree_version()` and `save_tree()`, which
+check the password in the database (`supabase/family-password.sql`). A bcrypt
+hash and the text of the story page live in the private schema
+`family_private`; the `trees` table is closed to the web key. The password and
+family data must never be committed to a public repository.
 
 ## La mia linea and La nostra storia
 
