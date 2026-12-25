@@ -1,6 +1,6 @@
 {
-  "nextP": 143,
-  "nextU": 69,
+  "nextP": 152,
+  "nextU": 76,
   "unions": [
     {
       "id": "u1",
@@ -431,22 +431,88 @@
         "p76",
         "p142"
       ]
+    },
+    {
+      "id": "u69",
+      "children": [
+        "p144"
+      ],
+      "partners": [
+        "p138",
+        "p143"
+      ]
+    },
+    {
+      "id": "u70",
+      "children": [
+        "p136"
+      ],
+      "partners": [
+        "p145"
+      ]
+    },
+    {
+      "id": "u71",
+      "children": [
+        "p145"
+      ],
+      "partners": [
+        "p146"
+      ]
+    },
+    {
+      "id": "u72",
+      "children": [
+        "p146"
+      ],
+      "partners": [
+        "p147"
+      ]
+    },
+    {
+      "id": "u73",
+      "children": [
+        "p147"
+      ],
+      "partners": [
+        "p148"
+      ]
+    },
+    {
+      "id": "u74",
+      "children": [
+        "p148"
+      ],
+      "partners": [
+        "p149"
+      ]
+    },
+    {
+      "id": "u75",
+      "children": [
+        "p149"
+      ],
+      "partners": [
+        "p150",
+        "p151"
+      ]
     }
   ],
   "persons": {
     "p1": {
       "id": "p1",
-      "mx": 1271,
-      "my": 149,
+      "mx": 1268,
+      "my": 184,
       "name": "Alberto",
       "birth": "1931",
       "death": "2022"
     },
     "p2": {
       "id": "p2",
-      "mx": 1098,
-      "my": 191,
-      "name": "Rosa Parladore"
+      "mx": 1095,
+      "my": 172,
+      "name": "Rosa Maria Parladore",
+      "birth": "7.2.1936"
     },
     "p3": {
       "id": "p3",
@@ -521,8 +587,8 @@
     },
     "p27": {
       "id": "p27",
-      "mx": 1094,
-      "my": 685,
+      "mx": 1108,
+      "my": 686,
       "name": "Matteo"
     },
     "p28": {
@@ -540,15 +606,16 @@
     },
     "p31": {
       "id": "p31",
-      "mx": 1460,
-      "my": -125,
-      "name": "Erina",
-      "note": "nonna"
+      "mx": 1394,
+      "my": -151,
+      "name": "Erina Rodella",
+      "note": "nonna",
+      "death": "1970"
     },
     "p32": {
       "id": "p32",
-      "mx": 1098,
-      "my": 29,
+      "mx": 1135,
+      "my": 34,
       "name": "Santina Rossato"
     },
     "p33": {
@@ -575,8 +642,8 @@
     },
     "p53": {
       "id": "p53",
-      "mx": 1468,
-      "my": 838,
+      "mx": 1333,
+      "my": 791,
       "name": "Nicola Caramaschi",
       "note": "Born in Suzzara, Mantova",
       "birth": "2026"
@@ -621,27 +688,27 @@
     },
     "p68": {
       "id": "p68",
-      "mx": 907,
-      "my": 31,
+      "mx": 963,
+      "my": 24,
       "name": "Edoardo Parladore"
     },
     "p69": {
       "id": "p69",
-      "mx": 1482,
-      "my": 170,
+      "mx": 1471,
+      "my": 142,
       "name": "Anna",
       "birth": "1925"
     },
     "p71": {
       "id": "p71",
-      "mx": 1272,
-      "my": 366,
+      "mx": 1278,
+      "my": 304,
       "name": "Don Augusto"
     },
     "p72": {
       "id": "p72",
-      "mx": 1447,
-      "my": 361,
+      "mx": 1585,
+      "my": 303,
       "name": "Carlo"
     },
     "p73": {
@@ -1043,8 +1110,8 @@
     },
     "p138": {
       "id": "p138",
-      "mx": 1262,
-      "my": 60,
+      "mx": 1315,
+      "my": 70,
       "name": "Francesco Rossato"
     },
     "p139": {
@@ -1070,6 +1137,72 @@
       "mx": 2614,
       "my": 428,
       "name": "Morena"
+    },
+    "p143": {
+      "id": "p143",
+      "mx": 1470,
+      "my": 63,
+      "name": "Giulia Tagliati"
+    },
+    "p144": {
+      "id": "p144",
+      "mx": 1409,
+      "my": 363,
+      "name": "Giovanni"
+    },
+    "p145": {
+      "id": "p145",
+      "mx": 1995,
+      "my": -718,
+      "name": "Vincenzo Caramaschi",
+      "birth": "1775",
+      "death": "1853"
+    },
+    "p146": {
+      "id": "p146",
+      "mx": 1991,
+      "my": -870,
+      "name": "Giovanni Battista Caramaschi",
+      "birth": "1741",
+      "death": "1810"
+    },
+    "p147": {
+      "id": "p147",
+      "mx": 1979,
+      "my": -992,
+      "name": "Francesco Caramaschi",
+      "note": "Vivevano nella borgata di Riva, Luzzara",
+      "birth": "1711",
+      "death": "1786"
+    },
+    "p148": {
+      "id": "p148",
+      "mx": 1979,
+      "my": -1162,
+      "name": "Giovanni Caramaschi",
+      "birth": "1670",
+      "death": "1724"
+    },
+    "p149": {
+      "id": "p149",
+      "mx": 1979,
+      "my": -1332,
+      "name": "Battista Caramaschi",
+      "birth": "1645"
+    },
+    "p150": {
+      "id": "p150",
+      "mx": 1979,
+      "my": -1502,
+      "name": "Giulio Caramaschi",
+      "birth": "1620",
+      "death": "1680"
+    },
+    "p151": {
+      "id": "p151",
+      "mx": 2195,
+      "my": -1502,
+      "name": "Siliprandi Margherita"
     }
   }
 }
