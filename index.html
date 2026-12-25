@@ -206,6 +206,43 @@ body.bar-hidden .controls{display:none;}
   header, .controls, .bar-toggle, .hint, .help-fab{display:none !important;}
   .save-fab{display:block;bottom:.5rem;right:.5rem;padding:.6rem 1rem;font-size:.8rem;}
 }
+/* ════════════════════════════════════════════════════════════════
+   STATISTICHE — full-screen page over the tree, built from live data
+   ════════════════════════════════════════════════════════════════ */
+.stats-fab{display:none;position:fixed;top:.55rem;right:calc(.55rem + 50px);z-index:30;
+  width:42px;height:42px;border-radius:11px;border:1px solid var(--card-b);
+  background:rgba(255,252,245,.96);color:var(--gold);font-size:1.05rem;line-height:1;
+  cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.16);}
+.stats{display:none;position:fixed;inset:0;z-index:90;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.stats.open{display:block;}
+.st-bar{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:calc(.6rem + env(safe-area-inset-top,0px)) 16px .6rem;}
+.st-sheet{max-width:56rem;margin:0 auto;padding:1.8rem 16px 4rem;line-height:1.5;}
+.st-sheet h2{font-family:'Cinzel',serif;font-size:clamp(1.5rem,5vw,2.2rem);font-weight:600;color:var(--gold);letter-spacing:.05em;line-height:1.2;}
+.st-sheet h3{font-family:'Cinzel',serif;font-size:1.05rem;font-weight:600;color:var(--gold);letter-spacing:.04em;margin-bottom:.2rem;}
+.st-sheet section{margin-top:2.6rem;}
+.st-lede{color:var(--text-dim);font-size:1.02rem;max-width:42em;margin-bottom:1rem;}
+.st-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:1.4rem;padding:1.1rem 0;border-block:1px solid var(--line);}
+.st-tiles b{display:block;font-family:'Cormorant Garamond',serif;font-size:2.5rem;font-weight:600;line-height:1;}
+.st-tiles span{color:var(--text-dim);}
+.st-row{display:grid;grid-template-columns:15rem 1fr;gap:.2rem 1.2rem;align-items:center;padding:.5rem 0;}
+.st-name{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:600;line-height:1.15;}
+.st-sub{color:var(--text-dim);font-size:.92rem;line-height:1.3;}
+.st-track{display:flex;align-items:center;gap:.6rem;}
+/* the track reserves room for the number, so 100% never overflows */
+.st-fill{height:14px;background:var(--gold);border-radius:0 4px 4px 0;min-width:3px;width:calc((100% - 3rem)*var(--v));}
+.st-num{font-size:1.1rem;font-weight:400;font-variant-numeric:tabular-nums;}
+.st-facts{display:grid;grid-template-columns:repeat(2,1fr);gap:1.4rem 2rem;}
+.st-facts dt{color:var(--text-dim);}
+.st-facts dd{font-family:'Cormorant Garamond',serif;font-size:1.35rem;font-weight:600;line-height:1.2;}
+.st-facts dd+dd{font-family:'EB Garamond',serif;font-size:.98rem;font-weight:400;color:var(--text-dim);margin-top:.15rem;}
+@media (max-width:640px){
+  .stats-fab{display:block;}
+  .st-tiles{grid-template-columns:repeat(2,1fr);}
+  .st-row{grid-template-columns:1fr;padding:.6rem 0;}
+  .st-facts{grid-template-columns:1fr;}
+}
+@media (max-height:500px) and (orientation:landscape){ .stats-fab{display:block;} }
 </style>
 </head>
 <body>
@@ -218,6 +255,7 @@ body.bar-hidden .controls{display:none;}
 
 <!-- Floating search: find a person by name, pan/zoom to them -->
 <button class="search-fab" id="search-fab" onclick="toggleSearch()" title="Cerca persona">🔍</button>
+<button class="stats-fab" onclick="openStats()" title="Statistiche" aria-label="Statistiche">📊</button>
 <div class="search-panel" id="search-panel">
   <input type="text" id="search-input" placeholder="Cerca per nome…" autocomplete="off" oninput="onSearchInput()" onkeydown="onSearchKeydown(event)">
   <div class="search-results" id="search-results"></div>
@@ -246,6 +284,7 @@ body.bar-hidden .controls{display:none;}
   <div class="ctrl-group">
     <button class="btn" onclick="zoomFit()" title="Centra e adatta l'albero">⊡ Adatta</button>
     <button class="btn" onclick="resetLayout()" title="Riporta tutti alla disposizione automatica">↺ Riordina</button>
+    <button class="btn" onclick="openStats()" title="Numeri e curiosità della famiglia">📊 Statistiche</button>
   </div>
   <div class="ctrl-divider"></div>
   <div class="ctrl-group">
@@ -355,6 +394,12 @@ body.bar-hidden .controls{display:none;}
     </div>
     <div class="mactions"><button class="btn" onclick="closeShare()">Chiudi</button></div>
   </div>
+</div>
+
+<!-- STATISTICHE — also reachable directly at #statistiche -->
+<div class="stats" id="stats" role="dialog" aria-modal="true" aria-label="Statistiche della famiglia">
+  <div class="st-bar"><button class="btn" id="stats-close" onclick="closeStats()">← Torna all’albero</button></div>
+  <div class="st-sheet" id="stats-body"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -2114,6 +2159,162 @@ document.addEventListener('mousedown',e=>{
   if(panel.classList.contains('open') && !panel.contains(e.target) && e.target!==fab) closeSearch();
 });
 
+// ════════════════════════════════════════════════════════════════
+//  STATISTICHE — everything here is computed from the current tree
+// ════════════════════════════════════════════════════════════════
+const STATS_HASH='#statistiche';
+function statsOpen(){ return document.getElementById('stats').classList.contains('open'); }
+function openStats(){
+  hideQuickbar(); closeSearch();
+  document.getElementById('stats').classList.add('open');
+  if(location.hash!==STATS_HASH) location.hash=STATS_HASH;
+  renderStats();
+  document.getElementById('stats-close').focus();
+}
+function closeStats(){
+  if(!statsOpen()) return;
+  document.getElementById('stats').classList.remove('open');
+  if(location.hash===STATS_HASH) history.replaceState(null,'',location.pathname+location.search);
+}
+// the browser's back/forward buttons open and close the page too
+window.addEventListener('hashchange',()=>{
+  if(location.hash===STATS_HASH){ if(!statsOpen()) openStats(); } else closeStats();
+});
+
+const yearOf=s=>{ const m=String(s||'').match(/\b(\d{4})\b/); return m?+m[1]:null; };
+const itList=a=>new Intl.ListFormat('it',{type:'conjunction'}).format(a);
+const plural=(n,one,many)=>n+' '+(n===1?one:many);
+const nameKey=w=>w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+
+function computeStats(){
+  const P=data.persons, ids=Object.keys(P);
+  const U=data.unions.map(u=>({partners:u.partners.filter(x=>P[x]),children:u.children.filter(x=>P[x])}));
+  const parents={}, kids={}, links={};
+  ids.forEach(i=>{ parents[i]=new Set(); kids[i]=new Set(); links[i]=[]; });
+  const couples=new Set();
+  U.forEach(u=>{
+    if(u.partners.length===2){
+      const [a,b]=u.partners; couples.add([a,b].sort().join());
+      links[a].push([b,0]); links[b].push([a,0]);
+    }
+    u.partners.forEach(p=>u.children.forEach(c=>{
+      parents[c].add(p); kids[p].add(c); links[p].push([c,1]); links[c].push([p,-1]);
+    }));
+  });
+
+  const descendants=start=>{
+    const seen=new Set(), queue=[...start];
+    while(queue.length) kids[queue.pop()].forEach(c=>{ if(!seen.has(c)){ seen.add(c); queue.push(c); } });
+    start.forEach(i=>seen.delete(i));
+    return seen;
+  };
+
+  // Founding families: parents with no recorded parents of their own. A person
+  // who married into a known family isn't a founder. Two unions that share a
+  // founder (remarriage) are one family.
+  const families=[];
+  ids.forEach(c=>{
+    const ps=[...parents[c]];
+    if(!ps.length || ps.some(p=>parents[p].size)) return;
+    const hits=families.filter(f=>ps.some(p=>f.founders.has(p)));
+    const f=hits[0]||{founders:new Set()};
+    if(!hits.length) families.push(f);
+    hits.slice(1).forEach(h=>{ h.founders.forEach(p=>f.founders.add(p)); families.splice(families.indexOf(h),1); });
+    ps.forEach(p=>f.founders.add(p));
+  });
+  families.forEach(f=>{
+    f.founders=[...f.founders]; f.desc=descendants(f.founders); f.name=familyName(f);
+  });
+  families.sort((a,b)=>b.desc.size-a.desc.size || a.name.localeCompare(b.name,'it'));
+
+  // Generations: partners share one, children are one below. Starting from the
+  // largest connected group means late-born "founders" (a spouse's parents) land
+  // beside their contemporaries instead of at the top.
+  let main=[], seenAll=new Set();
+  ids.forEach(i=>{
+    if(seenAll.has(i)) return;
+    const gen=new Map([[i,0]]), queue=[i];
+    for(const a of queue) for(const [b,d] of links[a]) if(!gen.has(b)){ gen.set(b,gen.get(a)+d); queue.push(b); }
+    queue.forEach(x=>seenAll.add(x));
+    if(gen.size>main.length) main=[...gen];
+  });
+  const lowest=main.reduce((m,[,g])=>Math.min(m,g),Infinity), generations=[];
+  main.forEach(([i,g])=>{ (generations[g-lowest]=generations[g-lowest]||[]).push(i); });
+
+  const born=ids.filter(i=>yearOf(P[i].birth)), years=born.map(i=>yearOf(P[i].birth));
+  const withYear=y=>born.filter(i=>yearOf(P[i].birth)===y);
+  const lives=born.filter(i=>yearOf(P[i].death)).map(i=>({id:i,age:yearOf(P[i].death)-yearOf(P[i].birth)}));
+  const best=(list,val)=>{ const m=Math.max(0,...list.map(val)); return {value:m,items:m?list.filter(x=>val(x)===m):[]}; };
+
+  const first={};
+  ids.forEach(i=>{
+    const w=P[i].name.trim().split(/\s+/); if(w.length>1 && /^don$/i.test(w[0])) w.shift();
+    if(!P[i].unknown && w[0]) first[w[0]]=(first[w[0]]||0)+1;
+  });
+  // Top names, never cutting a tie in half: a tier that doesn't fit is dropped.
+  let names=Object.entries(first).filter(e=>e[1]>1).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'it'));
+  if(names.length>8){ const cut=names[8][1]; names=names.filter(e=>e[1]>cut); }
+  return { P, total:ids.length, couples:couples.size, families, generations,
+    unlinked:ids.length-main.length, born:born.length,
+    oldest:years.length?withYear(Math.min(...years)):[], newest:years.length?withYear(Math.max(...years)):[],
+    longest:best(lives,l=>l.age), siblings:best(U,u=>u.children.length),
+    roots:best(ids,i=>families.filter(f=>f.desc.has(i)).length),
+    names };
+}
+// The surname most descendants carry; if none does, the founders' own surnames.
+function familyName(f){
+  const words=f.founders.map(i=>data.persons[i].name.trim().split(/\s+/)).filter(w=>w.length>1);
+  const lastNames=[...f.desc].map(i=>data.persons[i].name.trim().split(/\s+/)).filter(w=>w.length>1).map(w=>nameKey(w[w.length-1]));
+  let name='', top=0;
+  words.flat().forEach(w=>{ const n=lastNames.filter(l=>l===nameKey(w)).length; if(n>top){ top=n; name=w; } });
+  return name || [...new Set(words.map(w=>w[w.length-1]))].join(' · ') || data.persons[f.founders[0]].name;
+}
+
+function renderStats(){
+  const box=document.getElementById('stats-body');
+  if(!data){ box.textContent='Caricamento…'; return; }
+  const s=computeStats(), nm=i=>s.P[i].name;
+  // textContent throughout: names come from the shared tree and are untrusted
+  const el=(tag,cls,...kids)=>{ const e=document.createElement(tag); if(cls)e.className=cls; e.append(...kids.filter(k=>k!=null&&k!=='')); return e; };
+  const row=(name,sub,n,max)=>{
+    const fill=el('div','st-fill'); fill.style.setProperty('--v',max?n/max:0);
+    return el('div','st-row', el('div','',el('div','st-name',name),sub?el('div','st-sub',sub):null), el('div','st-track',fill,el('span','st-num',String(n))));
+  };
+  const section=(title,lede,...rows)=>el('section','',el('h3','',title),el('p','st-lede',lede),...rows);
+  const out=[el('h2','','Statistiche della famiglia')];
+
+  out.push(el('div','st-tiles',...[[s.total,'persone'],[s.couples,'coppie'],[s.generations.length,'generazioni'],[s.families.length,'famiglie di origine']]
+    .map(([n,l])=>el('div','',el('b','',String(n)),el('span','',l)))));
+
+  if(s.families.length){
+    const max=s.families[0].desc.size;
+    out.push(section('Le grandi famiglie','Quanti discendenti ha nell’albero ogni famiglia di origine, cioè i capostipiti di cui non conosciamo i genitori. Chi discende da più famiglie è contato in ognuna.',
+      ...s.families.map(f=>row(f.name,itList(f.founders.map(nm)),f.desc.size,max))));
+  }
+  if(s.generations.length>1){
+    const max=Math.max(...s.generations.map(g=>g.length));
+    out.push(section('Le generazioni','Quante persone conosciamo per ogni generazione, dalla più antica alla più giovane. I partner sono nella stessa generazione.'
+      +(s.unlinked?' '+(s.unlinked===1?'Una persona non ancora collegata al resto dell’albero è esclusa.':s.unlinked+' persone non ancora collegate al resto dell’albero sono escluse.'):''),
+      ...s.generations.map((g,i)=>{
+        const y=g.map(p=>yearOf(s.P[p].birth)).filter(Boolean), a=Math.min(...y), b=Math.max(...y);
+        return row((i+1)+'ª generazione', y.length?(a===b?'anno di nascita noto: '+a:'anni di nascita noti: '+a+'–'+b):'', g.length, max);
+      })));
+  }
+  const facts=[], fact=(t,v,d)=>facts.push(el('div','',el('dt','',t),el('dd','',v),d?el('dd','',d):null));
+  // long ties are summarised rather than listed in full
+  const some=a=>a.length>4?itList([...a.slice(0,3),(a.length-3)+' altri']):itList(a);
+  if(s.oldest.length) fact('Nascita più antica',some(s.oldest.map(nm)),String(yearOf(s.P[s.oldest[0]].birth)));
+  if(s.newest.length) fact('Ultimi arrivi',some(s.newest.map(nm)),String(yearOf(s.P[s.newest[0]].birth)));
+  if(s.longest.items.length) fact('Vita più lunga conosciuta',some(s.longest.items.map(l=>nm(l.id))),'circa '+plural(s.longest.value,'anno','anni')+(s.longest.items.length===1?' ('+yearOf(s.P[s.longest.items[0].id].birth)+'–'+yearOf(s.P[s.longest.items[0].id].death)+')':''));
+  if(s.siblings.value>1) fact('Più figli',s.siblings.items.slice(0,3).map(u=>u.partners.map(nm).join(' e ')).join('; '),s.siblings.value+' figli'+(s.siblings.items.length>1?' ciascuno':''));
+  if(s.roots.value>1) fact('Più radici',some(s.roots.items.map(nm)),'discendenza da '+s.roots.value+' famiglie di origine');
+  if(facts.length) out.push(el('section','',el('h3','','Curiosità'),el('p','st-lede','Calcolate solo sulle date e sui legami inseriti finora.'),el('dl','st-facts',...facts)));
+  if(s.names.length) out.push(section('I nomi che ritornano','I nomi di battesimo più frequenti nell’albero.',...s.names.map(([n,c])=>row(n,'',c,s.names[0][1]))));
+  if(s.born<s.total) out.push(section('Cosa manca',
+    (s.born===1?'Conosciamo l’anno di nascita di una sola persona':'Conosciamo l’anno di nascita di '+s.born+' persone')+' su '+s.total+'. Se ne sai altri, torna all’albero, tocca una persona e scegli Modifica.'));
+  box.replaceChildren(...out);
+}
+
 // Clear all manual drag positions → back to automatic layout.
 // This throws away hand-placed positions for EVERYONE and saves immediately, so
 // it says exactly how many are at stake up front and stays undoable afterwards.
@@ -2180,6 +2381,7 @@ function render(){
   // lines + partner diamonds, using the measured heights
   drawConnections();
   drawDiamonds();
+  if(statsOpen()) renderStats();
 }
 
 // ── Card heights ────────────────────────────────────────────────
@@ -2658,7 +2860,7 @@ function fallbackCopy(text){
 //  KEYBOARD
 // ════════════════════════════════════════════════════════════════
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();}
+  if(e.key==='Escape'){closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeStats();}
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveTree();}
 });
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
@@ -2676,6 +2878,7 @@ if(!cloudOn()){ const rb=document.getElementById('refresh-btn'); if(rb) rb.style
 if(window.matchMedia('(max-width:640px), (max-height:500px) and (orientation:landscape)').matches){
   document.body.classList.add('bar-hidden');
 }
+if(location.hash===STATS_HASH) openStats();
 loadTree();
 </script>
 </body>
