@@ -83,6 +83,11 @@ family data must never be committed to a public repository.
 ancestors (`showLine()`); it is a view only and is never saved. The story page
 (`#storia`) is fixed text in `index.html`; its names link to people by id.
 
+## Moving around the tree
+
+Drag to move, pinch or use `+` and `−` to zoom, or go somewhere with the small map. Zoomed
+out, cards show only names. To rearrange, hold a person down for half a second, then drag.
+
 ## Phones
 
 Up to 640 px wide the site opens on one family at a time ("Chi sei?"), with a bottom bar
