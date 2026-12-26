@@ -83,6 +83,11 @@ family data must never be committed to a public repository.
 ancestors (`showLine()`); it is a view only and is never saved. The story page
 (`#storia`) is fixed text in `index.html`; its names link to people by id.
 
+## PDF
+
+`📕 PDF` builds a booklet (`buildBook()`) from the tree on screen and opens the
+browser's print window, where it can be saved as a PDF. Nothing is uploaded.
+
 ## Adding people by message
 
 "🎤 Messaggio" takes typed, pasted or dictated Italian text ("Luca Rossi, figlio
