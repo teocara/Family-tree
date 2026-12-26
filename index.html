@@ -1545,7 +1545,7 @@ function openStats(){
 }
 function closeStats(){
   if(!statsOpen()) return;
-  document.getElementById('stats').classList.remove('open'); markTab();
+  document.getElementById('stats').classList.remove('open'); markTab(); askMe();
   if(location.hash===STATS_HASH) history.replaceState(null,'',location.pathname+location.search);
 }
 // The family video. The file on the site is encrypted: the database gives its
@@ -1563,7 +1563,7 @@ function openVideo(){
 }
 function closeVideo(){
   if(!videoOpen()) return;
-  videoEl('video').classList.remove('open'); videoEl('video-el').pause();
+  videoEl('video').classList.remove('open'); videoEl('video-el').pause(); askMe();
   // back to the page underneath
   if(location.hash===VIDEO_HASH) history.replaceState(null,'',location.pathname+location.search+(storyOpen()?STORY_HASH:statsOpen()?STATS_HASH:''));
 }
@@ -1608,7 +1608,7 @@ function openStory(){
 }
 function closeStory(){
   if(!storyOpen()) return;
-  document.getElementById('story').classList.remove('open'); markTab();
+  document.getElementById('story').classList.remove('open'); markTab(); askMe();
   if(location.hash===STORY_HASH) history.replaceState(null,'',location.pathname+location.search);
 }
 document.getElementById('story-body').addEventListener('click',e=>{
@@ -2726,7 +2726,11 @@ function startView(){
   if(!phone.matches){ famShow(false,true); zoomFit(); return; }
   if(me&&data.persons[me]){ famPid=me; famTrail=[]; famShow(true); return; }
   famShow(false);
-  if(me!=='-') openPick('me');
+  askMe();
+}
+// not on top of a page opened from a direct link: ask once that is closed
+function askMe(){
+  setTimeout(()=>{ if(phone.matches&&data&&!document.body.classList.contains('locked')&&me!=='-'&&!data.persons[me]&&!videoOpen()&&!storyOpen()&&!statsOpen()) openPick('me'); });
 }
 function famShow(on,still){
   if(on&&!(famPid&&data.persons[famPid])) famPid=data.persons[me]?me:null;
