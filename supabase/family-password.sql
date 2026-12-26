@@ -26,6 +26,15 @@ create table if not exists family_private.story (
 );
 revoke all on family_private.story from public, anon, authenticated;
 
+-- The family video: the file on the website is encrypted (AES-256-GCM, first 12
+-- bytes = IV). Its key is only here; add it by hand and never commit it.
+create table if not exists family_private.video (
+  only_row boolean primary key default true check (only_row),
+  file text not null,
+  key text not null
+);
+revoke all on family_private.video from public, anon, authenticated;
+
 -- Private backups: each save first keeps the version it replaces (last 300).
 create table if not exists family_private.history (
   n bigint generated always as identity primary key,
@@ -74,6 +83,17 @@ begin
 end
 $$;
 
+create or replace function public.get_video(p_id text, p_password text)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform family_private.check_password(p_password);
+  return (select pg_catalog.jsonb_build_object('file', v.file, 'key', v.key)
+            from family_private.video v);
+end
+$$;
+
 create or replace function public.save_tree(p_id text, p_password text, p_data jsonb)
 returns timestamptz
 language plpgsql security definer set search_path = ''
@@ -103,9 +123,9 @@ begin
 end
 $$;
 revoke all on function public.save_tree(text, text, jsonb), public.get_tree(text, text),
-  public.get_tree_version(text, text) from public;
+  public.get_tree_version(text, text), public.get_video(text, text) from public;
 grant execute on function public.save_tree(text, text, jsonb), public.get_tree(text, text),
-  public.get_tree_version(text, text) to anon, authenticated;
+  public.get_tree_version(text, text), public.get_video(text, text) to anon, authenticated;
 
 -- The website never touches the table itself.
 revoke all on public.trees from public, anon, authenticated;
