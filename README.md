@@ -83,6 +83,12 @@ family data must never be committed to a public repository.
 ancestors (`showLine()`); it is a view only and is never saved. The story page
 (`#storia`) is fixed text in `index.html`; its names link to people by id.
 
+## Phones
+
+Up to 640 px wide the site opens on one family at a time ("Chi sei?"), with a bottom bar
+and one question at a time to complete the tree. The chosen person is kept only on that
+device. Answers are saved at once, on top of the latest saved tree.
+
 ## Video
 
 `🎬` plays the family video. This repository is public, so `video.bin` is encrypted
