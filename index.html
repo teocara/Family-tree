@@ -324,6 +324,22 @@ body.locked .lock{display:block;}
   #book .st-name{font-size:13pt;} #book .st-sub{font-size:9.5pt;} #book .st-num{font-size:11pt;}
 }
 .pdf-steps{margin:0 0 1rem 1.2rem;font-size:1.08rem;line-height:1.5;}
+/* The family video */
+.video-fab{right:calc(.55rem + 200px);}
+.video-card{display:flex;align-items:center;gap:1rem;width:calc(100% - 40px);max-width:43.5rem;margin:1.4rem auto 0;padding:1rem 1.2rem;text-align:left;font:inherit;color:#fffdf8;background:#6f530f;border:0;border-radius:12px;cursor:pointer;}
+.video-card:hover{background:#5f470c;}
+.video-card:focus-visible{outline:3px solid var(--gold-dim);outline-offset:3px;}
+.video-card i{flex:none;display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:#fffdf8;color:#6f530f;font-style:normal;padding-left:.2rem;}
+.video-card b{display:block;font:600 1.45rem/1.15 'Cormorant Garamond',serif;}
+.video-card span span{font-size:1.02rem;}
+.video{display:none;position:fixed;inset:0;z-index:95;background:#1d1709;color:#fffdf8;flex-direction:column;}
+.video.open{display:flex;}
+.video .bar{display:flex;justify-content:space-between;gap:.6rem;padding:.6rem;}
+.video .bar .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;}
+.video .bar [hidden],.video [hidden]{display:none;}
+.video video{flex:1;min-height:0;width:100%;}
+.video .msg{margin:auto;padding:1rem 1.5rem;text-align:center;font-size:1.2rem;}
+.video .msg .btn{margin-top:1rem;min-height:44px;}
 /* La nostra storia: the river Po runs down the page as the thread of time */
 .story-fab{right:calc(.55rem + 150px);}
 .story{position:relative;max-width:46rem;margin:0 auto;padding:2.2rem 20px 5rem 84px;font-size:1.14rem;line-height:1.6;}
@@ -395,6 +411,7 @@ body.locked .lock{display:block;}
 <button class="stats-fab msg-fab" onclick="openMsg()" title="Aggiungi con un messaggio" aria-label="Aggiungi con un messaggio">🎤</button>
 <button class="stats-fab" onclick="openStats()" title="Statistiche" aria-label="Statistiche">📊</button>
 <button class="stats-fab story-fab" onclick="openStory()" title="La nostra storia" aria-label="La nostra storia">📖</button>
+<button class="stats-fab video-fab" onclick="openVideo()" title="Il video della famiglia" aria-label="Il video della famiglia">🎬</button>
 <div class="search-panel" id="search-panel">
   <input type="text" id="search-input" placeholder="Cerca per nome…" autocomplete="off" oninput="onSearchInput()" onkeydown="onSearchKeydown(event)">
   <div class="search-results" id="search-results"></div>
@@ -607,8 +624,14 @@ body.locked .lock{display:block;}
 </div>
 
 <!-- STATISTICHE — also reachable directly at #statistiche -->
+<div class="video" id="video" role="dialog" aria-modal="true" aria-label="Il video della famiglia">
+  <div class="bar"><button class="btn" id="video-close" onclick="closeVideo()">← Chiudi</button><a class="btn" id="video-save" download="Video-Famiglia-Caramaschi.mp4" hidden>↓ Scarica</a></div>
+  <div class="msg" id="video-msg" role="status"><p id="video-text"></p><button class="btn" id="video-retry" onclick="loadVideo()" hidden>Riprova</button></div>
+  <video id="video-el" controls playsinline hidden></video>
+</div>
 <div class="stats" id="story" role="dialog" aria-modal="true" aria-label="La nostra storia">
   <div class="st-bar"><button class="btn" id="story-close" onclick="closeStory()">← Torna all’albero</button> <button class="btn" onclick="openPdf()">📕 PDF</button></div>
+  <button class="video-card" onclick="openVideo()"><i aria-hidden="true">▶</i><span><b>Guarda il video della famiglia</b><span>Sei secoli in due minuti, con musica</span></span></button>
   <article class="story" id="story-body"></article>
 </div>
 
@@ -1106,6 +1129,7 @@ function unlock(){
   render(); setTimeout(zoomFit,90); startPolling();
   if(location.hash===STATS_HASH) openStats();
   if(location.hash===STORY_HASH) openStory();
+  if(location.hash===VIDEO_HASH) openVideo();
 }
 // for a borrowed or shared device
 function forgetDevice(){
@@ -1439,6 +1463,54 @@ function closeStats(){
   document.getElementById('stats').classList.remove('open');
   if(location.hash===STATS_HASH) history.replaceState(null,'',location.pathname+location.search);
 }
+// The family video. The file on the site is encrypted: the database gives its
+// key only to people who know the family password.
+const VIDEO_HASH='#video';
+let videoUrl=null, videoLoading=false;
+const videoEl=id=>document.getElementById(id);
+function videoOpen(){ return videoEl('video').classList.contains('open'); }
+function openVideo(){
+  hideQuickbar(); closeSearch();
+  videoEl('video').classList.add('open');
+  if(location.hash!==VIDEO_HASH) location.hash=VIDEO_HASH;
+  videoEl('video-close').focus();
+  if(videoUrl) playVideo(); else loadVideo();
+}
+function closeVideo(){
+  if(!videoOpen()) return;
+  videoEl('video').classList.remove('open'); videoEl('video-el').pause();
+  // back to the page underneath
+  if(location.hash===VIDEO_HASH) history.replaceState(null,'',location.pathname+location.search+(storyOpen()?STORY_HASH:statsOpen()?STATS_HASH:''));
+}
+// phones may refuse to start by themselves: the play button is there anyway
+function playVideo(){ if(videoOpen()) videoEl('video-el').play().catch(()=>{}); }
+async function loadVideo(){
+  if(videoLoading) return;
+  videoLoading=true;
+  const say=t=>{ videoEl('video-text').textContent=t; };
+  videoEl('video-retry').hidden=true; say('Carico il video…');
+  try{
+    const info=await rpc('get_video',{});
+    const res=await fetch(info.file);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const total=+res.headers.get('content-length'), parts=[], reader=res.body.getReader();
+    for(let got=0;;){
+      const {done,value}=await reader.read(); if(done) break;
+      parts.push(value); got+=value.length;
+      if(total) say('Carico il video… '+Math.min(100,Math.round(got/total*100))+'%');
+    }
+    const file=new Uint8Array(await new Blob(parts).arrayBuffer());
+    const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(info.key),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+    const mp4=await crypto.subtle.decrypt({name:'AES-GCM',iv:file.subarray(0,12)},key,file.subarray(12));
+    videoUrl=URL.createObjectURL(new Blob([mp4],{type:'video/mp4'}));
+    videoEl('video-el').src=videoEl('video-save').href=videoUrl;
+    videoEl('video-el').hidden=videoEl('video-save').hidden=false; videoEl('video-msg').hidden=true;
+    playVideo();
+  }catch(e){
+    say(e.wrongPassword?'La password è cambiata. Ricarica la pagina e scrivi quella nuova.':'Non riesco a caricare il video. Controlla la connessione e riprova.');
+    videoEl('video-retry').hidden=!!e.wrongPassword;
+  }finally{ videoLoading=false; }
+}
 // La nostra storia: fixed text, with names that lead to the person in the tree
 const STORY_HASH='#storia';
 function storyOpen(){ return document.getElementById('story').classList.contains('open'); }
@@ -1464,6 +1536,8 @@ document.getElementById('story-body').addEventListener('click',e=>{
 // the browser's back/forward buttons open and close these pages too
 window.addEventListener('hashchange',()=>{
   if(document.body.classList.contains('locked')) return;
+  if(location.hash===VIDEO_HASH){ if(!videoOpen()) openVideo(); return; }  // on top of the page it was opened from
+  closeVideo();
   if(location.hash===STATS_HASH){ closeStory(); if(!statsOpen()) openStats(); } else closeStats();
   if(location.hash===STORY_HASH){ if(!storyOpen()) openStory(); } else closeStory();
 });
@@ -2697,6 +2771,7 @@ function bookDrawing(ids,x0,x1,y0,y1){
 //  KEYBOARD
 // ════════════════════════════════════════════════════════════════
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&videoOpen()){closeVideo();return;}
   if(e.key==='Escape'){closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeStats();closeStory();closeMsg();closePw(null);closePdf();}
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveTree();}
 });
