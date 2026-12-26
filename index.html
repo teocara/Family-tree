@@ -324,6 +324,69 @@ body.locked .lock{display:block;}
   #book .st-name{font-size:13pt;} #book .st-sub{font-size:9.5pt;} #book .st-num{font-size:11pt;}
 }
 .pdf-steps{margin:0 0 1rem 1.2rem;font-size:1.08rem;line-height:1.5;}
+/* ════════════════════════════════════════════════════════════════
+   PHONE — one family at a time, readable, with a bar at the bottom.
+   The whole tree is one tap away. Wider screens never show any of this.
+   ════════════════════════════════════════════════════════════════ */
+.mtop,.fam,.mnav,.sheet,.pick{display:none;}
+@media (max-width:640px){
+  :root{--nav:calc(62px + env(safe-area-inset-bottom,0px));--top:calc(60px + env(safe-area-inset-top,0px));}
+  body{padding-bottom:var(--nav);}
+  .stats-fab,.search-fab{display:none!important;}
+  .stats{bottom:var(--nav);} .toast{bottom:calc(var(--nav) + 4.6rem);width:max-content;max-width:calc(100vw - 32px);font-size:1.05rem;}
+  .save-fab{display:none;bottom:calc(var(--nav) + .8rem);} .save-fab.dirty{display:block;}
+  .line-bar{top:calc(var(--top) + .5rem);} .update-banner{top:calc(var(--top) + .4rem);width:max-content;max-width:94vw;}
+
+  .mnav{position:fixed;inset:auto 0 0;z-index:92;height:var(--nav);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,1fr);background:#fffdf8;border-top:1px solid var(--card-b);}
+  .mnav button{border:0;background:none;color:#5f5238;font:500 .92rem/1 'EB Garamond',serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;}
+  .mnav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .mnav button[aria-current]{color:#76580d;font-weight:600;box-shadow:inset 0 3px var(--gold);}
+  .mtop{position:fixed;inset:0 0 auto;z-index:25;height:var(--top);padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px;display:flex;background:var(--bg);}
+  .mtop div{flex:1;display:grid;grid-template-columns:1fr 1fr;background:#e4d9c1;border-radius:11px;padding:3px;}
+  .mtop button{border:0;border-radius:8px;background:none;color:#5f5238;font:500 1.06rem 'EB Garamond',serif;cursor:pointer;}
+  .mtop button[aria-pressed=true]{background:#fffdf8;color:var(--text);font-weight:600;}
+
+  .fam{position:fixed;inset:var(--top) 0 var(--nav);z-index:20;overflow-y:auto;background:var(--bg);padding:.4rem 16px 6rem;}
+  body.fam-on .fam{display:block;}
+  .fam h2,.pick h2,.sheet h2{font:600 1.7rem/1.15 'Cormorant Garamond',serif;color:var(--text);}
+  .fam h3{font:600 1.25rem/1.2 'Cormorant Garamond',serif;color:#5f5238;margin-bottom:.5rem;}
+  .fam-back{display:flex;gap:.5rem;margin-bottom:.7rem;}
+  .mb{min-height:46px;padding:.45rem .95rem;border:1px solid var(--gold-dim);border-radius:10px;background:#fffdf8;color:#76580d;font:600 1.05rem/1.2 'EB Garamond',serif;cursor:pointer;}
+  .mb.go{background:#76580d;border-color:#76580d;color:#fff;} .mb.wide{width:100%;} .mb.plain{background:none;border-color:transparent;text-decoration:underline;font-weight:400;}
+  /* branches: a drawn line ties parents, person and children together */
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .stem{width:3px;height:22px;margin:0 auto;background:var(--gold-dim);}
+  .tile{display:flex;align-items:center;gap:.65rem;min-height:68px;padding:.55rem .6rem;border:1px solid var(--card-b);border-radius:12px;background:#fffdf8;color:var(--text);text-align:left;font:inherit;cursor:pointer;min-width:0;}
+  .tile>span:last-child{min-width:0;} .tile b{display:block;font:600 1.2rem/1.08 'Cormorant Garamond',serif;overflow-wrap:anywhere;} .tile small{font-size:1rem;color:var(--text-dim);}
+  .tile.add{border-style:dashed;border-color:var(--gold-dim);background:none;color:#76580d;justify-content:center;font-size:1.05rem;}
+  .av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#e4d9c1;color:#5f4a10;font:600 1.15rem 'Cormorant Garamond',serif;object-fit:cover;overflow:hidden;}
+  .hero{background:#fffdf8;border:2px solid var(--gold);border-radius:18px;padding:1.1rem 1rem;text-align:center;}
+  .hero .av{width:104px;height:104px;font-size:2.5rem;margin:0 auto .6rem;}
+  .hero h2{font-size:2.05rem;} .hero p{font-size:1.1rem;line-height:1.35;color:var(--text-dim);margin-top:.2rem;}
+  .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:.9rem;}
+  .fam section{margin-top:1.5rem;}
+  .ask{background:#dfe8dd;border-radius:18px;padding:1.1rem 1rem;}
+  .ask h3{color:#33492f;margin:0 0 .15rem;} .ask .q{font:600 1.6rem/1.15 'Cormorant Garamond',serif;color:var(--text);margin:.3rem 0 .1rem;}
+  .ask p{font-size:1.06rem;line-height:1.35;color:#3f4d3b;}
+  .ask form{display:flex;gap:8px;margin-top:.8rem;} .ask input[type=text]{flex:1;min-width:0;min-height:50px;padding:0 .9rem;border:1px solid #7d957a;border-radius:10px;background:#fff;color:var(--text);font:1.25rem 'EB Garamond',serif;}
+  .ask .mb.go{background:#33592f;border-color:#33592f;} .ask .mb{border-color:#7d957a;color:#2d4a29;} .ask .mb.go{color:#fff;} .ask .mb.plain{border-color:transparent;}
+  .ask label{display:flex;align-items:center;gap:.5rem;min-height:44px;font-size:1.06rem;} .ask label input{width:20px;height:20px;accent-color:#33592f;}
+  .ask .err{color:#9a2f1c;} .ask .err:empty{display:none;}
+  .meter{height:9px;border-radius:9px;background:#bccdb9;margin:.8rem 0 .35rem;overflow:hidden;} .meter i{display:block;height:100%;background:#33592f;}
+
+  .pick{position:fixed;inset:0;z-index:96;background:var(--bg);flex-direction:column;padding:calc(1.2rem + env(safe-area-inset-top,0px)) 16px 0;}
+  .pick.open{display:flex;} .pick h2{font-size:2.3rem;} .pick>p{font-size:1.12rem;line-height:1.35;color:var(--text-dim);margin:.25rem 0 .9rem;}
+  .pick input{width:100%;min-height:52px;padding:0 1rem;border:1px solid var(--gold-dim);border-radius:12px;background:#fffdf8;color:var(--text);font:1.2rem 'EB Garamond',serif;}
+  .pick ul{list-style:none;flex:1;min-height:0;overflow-y:auto;margin-top:.6rem;}
+  .pick li button{width:100%;display:flex;align-items:center;gap:.8rem;min-height:62px;padding:.45rem 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);text-align:left;font:inherit;cursor:pointer;}
+  .pick li b{display:block;font:600 1.3rem/1.1 'Cormorant Garamond',serif;} .pick li small{font-size:1.02rem;color:var(--text-dim);} .pick .none{padding:1rem 0;font-size:1.12rem;}
+  .pick-foot{display:flex;justify-content:center;padding:.5rem 0 calc(.6rem + env(safe-area-inset-bottom,0px));}
+
+  .sheet{position:fixed;inset:0;z-index:98;background:rgba(44,36,22,.5);align-items:flex-end;} .sheet.open{display:flex;}
+  .sheet>div{width:100%;max-height:88dvh;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:1.2rem 16px calc(1rem + env(safe-area-inset-bottom,0px));}
+  .sheet ul{list-style:none;margin:.6rem 0;} .sheet li button{width:100%;min-height:54px;padding:.4rem 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);text-align:left;font:1.2rem/1.2 'EB Garamond',serif;cursor:pointer;} .sheet li small{display:block;font-size:1rem;color:var(--text-dim);}
+  .mnav button:focus-visible,.mtop button:focus-visible,.mb:focus-visible,.tile:focus-visible,.pick button:focus-visible,.pick input:focus-visible,.sheet button:focus-visible,.ask input:focus-visible{outline:3px solid #35708a;outline-offset:-2px;}
+}
 /* The family video */
 .video-fab{right:calc(.55rem + 200px);}
 .video-card{display:flex;align-items:center;gap:1rem;width:calc(100% - 40px);max-width:43.5rem;margin:1.4rem auto 0;padding:1rem 1.2rem;text-align:left;font:inherit;color:#fffdf8;background:#6f530f;border:0;border-radius:12px;cursor:pointer;}
@@ -622,6 +685,27 @@ body.locked .lock{display:block;}
     <div class="mactions"><button class="btn" onclick="closeShare()">Chiudi</button></div>
   </div>
 </div>
+
+<!-- PHONE: my family, pickers and the bottom bar (see the PHONE section in the script) -->
+<div class="mtop"><div role="group" aria-label="Cosa mostrare"><button id="m-fam" onclick="famShow(true)">La mia famiglia</button><button id="m-all" onclick="famShow(false)">Tutto l’albero</button></div></div>
+<main class="fam" id="fam"></main>
+<nav class="mnav" id="mnav" aria-label="Menu">
+  <button data-tab="albero" onclick="navTo('albero')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 15c0-3-5-2-5-6M12 14c0-3 5-2 5-6M8 21h8"/><circle cx="12" cy="9" r="2.4"/><circle cx="7" cy="6.5" r="2.4"/><circle cx="17" cy="5.5" r="2.4"/></svg>Albero</button>
+  <button data-tab="cerca" onclick="navTo('cerca')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Cerca</button>
+  <button data-tab="storia" onclick="navTo('storia')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg>Storia</button>
+  <button data-tab="aggiungi" onclick="navTo('aggiungi')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Aggiungi</button>
+  <button data-tab="altro" onclick="navTo('altro')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Altro</button>
+</nav>
+<div class="pick" id="pick" role="dialog" aria-modal="true" aria-labelledby="pick-title">
+  <h2 id="pick-title"></h2><p id="pick-sub"></p>
+  <input type="search" id="pick-q" placeholder="Scrivi un nome" aria-label="Scrivi un nome" autocomplete="off" oninput="pickList()">
+  <ul id="pick-list"></ul>
+  <div class="pick-foot"><button class="mb plain" id="pick-skip" onclick="pickSkip()"></button></div>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" onclick="if(event.target===this)closeSheet()">
+  <div><h2 id="sheet-title"></h2><ul id="sheet-list"></ul><button class="mb wide" onclick="closeSheet()">Chiudi</button></div>
+</div>
+<input type="file" id="ask-photo" accept="image/*" hidden>
 
 <!-- STATISTICHE — also reachable directly at #statistiche -->
 <div class="video" id="video" role="dialog" aria-modal="true" aria-label="Il video della famiglia">
@@ -1126,7 +1210,7 @@ function useRemote(remote){
 function unlock(){
   lockEl('lock-input').value='';
   document.body.classList.remove('locked'); setInert(false);
-  render(); setTimeout(zoomFit,90); startPolling();
+  render(); setTimeout(startView,90); startPolling();
   if(location.hash===STATS_HASH) openStats();
   if(location.hash===STORY_HASH) openStory();
   if(location.hash===VIDEO_HASH) openVideo();
@@ -1136,7 +1220,7 @@ function forgetDevice(){
   if(!confirm((dirty?'Hai modifiche non salvate, che andranno perse.\n\n':'')+'Vuoi dimenticare la password su questo dispositivo? Per rivedere l’albero dovrai scriverla di nuovo.')) return;
   dirty=false; wipeDevice(); location.reload();
 }
-function wipeDevice(){ rememberPw(null); try{ localStorage.removeItem(STORAGE_KEY); }catch(_){} }
+function wipeDevice(){ rememberPw(null); try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(SKIP_KEY); }catch(_){} }
 
 async function loadTree(){
   setS('Caricamento…'); setInert(true);
@@ -1217,7 +1301,7 @@ async function refreshTree(){
   setS('Aggiornamento…');
   try{
     const remote=await cloudLoad();
-    if(remote){ useRemote(remote); markSaved(); render(); setTimeout(zoomFit,60); setS('Aggiornato ✓'); toast('Albero aggiornato','ok'); dismissUpdateBanner(); }
+    if(remote){ useRemote(remote); markSaved(); render(); if(!famOn) setTimeout(startView,60); setS('Aggiornato ✓'); toast('Albero aggiornato','ok'); dismissUpdateBanner(); }
     else toast('Nessun dato nel cloud');
   }catch(e){ setS('Errore'); toast('Aggiornamento fallito','err'); }
 }
@@ -1434,6 +1518,7 @@ function onSearchKeydown(e){
 function goToPerson(pid){
   if(!pos[pid]) return;
   closeSearch();
+  if(phone.matches&&famOn){ famGo(pid); return; }
   const p=pos[pid];
   scale=Math.max(scale,.8);
   panX=wrap.clientWidth/2-p.x*scale; panY=wrap.clientHeight/2-p.y*scale;
@@ -1455,12 +1540,12 @@ function openStats(){
   hideQuickbar(); closeSearch();
   document.getElementById('stats').classList.add('open');
   if(location.hash!==STATS_HASH) location.hash=STATS_HASH;
-  renderStats();
+  renderStats(); markTab();
   document.getElementById('stats-close').focus();
 }
 function closeStats(){
   if(!statsOpen()) return;
-  document.getElementById('stats').classList.remove('open');
+  document.getElementById('stats').classList.remove('open'); markTab(); askMe();
   if(location.hash===STATS_HASH) history.replaceState(null,'',location.pathname+location.search);
 }
 // The family video. The file on the site is encrypted: the database gives its
@@ -1478,7 +1563,7 @@ function openVideo(){
 }
 function closeVideo(){
   if(!videoOpen()) return;
-  videoEl('video').classList.remove('open'); videoEl('video-el').pause();
+  videoEl('video').classList.remove('open'); videoEl('video-el').pause(); askMe();
   // back to the page underneath
   if(location.hash===VIDEO_HASH) history.replaceState(null,'',location.pathname+location.search+(storyOpen()?STORY_HASH:statsOpen()?STATS_HASH:''));
 }
@@ -1517,13 +1602,13 @@ function storyOpen(){ return document.getElementById('story').classList.contains
 function openStory(){
   hideQuickbar(); closeSearch();
   const box=document.getElementById('story');
-  box.classList.add('open'); box.scrollTop=0;
+  box.classList.add('open'); box.scrollTop=0; markTab();
   if(location.hash!==STORY_HASH) location.hash=STORY_HASH;
   document.getElementById('story-close').focus();
 }
 function closeStory(){
   if(!storyOpen()) return;
-  document.getElementById('story').classList.remove('open');
+  document.getElementById('story').classList.remove('open'); markTab(); askMe();
   if(location.hash===STORY_HASH) history.replaceState(null,'',location.pathname+location.search);
 }
 document.getElementById('story-body').addEventListener('click',e=>{
@@ -1728,6 +1813,7 @@ function render(){
   drawDiamonds();
   computeAges(); placeAges();
   if(statsOpen()) renderStats();
+  if(famOn) renderFam();
 }
 
 // ── Card heights ────────────────────────────────────────────────
@@ -2625,6 +2711,202 @@ function fallbackCopy(text){
 }
 
 // ════════════════════════════════════════════════════════════════
+//  PHONE — "Chi sei?", one family at a time, one question at a time
+// ════════════════════════════════════════════════════════════════
+const ME_KEY='albero_io', SKIP_KEY='albero_non_so';      // both stay on this device
+const phone=matchMedia('(max-width:640px)');
+let me=null, famPid=null, famOn=false, famTrail=[], askNow=null, pickMode='me';
+let skipped=[];
+try{ me=localStorage.getItem(ME_KEY); skipped=JSON.parse(localStorage.getItem(SKIP_KEY))||[]; }catch(_){}
+const keep=(k,v)=>{ try{ v===null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch(_){} };
+const mb=(text,cls,fn)=>{ const b=bk('button','mb '+cls,text); b.type='button'; b.onclick=fn; return b; };
+
+// where to start: my family on a phone, the whole tree on a bigger screen
+function startView(){
+  if(!phone.matches){ famShow(false,true); zoomFit(); return; }
+  if(me&&data.persons[me]){ famPid=me; famTrail=[]; famShow(true); return; }
+  famShow(false);
+  askMe();
+}
+// not on top of a page opened from a direct link: ask once that is closed
+function askMe(){
+  setTimeout(()=>{ if(phone.matches&&data&&!document.body.classList.contains('locked')&&me!=='-'&&!data.persons[me]&&!videoOpen()&&!storyOpen()&&!statsOpen()) openPick('me'); });
+}
+function famShow(on,still){
+  if(on&&!(famPid&&data.persons[famPid])) famPid=data.persons[me]?me:null;
+  if(on&&!famPid){ openPick('me'); return; }
+  const was=famOn; famOn=on; document.body.classList.toggle('fam-on',on);
+  $id('m-fam').setAttribute('aria-pressed',on); $id('m-all').setAttribute('aria-pressed',!on);
+  hideQuickbar(); markTab();
+  if(on) renderFam();
+  // the whole tree opens where you were, at a size that can be read
+  else if(!still&&phone.matches){ const p=famPid||me; pos[p]?(scale=.6,centreOn(p)):was||jumpTo('now'); }
+}
+phone.addEventListener('change',()=>{ if(!document.body.classList.contains('locked')&&data) startView(); });
+function markTab(){
+  const tab=storyOpen()?'storia':statsOpen()?'altro':'albero';
+  $id('mnav').querySelectorAll('button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+function navTo(tab){
+  closeSheet(); closePick();
+  if(tab==='storia'){ closeStats(); openStory(); }
+  if(tab==='cerca') openPick('find');
+  if(tab==='albero'){
+    const page=storyOpen()||statsOpen(); closeStory(); closeStats();
+    if(!page&&data.persons[me]){ famPid=me; famTrail=[]; famShow(true); $id('fam').scrollTop=0; }
+  }
+  if(tab==='aggiungi'){
+    const p=famPid||(data.persons[me]?me:null), n=p&&data.persons[p].name;
+    openSheet('Aggiungi una persona',[
+      ...(p?[['Figlio o figlia di '+n,'',()=>openAdd('child',p)],['Partner di '+n,'',()=>openAdd('partner',p)],['Genitore di '+n,'',()=>openAdd('parent',p)],['Fratello o sorella di '+n,'',()=>openAdd('sibling',p)]]:[]),
+      ['Scrivi o detta un messaggio','Per esempio: “Anna è la figlia di Marco, nata nel 1990”',openMsg]]);
+  }
+  if(tab==='altro') openSheet('Altro',[
+    ['Guarda il video della famiglia','Sei secoli in due minuti',openVideo],
+    ['Statistiche e curiosità','',()=>{ closeStory(); openStats(); }],
+    ['Crea il PDF','',openPdf],['Condividi il link','',openShare],
+    ['Aggiorna l’albero','Vedi le modifiche degli altri',refreshTree],
+    ['Cambia persona',data.persons[me]?'Ora sei '+data.persons[me].name:'Scegli chi sei',()=>openPick('me')],
+    ['Scarica una copia di sicurezza','',exportJSON],
+    ['Dimentica la password','Su questo telefono',forgetDevice]]);
+}
+function openSheet(title,items){
+  $id('sheet-title').textContent=title;
+  $id('sheet-list').replaceChildren(...items.map(([t,sub,fn])=>{ const b=bk('button','',t,sub&&bk('small','',sub)); b.onclick=()=>{ closeSheet(); fn(); }; return bk('li','',b); }));
+  $id('sheet').classList.add('open'); $id('sheet-list').querySelector('button').focus({preventScroll:true});
+}
+function closeSheet(){ $id('sheet').classList.remove('open'); }
+
+// ── "Chi sei?" and search share one list ───────────────────────
+function openPick(mode){
+  pickMode=mode; hideQuickbar();
+  $id('pick-title').textContent=mode==='me'?'Chi sei?':'Cerca una persona';
+  $id('pick-sub').textContent=mode==='me'?'L’albero si aprirà sulla tua famiglia. La scelta resta solo su questo telefono.':'Anche solo una parte del nome.';
+  $id('pick-skip').textContent=mode==='me'?(data.persons[me]?'Annulla':'Non mi trovo, fammi solo guardare'):'Chiudi';
+  $id('pick-q').value=''; $id('pick').classList.add('open'); pickList();
+  if(mode==='find') $id('pick-q').focus();
+}
+function closePick(){ $id('pick').classList.remove('open'); }
+function pickSkip(){
+  closePick();
+  if(pickMode==='me'&&!data.persons[me]){ me='-'; keep(ME_KEY,me); toast('Puoi scegliere chi sei da Altro, “Cambia persona”'); }
+}
+// people who may be holding the phone: nobody with a date of death, and only the last generations
+function livingLikely(){
+  const recent=Object.values(data.persons).filter(p=>yearOf(p.birth)>=1925&&pos[p.id]).map(p=>pos[p.id].y);
+  const top=recent.length?Math.min(...recent):-Infinity;
+  return Object.values(data.persons).filter(p=>!p.death&&(yearOf(p.birth)?yearOf(p.birth)>=1925:pos[p.id]&&pos[p.id].y>=top-20));
+}
+function pickList(){
+  const q=words($id('pick-q').value);
+  let list=q.length?Object.values(data.persons).filter(p=>{ const n=words(p.name); return q.every(w=>n.some(x=>x.startsWith(w))); }):pickMode==='me'?livingLikely():[];
+  list=list.sort((a,b)=>a.name.localeCompare(b.name,'it')||(yearOf(a.birth)||9999)-(yearOf(b.birth)||9999));
+  $id('pick-list').replaceChildren(...list.map(p=>{
+    const more=whoIs(p.id).slice(p.name.length).replace(/^ \(|\)$/g,'');
+    const b=bk('button','',avatar(p),bk('span','',bk('b','',p.name),more&&bk('small','',more)));
+    b.onclick=()=>picked(p.id); return bk('li','',b);
+  }),...(q.length&&!list.length?[bk('li','none','Nessuno con questo nome. Prova solo con il nome di battesimo.')]:[]));
+  $id('pick-list').scrollTop=0;
+}
+function picked(pid){
+  closePick();
+  if(pickMode==='me'){ me=pid; keep(ME_KEY,pid); famTrail=[]; famPid=pid; closeStory(); closeStats(); famShow(true); $id('fam').scrollTop=0; }
+  else { closeStory(); closeStats(); if(lineSet&&!lineSet.has(pid)) showLine(null); goToPerson(pid); }
+}
+
+// ── One person with the family around them ─────────────────────
+function avatar(p){
+  if(p.photo){ const i=bk('img','av'); i.src=p.photo; i.alt=''; return i; }
+  const e=bk('span','av',p.name.split(/\s+/).filter(w=>/^\p{Lu}/u.test(w)).map(w=>[...w][0]).slice(0,2).join('')||'?'); e.setAttribute('aria-hidden','true'); return e;
+}
+const lifeSpan=p=>p.birth&&p.death?p.birth+'–'+p.death:p.death?'† '+p.death:p.birth||'';
+function kin(pid){
+  const up=data.unions.filter(u=>u.children.includes(pid)), mine=unionsWithPartner(pid), uniq=a=>[...new Set(a)].filter(i=>i!==pid&&data.persons[i]);
+  const born=a=>a.sort((x,y)=>(yearOf(data.persons[x].birth)||9999)-(yearOf(data.persons[y].birth)||9999));
+  return {parents:uniq(up.flatMap(u=>u.partners)),siblings:born(uniq(up.flatMap(u=>u.children))),partners:uniq(mine.flatMap(u=>u.partners)),children:born(uniq(mine.flatMap(u=>u.children)))};
+}
+function famGo(pid){ if(famPid&&famPid!==pid) famTrail.push(famPid); famPid=pid; famShow(true); $id('fam').scrollTop=0; }
+function renderFam(){
+  const p=data.persons[famPid];
+  if(!p){ famTrail=[]; famPid=null; famShow(!!data.persons[me]); return; }
+  const k=kin(famPid), box=$id('fam');
+  const tile=i=>{ const x=data.persons[i], b=bk('button','tile',avatar(x),bk('span','',bk('b','',x.name),lifeSpan(x)&&bk('small','',lifeSpan(x)))); b.onclick=()=>famGo(i); return b; };
+  const add=(t,rel)=>{ const b=bk('button','tile add','+ '+t); b.onclick=()=>openAdd(rel,p.id); return b; };
+  const group=(title,ids,...more)=>bk('section','',bk('h3','',title),bk('div','row',...ids.map(tile),...more));
+  const photo=mb(p.photo?'Modifica':'Aggiungi una foto','',()=>p.photo?openEdit(p.id):askPhoto(p.id));
+  famTrail=famTrail.filter(i=>data.persons[i]);
+  const back=famTrail.length?bk('div','fam-back',mb('← '+data.persons[famTrail.at(-1)].name,'',()=>{ famPid=famTrail.pop(); renderFam(); box.scrollTop=0; }),
+    data.persons[me]&&famPid!==me&&famTrail.at(-1)!==me?mb('Torna a me','',()=>{ famPid=me; famTrail=[]; renderFam(); box.scrollTop=0; }):null):null;
+  box.replaceChildren(...[back,
+    bk('h3','','Genitori'),
+    bk('div','row',...k.parents.map(tile),k.parents.length<2?add('Genitore','parent'):null), bk('div','stem'),
+    bk('div','hero',avatar(p),bk('h2','',p.name),lifeSpan(p)&&bk('p','',lifeSpan(p)),p.note&&bk('p','',p.note),
+      bk('div','acts',photo,p.photo?null:mb('Modifica','',()=>openEdit(p.id)),mb('Tutti gli antenati','',()=>{ famShow(false,true); showLine(p.id); scale=.55; centreOn(p.id); panY+=wrap.clientHeight*.25; applyT(); }))),
+    ask(),
+    group('Partner',k.partners,k.partners.length?null:add('Partner','partner')),
+    group('Figli',k.children,add('Figlio/a','child')),
+    group('Fratelli e sorelle',k.siblings,k.parents.length?add('Fratello/sorella','sibling'):null)
+  ].filter(Boolean));
+}
+
+// ── "Aiutaci a completare": one small question, closest relatives first ──
+function nearness(from){
+  const d=new Map([[from,0]]), q=[from];
+  for(const c of q) data.unions.forEach(u=>{ const all=[...u.partners,...u.children]; if(all.includes(c)) all.forEach(i=>{ if(data.persons[i]&&!d.has(i)){ d.set(i,d.get(c)+1); q.push(i); } }); });
+  return d;
+}
+function nextQuestion(){
+  if(!data.persons[me]) return null;
+  const out=[];
+  nearness(me).forEach((d,i)=>{
+    const p=data.persons[i];
+    if(d>6) return;                                  // too far away to know
+    if(!yearOf(p.birth)&&!skipped.includes('y'+i)) out.push({id:i,kind:'y',d});
+    if(!p.photo&&d<=3&&!skipped.includes('f'+i)) out.push({id:i,kind:'f',d:d+1.5});
+  });
+  return out.sort((a,b)=>a.d-b.d)[0]||null;
+}
+function skipAsk(){ skipped.push(askNow.kind+askNow.id); keep(SKIP_KEY,JSON.stringify(skipped)); redrawAsk(); }
+function redrawAsk(){ $id('fam').querySelector('.ask')?.replaceWith(ask()||''); }
+function ask(){
+  if(famPid!==me) return null;
+  const all=Object.values(data.persons), known=all.filter(p=>yearOf(p.birth)).length;
+  const meter=bk('div','meter',bk('i','')); meter.firstChild.style.width=known/all.length*100+'%';
+  const count=bk('p','',`Conosciamo l’anno di nascita di ${known} persone su ${all.length}.`), box=bk('section','ask',bk('h3','','Aiutaci a completare'));
+  askNow=nextQuestion();
+  if(!askNow){ box.append(bk('p','q','Grazie, per ora è tutto!'),meter,count); if(skipped.length) box.append(mb('Rivedi le domande saltate','',()=>{ skipped=[]; keep(SKIP_KEY,null); redrawAsk(); })); return box; }
+  const {id,kind}=askNow, p=data.persons[id], who=id===me?'':whoIs(id).slice(p.name.length).replace(/^ \(|\)$/g,'');
+  if(kind==='f'){
+    box.append(bk('p','q',id===me?'Aggiungi una tua foto?':`Hai una foto di ${p.name}?`),who&&bk('p','',who),bk('div','acts',mb('Scegli una foto','go',()=>askPhoto(id)),mb('Non ora','plain',skipAsk)),meter,count);
+    return box;
+  }
+  const f=bk('form',''), i=bk('input',''), err=bk('p','err'), c=bk('input',''), ok=bk('button','mb go','Salva');
+  i.type='text'; i.inputMode='numeric'; i.maxLength=4; i.placeholder='Per esempio 1950'; i.setAttribute('aria-label','Anno di nascita di '+p.name); c.type='checkbox'; err.setAttribute('role','alert');
+  f.append(i,ok);
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    const y=i.value.trim(), now=new Date().getFullYear(), k=kin(id), py=k.parents.map(x=>yearOf(data.persons[x].birth)).filter(Boolean), cy=k.children.map(x=>yearOf(data.persons[x].birth)).filter(Boolean);
+    if(!/^\d{4}$/.test(y)||+y>now||+y<1300){ err.textContent='Scrivi l’anno con quattro cifre, per esempio 1950.'; return; }
+    if(py.some(x=>+y<x+12)||cy.some(x=>+y>x-12)){ err.textContent='Questo anno non torna con quello di genitori o figli. Controlla.'; return; }
+    ok.disabled=true; ok.textContent='Salvo…';
+    await saveAnswer(id,'birth',(c.checked?'circa ':'')+y);
+  };
+  box.append(bk('p','q',id===me?'In che anno sei nato o nata?':`Qual è l’anno di nascita di ${p.name}?`),who&&bk('p','',who),f,err,bk('label','',c,'Non sono sicuro, è circa'),mb('Non lo so, passa alla prossima','plain wide',skipAsk),meter,count);
+  return box;
+}
+let askPhotoFor=null;
+function askPhoto(pid){ askPhotoFor=pid; $id('ask-photo').value=''; $id('ask-photo').click(); }
+$id('ask-photo').addEventListener('change',e=>{ const f=e.target.files[0], pid=askPhotoFor; if(f) handlePhotoFile(f,url=>saveAnswer(pid,'photo',url)); });
+// An answer goes on top of what the others have saved meanwhile, and is saved at once.
+async function saveAnswer(pid,field,value){
+  try{ if(!dirty&&cloudOn()&&await remoteIsNewer()){ useRemote(await cloudLoad()); dismissUpdateBanner(); } }catch(_){}  // offline: saveTree says so
+  const p=data.persons[pid];
+  if(!p||(field==='birth'&&yearOf(p.birth))){ render(); toast('Qualcun altro ha già risposto, grazie lo stesso!'); return; }
+  p[field]=value; markDirty(); render();
+  await saveTree();
+}
+
+// ════════════════════════════════════════════════════════════════
 //  PDF — a booklet laid out for paper; the browser's own print window saves it
 // ════════════════════════════════════════════════════════════════
 function openPdf(){
@@ -2772,7 +3054,7 @@ function bookDrawing(ids,x0,x1,y0,y1){
 // ════════════════════════════════════════════════════════════════
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&videoOpen()){closeVideo();return;}
-  if(e.key==='Escape'){closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeStats();closeStory();closeMsg();closePw(null);closePdf();}
+  if(e.key==='Escape'){closeSheet();closePick();closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeStats();closeStory();closeMsg();closePw(null);closePdf();}
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveTree();}
 });
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
