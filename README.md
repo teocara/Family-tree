@@ -83,6 +83,12 @@ family data must never be committed to a public repository.
 ancestors (`showLine()`); it is a view only and is never saved. The story page
 (`#storia`) is fixed text in `index.html`; its names link to people by id.
 
+## Video
+
+`🎬` plays the family video. This repository is public, so `video.bin` is encrypted
+(AES-256-GCM); `get_video` hands out the key only with the family password. To replace the
+video, encrypt the new one with a **new** key and update `family_private.video`.
+
 ## PDF
 
 `📕 PDF` builds a booklet (`buildBook()`) from the tree on screen and opens the
