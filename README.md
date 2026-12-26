@@ -88,6 +88,11 @@ ancestors (`showLine()`); it is a view only and is never saved. The story page
 Drag to move, pinch or use `+` and `−` to zoom, or go somewhere with the small map. Zoomed
 out, cards show only names. To rearrange, hold a person down for half a second, then drag.
 
+## Che parentela abbiamo?
+
+`#parentela` tells how two people are related (`findBond()`): by blood through their nearest
+ancestors in common, through a partner, or by the shortest way across the tree.
+
 ## Phones
 
 Up to 640 px wide the site opens on one family at a time ("Chi sei?"), with a bottom bar
