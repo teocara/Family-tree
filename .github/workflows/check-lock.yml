@@ -34,3 +34,5 @@ jobs:
           refused 'Opening without a password' "$code" 'wrong_password'
           code=$(call -X POST "$url/rest/v1/rpc/get_video" -d '{"p_id":"famiglia-principale","p_password":""}')
           refused 'The video key without a password' "$code" 'wrong_password'
+          code=$(call -X POST "$url/rest/v1/rpc/get_news" -d '{"p_id":"famiglia-principale","p_password":""}')
+          refused 'The news without a password' "$code" 'wrong_password'

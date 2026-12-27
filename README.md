@@ -61,7 +61,7 @@ in-laws without recorded parents beside the oldest ancestor.
 
 **Century lines** are drawn from the birth years in the tree. Rows are generations,
 not dates, so each line goes where the fewest dated people end up on the wrong
-side. `Origini`, `1800` and `Oggi` jump to a period.
+side.
 
 ## Privacy
 
@@ -81,7 +81,7 @@ family data must never be committed to a public repository.
 
 `★ La mia linea` in a card's menu highlights that person and all recorded
 ancestors (`showLine()`); it is a view only and is never saved. The story page
-(`#storia`) is fixed text in `index.html`; its names link to people by id.
+(`#storia`) is stored in `family_private.story`; its names link to people by id.
 
 ## Moving around the tree
 
@@ -92,6 +92,14 @@ out, cards show only names. To rearrange, hold a person down for half a second, 
 
 `#parentela` tells how two people are related (`findBond()`): by blood through their nearest
 ancestors in common, through a partner, or by the shortest way across the tree.
+
+## Novità, Ricordi, Mappa dei luoghi
+
+- `#novita`: `save_tree()` notes what each save changed in `family_private.news`; `get_news()`
+  returns the last 100. A dot marks changes not yet seen on that device.
+- `#ricordi`: short stories, saved with the person (`mem: [{id, t, by, at}]`) and added to the PDF.
+- `#mappa`: drawn in the page, without any map service. Places and their text are in
+  `family_private.places`; people appear by a place named in their note.
 
 ## Phones
 
