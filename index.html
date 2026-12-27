@@ -774,7 +774,7 @@ body.locked .lock{display:block;}
 </div>
 <div class="stats" id="story" role="dialog" aria-modal="true" aria-label="La nostra storia">
   <div class="st-bar"><button class="btn" id="story-close" onclick="closeStory()">← Torna all’albero</button> <button class="btn" onclick="openPdf()">📕 PDF</button></div>
-  <button class="video-card" onclick="openVideo()"><i aria-hidden="true">▶</i><span><b>Guarda il video della famiglia</b><span>Sei secoli in due minuti e mezzo, con musica</span></span></button>
+  <button class="video-card" onclick="openVideo()"><i aria-hidden="true">▶</i><span><b>Guarda il video della famiglia</b><span>Sei secoli in meno di tre minuti, con musica</span></span></button>
   <article class="story" id="story-body"></article>
 </div>
 
@@ -2971,7 +2971,7 @@ function navTo(tab){
     ['Novità',document.body.classList.contains('has-news')?'C’è qualcosa che non hai ancora visto':'Che cosa è cambiato nell’albero',()=>openPage('novita')],
     ['Ricordi','Aneddoti, ricette, soprannomi',()=>openPage('ricordi')],
     ['Mappa dei luoghi','Dal Po al mondo',()=>openPage('mappa')],
-    ['Guarda il video della famiglia','Sei secoli in due minuti',openVideo],
+    ['Guarda il video della famiglia','Sei secoli in meno di tre minuti',openVideo],
     ['Crea il PDF','',openPdf],['Condividi il link','',openShare],
     ['Aggiorna l’albero','Vedi le modifiche degli altri',refreshTree],
     ['Cambia persona',data.persons[me]?'Ora sei '+data.persons[me].name:'Scegli chi sei',()=>openPick('me')],
