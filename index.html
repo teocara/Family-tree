@@ -758,9 +758,9 @@ body.locked .lock{display:block;}
   <button data-tab="albero" onclick="navTo('albero')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 15c0-3-5-2-5-6M12 14c0-3 5-2 5-6M8 21h8"/><circle cx="12" cy="9" r="2.4"/><circle cx="7" cy="6.5" r="2.4"/><circle cx="17" cy="5.5" r="2.4"/></svg>Albero</button>
   <button data-tab="storia" onclick="navTo('storia')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg>Storia</button>
   <button data-tab="ricordi" onclick="navTo('ricordi')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path d="M8 9.2h8M8 12.2h5"/></svg>Ricordi</button>
-  <button data-tab="parentela" onclick="navTo('parentela')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="18.5" r="2.6"/><circle cx="19" cy="18.5" r="2.6"/><path d="M12 7.6V12M5 15.9V12h14v3.9"/></svg>Parentela</button>
+  <button class="dot" data-tab="novita" onclick="navTo('novita')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4M12 5V3"/></svg>Novità</button>
   <button data-tab="aggiungi" onclick="navTo('aggiungi')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Aggiungi</button>
-  <button class="dot" data-tab="altro" onclick="navTo('altro')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Altro</button>
+  <button data-tab="altro" onclick="navTo('altro')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Altro</button>
 </nav>
 <div class="pick" id="pick" role="dialog" aria-modal="true" aria-labelledby="pick-title">
   <h2 id="pick-title"></h2><p id="pick-sub"></p>
@@ -2957,7 +2957,7 @@ function famShow(on,still){
 }
 phone.addEventListener('change',()=>{ if(!document.body.classList.contains('locked')&&data) startView(); });
 function markTab(){
-  const tab=page==='ricordi'?'ricordi':page||statsOpen()?'altro':storyOpen()?'storia':bondOpen()?'parentela':'albero';
+  const tab=page==='ricordi'||page==='novita'?page:page||statsOpen()||bondOpen()?'altro':storyOpen()?'storia':'albero';
   $id('mnav').querySelectorAll('button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 }
 function navTo(tab){
@@ -2965,6 +2965,7 @@ function navTo(tab){
   const extra=page; if(tab!=='altro'&&tab!=='aggiungi') closePage();
   if(tab==='storia'){ closeStats(); closeBond(); openStory(); }
   if(tab==='parentela') openBond();
+  if(tab==='novita') openPage('novita');
   if(tab==='ricordi'){ memo.only=null; openPage('ricordi'); }
   if(tab==='albero'){
     const covered=extra||storyOpen()||statsOpen()||bondOpen(); closeStory(); closeStats(); closeBond();
@@ -2979,7 +2980,7 @@ function navTo(tab){
   if(tab==='altro') openSheet('Altro',[
     ['Cerca una persona','',()=>openPick('find')],
     ['Vedi tutto l’albero','Rimpicciolito, per intero',()=>{ closePage(); closeStory(); closeStats(); closeBond(); famShow(false,true); zoomFit(true); }],
-    ['Novità',document.body.classList.contains('has-news')?'C’è qualcosa che non hai ancora visto':'Che cosa è cambiato nell’albero',()=>openPage('novita')],
+    ['Che parentela abbiamo?','Come due persone sono parenti',()=>navTo('parentela')],
     ['Numeri e curiosità','Quanti siamo, le famiglie, i nomi',()=>{ closePage(); closeStory(); closeBond(); openStats(); }],
     ['Mappa dei luoghi','Dal Po al mondo',()=>openPage('mappa')],
     ['Guarda il video della famiglia','Sei secoli in meno di tre minuti',openVideo],
