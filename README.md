@@ -123,7 +123,8 @@ online update `file` and `key` in `family_private.video`.
 
 Memories can be recorded on the site (up to 5 minutes) or added from an audio file. The
 recording goes to `family_private.voices`, readable only with the family password; the
-memory holds its id in `a.v` and, once prepared, its transcript in `tr`. Deleting a memory
+memory holds its id in `a.v` and, once prepared, its transcript in `tr`. Whoever tells it can
+share only the text: `a.h` hides the player, it does not lock the audio. Deleting a memory
 leaves its recording in the private table, like the other backups.
 
 New recordings are transcribed with `tools/transcribe.py` (see the notes in the file).
