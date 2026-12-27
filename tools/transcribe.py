@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Transcribe recorded memories that have no transcript yet.
+"""Transcribe recorded and filmed memories that have no transcript yet.
 
   ALBERO_PASSWORD=... python3 tools/transcribe.py list
   ALBERO_PASSWORD=... python3 tools/transcribe.py fetch DIR   # recordings and draft texts
@@ -23,10 +23,32 @@ def rpc(name, **args):
         return json.load(r)
 
 
+def film(**args):
+    body = json.dumps({'p_id': TREE, 'p_password': os.environ['ALBERO_PASSWORD'], **args}).encode()
+    req = urllib.request.Request(f'{URL}/functions/v1/film', body, {'apikey': KEY, 'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def send_film(path):
+    data = path.read_bytes()
+    got = film(action='upload', mime='video/mp4', size=len(data))
+    req = urllib.request.Request(got['url'], data, {'Content-Type': 'video/mp4'}, method='PUT')
+    urllib.request.urlopen(req, timeout=300).close()
+    return got['film']
+
+
+def streams(path):
+    out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,pix_fmt', '-of', 'json', path],
+                         check=True, capture_output=True).stdout
+    return {x['codec_type']: x for x in json.loads(out)['streams']}
+
+
 def pending(tree):
     for p in tree['persons'].values():
         for m in p.get('mem', []):
-            if (m.get('a') or {}).get('v') and 'tr' not in m:
+            a = m.get('a') or {}
+            if (a.get('v') or a.get('s')) and 'tr' not in m:
                 yield p, m
 
 
@@ -39,13 +61,30 @@ def fetch(folder):
     folder.mkdir(parents=True, exist_ok=True)
     model = WhisperModel('large-v3-turbo', device='cpu', compute_type='int8')
     for p, m in todo:
-        voice = rpc('get_voice', p_voice=m['a']['v'])
         name = re.sub(r'[^\w-]', '', m['id'])
-        if not voice or not name:
-            print('No recording for', m['id']); continue
-        src = folder / (name + '.audio')
-        src.write_bytes(base64.b64decode(voice['audio']))
-        if voice['mime'] != 'audio/mp4':  # older iPhones cannot play the others
+        if not name:
+            print('Odd id', m['id']); continue
+        src = folder / (name + '.source')
+        voice = None
+        if m['a'].get('s'):
+            with urllib.request.urlopen(film(action='watch', film=m['a']['s'])['url'], timeout=300) as f:
+                src.write_bytes(f.read())
+            kinds = streams(src)
+            v = kinds.get('video', {})
+            if v.get('codec_name') != 'h264' or v.get('pix_fmt') not in ('yuv420p', 'yuvj420p'):  # many phones cannot show the others
+                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1',
+                                '-vf', "scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))',format=yuv420p",
+                                '-c:v', 'libx264', '-crf', '23', '-maxrate', '3M', '-bufsize', '6M', '-c:a', 'aac', '-b:a', '128k',
+                                '-movflags', '+faststart', folder / (name + '.mp4')], check=True)
+            if 'audio' not in kinds:
+                (folder / (name + '.txt')).write_text('')
+                print(f"{name}: about {p['name']}, film without sound"); continue
+        else:
+            voice = rpc('get_voice', p_voice=m['a']['v'])
+            if not voice:
+                print('No recording for', m['id']); continue
+            src.write_bytes(base64.b64decode(voice['audio']))
+        if voice and voice['mime'] != 'audio/mp4':  # older iPhones cannot play the others
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-vn', '-ac', '1', '-c:a', 'aac', '-b:a', '64k',
                             '-movflags', '+faststart', folder / (name + '.m4a')], check=True)
         pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'],
@@ -64,6 +103,7 @@ def save(folder):
     texts = {f.stem: f.read_text().strip() for f in folder.glob('*.txt')}
     ready = {f.stem: rpc('save_voice', p_mime='audio/mp4', p_audio=base64.b64encode(f.read_bytes()).decode())
              for f in folder.glob('*.m4a') if f.stem in texts}
+    films = {f.stem: send_film(f) for f in folder.glob('*.mp4') if f.stem in texts}
     got = rpc('get_tree')
     tree, done = got['data'], 0
     for _, m in pending(tree):
@@ -72,6 +112,8 @@ def save(folder):
             m['tr'] = texts[name][:20000]
             if name in ready:
                 m['a']['v'] = ready[name]
+            if name in films:
+                m['a']['s'] = films[name]
             done += 1
     if not done:
         return print('Nothing to save')
