@@ -86,10 +86,6 @@ h1{font-family:'Cinzel',serif;font-size:clamp(1.2rem,2.6vw,1.9rem);font-weight:6
 .age-line{position:absolute;left:0;right:0;border-top:1px solid #c9b07a;}
 .age-tag{position:absolute;left:0;margin-top:-.8rem;background:var(--gold);color:#fff;font-family:'EB Garamond',serif;
   font-size:1.02rem;line-height:1.6rem;padding:0 .6rem 0 .5rem;border-radius:0 5px 5px 0;font-variant-numeric:lining-nums;}
-.jumps{position:absolute;left:.8rem;bottom:.9rem;z-index:6;display:flex;gap:.35rem;}
-.jumps button{min-width:44px;min-height:44px;padding:0 .75rem;border:1px solid var(--card-b);border-radius:10px;background:rgba(255,252,245,.96);
-  color:var(--gold);font-family:'EB Garamond',serif;font-size:1.05rem;font-variant-numeric:lining-nums;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1);}
-.jumps button:hover{border-color:var(--gold-dim);}
 /* La mia linea: everyone outside the chosen person's direct line steps back */
 .card.off-line{opacity:.22;}
 .card.on-line{border-color:var(--gold);box-shadow:0 0 0 5px rgba(139,105,20,.5);}
@@ -555,11 +551,6 @@ body.locked .lock{display:block;}
   <div id="inner"><svg id="svg"></svg></div>
   <div id="age-tags"></div>
   <div class="line-bar" id="line-bar" role="status"><p id="line-text"></p><button onclick="showLine(null)">Mostra tutti</button></div>
-  <nav class="jumps" aria-label="Vai a un periodo">
-    <button onclick="jumpTo('start')" title="Vai agli antenati più antichi">Origini</button>
-    <button onclick="jumpTo(1800)" title="Vai all'Ottocento">1800</button>
-    <button onclick="jumpTo('now')" title="Vai agli ultimi nati">Oggi</button>
-  </nav>
   <div class="mini off" id="mini" role="button" tabindex="0" aria-label="Mappa dell’albero: tocca un punto per andarci"></div>
   <div class="zoomer" role="group" aria-label="Zoom">
     <button id="z-in" onclick="zoomBy(1.6)" title="Ingrandisci" aria-label="Ingrandisci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1481,21 +1472,15 @@ function placeAges(){
     }
   });
 }
-function jumpTo(where){
+// the last ten years' births: aim at the middle one, not at one far edge
+function showNewest(){
   if(!data) return;
   const dated=Object.keys(pos).map(i=>({id:i,year:yearOf(data.persons[i].birth)})).filter(p=>p.year);
   if(!dated.length){ zoomFit(); return; }
-  const newest=Math.max(...dated.map(p=>p.year));
-  const near=where==='start'?Math.min(...dated.map(p=>p.year)):where;
-  // "Oggi" aims at the middle of the last ten years' births, not at one far edge
-  const recent=dated.filter(p=>p.year>newest-10).sort((a,b)=>pos[a.id].x-pos[b.id].x);
-  const pick=where==='now'?recent[recent.length>>1]:dated.reduce((a,b)=>Math.abs(b.year-near)<Math.abs(a.year-near)?b:a);
-  hideQuickbar();
-  const line=ages.find(a=>a.year===where), q=pos[pick.id];
-  scale=window.innerWidth<=640?.55:.75;
-  panX=wrap.clientWidth/2-q.x*scale;
-  panY=where==='start'?90-q.y*scale:where==='now'?wrap.clientHeight*.62-q.y*scale:wrap.clientHeight/2-(line?line.y:q.y)*scale;
-  applyT();
+  const newest=Math.max(...dated.map(p=>p.year)), recent=dated.filter(p=>p.year>newest-10).sort((a,b)=>pos[a.id].x-pos[b.id].x);
+  const q=pos[recent[recent.length>>1].id];
+  hideQuickbar(); scale=.55;
+  panX=wrap.clientWidth/2-q.x*scale; panY=wrap.clientHeight*.62-q.y*scale; applyT();
 }
 // ── Moving around ──────────────────────────────────────────────
 // One finger or the mouse moves the tree, also when it starts on a person. Two
@@ -2918,7 +2903,7 @@ function famShow(on,still){
   hideQuickbar(); markTab();
   if(on) renderFam();
   // the whole tree opens where you were, at a size that can be read
-  else if(!still&&phone.matches){ const p=famPid||me; pos[p]?(scale=.6,centreOn(p)):was||jumpTo('now'); }
+  else if(!still&&phone.matches){ const p=famPid||me; pos[p]?(scale=.6,centreOn(p)):was||showNewest(); }
 }
 phone.addEventListener('change',()=>{ if(!document.body.classList.contains('locked')&&data) startView(); });
 function markTab(){
