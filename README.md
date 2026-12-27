@@ -119,6 +119,11 @@ device. Answers are saved at once, on top of the latest saved tree.
 video, encrypt the new one with a **new** key, add it under a **new** file name, and once it is
 online update `file` and `key` in `family_private.video`.
 
+## Recordings
+
+A memory can carry a recording: `a: {f, k}` holds the file name and its key. The file
+(`voce-1.bin`) is encrypted like the video, and the key is stored only in the tree.
+
 ## PDF
 
 `📕 PDF` builds a booklet (`buildBook()`) from the tree on screen and opens the
