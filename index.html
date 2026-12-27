@@ -419,6 +419,10 @@ body.locked .lock{display:block;}
 .memo p{font-size:1.02rem;color:var(--text-dim);margin-top:.5rem;} .memo .tile{width:100%;margin-bottom:.7rem;border:0;padding:0;min-height:48px;background:none;}
 .memo .mb{min-height:44px;} .memo .mb.plain{padding-left:0;} .memo .acts{justify-content:flex-start;margin-top:.2rem;}
 .memo .voice{margin-top:.7rem;} .memo .voice audio{display:block;width:100%;} .memo .voice .err{color:#9a2f1c;} .memo .voice .err:empty{display:none;}
+.memo .soon{font-style:italic;} .memo details{margin-top:.6rem;} .memo summary{min-height:44px;display:flex;align-items:center;font-size:1.08rem;color:#76580d;cursor:pointer;}
+.rec{background:#fffdf8;border-radius:14px;padding:1rem;margin-top:.5rem;text-align:center;} .rec p{font-size:1.1rem;color:#3f4d3b;margin-bottom:.7rem;} .rec audio{display:block;width:100%;margin-bottom:.7rem;}
+.rec .live{font-size:1.3rem;color:var(--text);} .rec .live b{font-variant-numeric:lining-nums tabular-nums;} .rec .live i{display:inline-block;width:.8em;height:.8em;border-radius:50%;background:#b3321c;margin-right:.5em;animation:recdot 1.2s ease-in-out infinite;}
+.rec.on .mb.go{background:#9a2f1c;border-color:#9a2f1c;min-width:9rem;} .rec .err{margin:.7rem 0 0;color:#9a2f1c;} @keyframes recdot{50%{opacity:.25}} @media (prefers-reduced-motion:reduce){.rec .live i{animation:none}}
 .memo-form{background:#dfe8dd;border-radius:18px;padding:1.1rem 1rem;margin-bottom:1.4rem;display:grid;gap:.45rem;}
 .memo-form label{font-size:1.08rem;color:#3f4d3b;margin-top:.4rem;}
 .memo-form textarea,.memo-form input{width:100%;padding:.7rem .9rem;border:1px solid #7d957a;border-radius:10px;background:#fff;color:var(--text);font:1.2rem/1.4 'EB Garamond',serif;}
@@ -751,8 +755,8 @@ body.locked .lock{display:block;}
 <nav class="mnav" id="mnav" aria-label="Menu">
   <button data-tab="albero" onclick="navTo('albero')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 15c0-3-5-2-5-6M12 14c0-3 5-2 5-6M8 21h8"/><circle cx="12" cy="9" r="2.4"/><circle cx="7" cy="6.5" r="2.4"/><circle cx="17" cy="5.5" r="2.4"/></svg>Albero</button>
   <button data-tab="storia" onclick="navTo('storia')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg>Storia</button>
+  <button data-tab="ricordi" onclick="navTo('ricordi')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path d="M8 9.2h8M8 12.2h5"/></svg>Ricordi</button>
   <button data-tab="parentela" onclick="navTo('parentela')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="18.5" r="2.6"/><circle cx="19" cy="18.5" r="2.6"/><path d="M12 7.6V12M5 15.9V12h14v3.9"/></svg>Parentela</button>
-  <button data-tab="numeri" onclick="navTo('numeri')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 21v-7M12 21V4M18 21V10"/></svg>Numeri</button>
   <button data-tab="aggiungi" onclick="navTo('aggiungi')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Aggiungi</button>
   <button class="dot" data-tab="altro" onclick="navTo('altro')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Altro</button>
 </nav>
@@ -2951,7 +2955,7 @@ function famShow(on,still){
 }
 phone.addEventListener('change',()=>{ if(!document.body.classList.contains('locked')&&data) startView(); });
 function markTab(){
-  const tab=page?'altro':storyOpen()?'storia':statsOpen()?'numeri':bondOpen()?'parentela':'albero';
+  const tab=page==='ricordi'?'ricordi':page||statsOpen()?'altro':storyOpen()?'storia':bondOpen()?'parentela':'albero';
   $id('mnav').querySelectorAll('button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 }
 function navTo(tab){
@@ -2959,7 +2963,7 @@ function navTo(tab){
   const extra=page; if(tab!=='altro'&&tab!=='aggiungi') closePage();
   if(tab==='storia'){ closeStats(); closeBond(); openStory(); }
   if(tab==='parentela') openBond();
-  if(tab==='numeri'){ closeStory(); closeBond(); openStats(); }
+  if(tab==='ricordi'){ memo.only=null; openPage('ricordi'); }
   if(tab==='albero'){
     const covered=extra||storyOpen()||statsOpen()||bondOpen(); closeStory(); closeStats(); closeBond();
     if(!covered&&data.persons[me]){ famPid=me; famTrail=[]; famShow(true); $id('fam').scrollTop=0; }
@@ -2974,7 +2978,7 @@ function navTo(tab){
     ['Cerca una persona','',()=>openPick('find')],
     ['Vedi tutto l’albero','Rimpicciolito, per intero',()=>{ closePage(); closeStory(); closeStats(); closeBond(); famShow(false,true); zoomFit(true); }],
     ['Novità',document.body.classList.contains('has-news')?'C’è qualcosa che non hai ancora visto':'Che cosa è cambiato nell’albero',()=>openPage('novita')],
-    ['Ricordi','Aneddoti, ricette, soprannomi',()=>openPage('ricordi')],
+    ['Numeri e curiosità','Quanti siamo, le famiglie, i nomi',()=>{ closePage(); closeStory(); closeBond(); openStats(); }],
     ['Mappa dei luoghi','Dal Po al mondo',()=>openPage('mappa')],
     ['Guarda il video della famiglia','Sei secoli in meno di tre minuti',openVideo],
     ['Crea il PDF','',openPdf],['Condividi il link','',openShare],
@@ -3044,6 +3048,12 @@ function kin(pid){
   return {parents:uniq(up.flatMap(u=>u.partners)),siblings:born(uniq(up.flatMap(u=>u.children))),partners:uniq(mine.flatMap(u=>u.partners)),children:born(uniq(mine.flatMap(u=>u.children)))};
 }
 function famGo(pid){ if(famPid&&famPid!==pid) famTrail.push(famPid); famPid=pid; famShow(true); $id('fam').scrollTop=0; }
+// On your own page: the newest memory about someone else
+function lastMemory(p){
+  if(p.id!==me) return null;
+  const [m]=newestFirst(Object.values(data.persons).filter(q=>q.id!==p.id).flatMap(q=>(q.mem||[]).map(m=>({...m,q}))));
+  return m?bk('section','',bk('h3','','L’ultimo ricordo'),memoCard(m.q,m,false,true),mb('Tutti i ricordi','wide plain',()=>navTo('ricordi'))):null;
+}
 function renderFam(){
   const p=data.persons[famPid];
   if(!p){ famTrail=[]; famPid=null; famShow(!!data.persons[me]); return; }
@@ -3062,6 +3072,7 @@ function renderFam(){
       bk('div','acts',photo,p.photo?null:mb('Modifica','',()=>openEdit(p.id)),p.id===me?null:mb('Che parentela abbiamo?','',()=>bondFrom(p.id)),mb('Racconta un ricordo','',()=>memOf(p.id,true)),mb('Tutti gli antenati','',()=>{ famShow(false,true); showLine(p.id); scale=.55; centreOn(p.id); panY+=wrap.clientHeight*.25; applyT(); }))),
     ask(),
     p.mem?.length?bk('section','',bk('h3','',p.mem.length===1?'Un ricordo':'Ricordi'),...newestFirst(p.mem).slice(0,2).map(m=>memoCard(p,m)),p.mem.length>2?mb(`Leggi tutti i ${p.mem.length} ricordi`,'wide plain',()=>memOf(p.id)):null):null,
+    lastMemory(p),
     group('Partner',k.partners,k.partners.length?null:add('Partner','partner')),
     group('Figli',k.children,add('Figlio/a','child')),
     group('Fratelli e sorelle',k.siblings,k.parents.length?add('Fratello/sorella','sibling'):null)
@@ -3258,6 +3269,7 @@ function openPage(k){
 }
 function closePage(){
   if(!page) return;
+  if(page==='ricordi') recStop();
   const was='#'+page; page=null; $id('extra').classList.remove('open'); markTab(); askMe();
   if(location.hash===was) history.replaceState(null,'',location.pathname+location.search);
 }
@@ -3318,36 +3330,103 @@ function memOf(pid,write){
 // A recording kept with a memory: an encrypted file on the site, its key in the tree
 const voices={};
 function memoVoice(m){
-  if(!m.a||!/^[\w-]+\.bin$/.test(m.a.f)) return null;
+  const src=m.a&&(typeof m.a.v==='string'?m.a.v:/^[\w-]+\.bin$/.test(m.a.f)?m.a.f:null);
+  if(!src) return null;
   const box=bk('div','voice'), show=(url,play)=>{
-    const a=bk('audio',''); a.controls=true; a.src=url; a.setAttribute('aria-label','La registrazione del ricordo');
+    const a=bk('audio',''); a.controls=true; a.src=url;
+    a.onerror=()=>box.replaceChildren(bk('p','err','Questo telefono non riesce a riprodurre la registrazione.')); a.setAttribute('aria-label','La registrazione del ricordo');
     box.replaceChildren(a); if(play) a.play().catch(()=>{});
   };
-  if(voices[m.a.f]){ show(voices[m.a.f]); return box; }
+  if(voices[src]){ show(voices[src]); return box; }
   const err=bk('p','err'), go=mb('▶ Ascolta la voce','go',async()=>{
     go.disabled=true; go.textContent='Carico…'; err.textContent='';
     try{
-      const res=await fetch(m.a.f); if(!res.ok) throw new Error('HTTP '+res.status);
-      const snd=await unlockFile(new Uint8Array(await res.arrayBuffer()),m.a.k);
-      show(voices[m.a.f]=URL.createObjectURL(new Blob([snd],{type:'audio/mp4'})),true);
+      let blob;
+      if(m.a.v){
+        const got=await rpc('get_voice',{p_voice:src}); if(!got) throw new Error('missing');
+        blob=new Blob([Uint8Array.from(atob(got.audio),c=>c.charCodeAt(0))],{type:got.mime});
+      }else{
+        const res=await fetch(src); if(!res.ok) throw new Error('HTTP '+res.status);
+        blob=new Blob([await unlockFile(new Uint8Array(await res.arrayBuffer()),m.a.k)],{type:'audio/mp4'});
+      }
+      show(voices[src]=URL.createObjectURL(blob),true);
     }catch(_){ go.disabled=false; go.textContent='▶ Ascolta la voce'; err.textContent='Non riesco a caricare la registrazione. Controlla la connessione e riprova.'; }
   });
   err.setAttribute('role','alert'); box.append(go,err); return box;
 }
-function memoCard(p,m,full){
-  return bk('article','memo',full?pageTile(p.id,lifeSpan(p)):null,bk('blockquote','',m.t),memoVoice(m),bk('p','',memoBy(m)),
-    full?bk('div','acts',mb('Correggi','plain',()=>{ Object.assign(memo,{pid:p.id,open:true,text:m.t,by:m.by||'',edit:m.id}); drawMemories(); $id('extra').scrollTop=0; }),mb('Elimina','plain',()=>dropMemory(p.id,m.id))):null);
+// A spoken memory gets its transcript (tr) later, prepared outside the site
+const memoText=m=>m.t||m.tr||'';
+function memoCard(p,m,full,named){
+  const text=memoText(m); let more=null;
+  if(m.t&&m.tr){ more=bk('details','',bk('summary','','Leggi la trascrizione'),bk('blockquote','',m.tr)); }
+  return bk('article','memo',full||named?pageTile(p.id,lifeSpan(p)):null,text?bk('blockquote','',text):null,memoVoice(m),more,
+    m.a?.v&&m.tr===undefined?bk('p','soon','La trascrizione arriverà nei prossimi giorni.'):!m.t&&m.tr?bk('p','soon','Trascritto dalla registrazione: può contenere errori.'):null,bk('p','',memoBy(m)),
+    full?bk('div','acts',mb('Correggi','plain',()=>{ Object.assign(memo,{pid:p.id,open:true,text:memoText(m),by:m.by||'',edit:m.id}); drawMemories(); $id('extra').scrollTop=0; }),mb('Elimina','plain',()=>dropMemory(p.id,m.id))):null);
 }
 function drawMemories(){
   const P=data.persons, box=$id('extra-body');
   if(!P[memo.pid]) memo.pid=null; if(!P[memo.only]) memo.only=null;
   const all=newestFirst(Object.values(P).filter(p=>!memo.only||p.id===memo.only).flatMap(p=>(p.mem||[]).map(m=>({...m,p}))));
-  const out=[bk('h2','',memo.only?'Ricordi di '+P[memo.only].name:'I ricordi di famiglia'),bk('p','lead','Un aneddoto, una ricetta, un soprannome: quello che le date non raccontano.')];
-  out.push(memo.open?memoForm():bk('div','acts',mb('Racconta un ricordo','go',()=>{ memo.open=true; memo.pid=memo.pid||memo.only; drawMemories(); })));
+  const out=[bk('h2','',memo.only?'Ricordi di '+P[memo.only].name:'I ricordi di famiglia'),bk('p','lead','Un aneddoto, una ricetta, un soprannome: quello che le date non raccontano. Puoi scriverlo o raccontarlo a voce.')];
+  out.push(memo.open?memoForm():bk('div','acts',mb('🎤 Registra la voce','go',()=>{ memo.open=true; memo.pid=memo.pid||memo.only; recStart(); }),mb('Scrivi un ricordo','',()=>{ memo.open=true; memo.pid=memo.pid||memo.only; drawMemories(); })));
   if(memo.only) out.push(bk('div','acts',mb('Vedi i ricordi di tutti','',()=>{ memo.only=null; drawMemories(); })));
   out.push(...all.map(m=>memoCard(m.p,m,true)));
   if(!all.length) out.push(bk('p','gone',memo.only?'Nessuno ha ancora raccontato qualcosa.':'Ancora nessun ricordo. Comincia tu, anche con due righe: gli altri ti seguiranno.'));
   box.replaceChildren(...out.filter(Boolean));
+}
+// ── Recording a memory: kept in the family's private database, not in the tree ──
+const REC_MAX=300, REC_BYTES=8e6, rec={mr:null,stream:null,blob:null,url:null,id:null,sec:0,timer:0,err:'',asking:false};
+const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const recRedraw=()=>{ if(page==='ricordi') drawMemories(); };
+const toBase64=b=>new Promise((ok,no)=>{ const f=new FileReader(); f.onload=()=>ok(f.result.slice(f.result.indexOf(',')+1)); f.onerror=no; f.readAsDataURL(b); });
+function recDrop(){ recStop(true); if(rec.url) URL.revokeObjectURL(rec.url); Object.assign(rec,{blob:null,url:null,id:null,err:''}); }
+function recKeep(blob){
+  if(/m4a|aac/.test(blob.type)) blob=new Blob([blob],{type:'audio/mp4'});
+  if(blob.size>REC_BYTES){ rec.err='La registrazione è troppo lunga: prova con una più breve.'; return; }
+  if(!blob.size){ rec.err='Non ho registrato nulla. Riprova.'; return; }
+  Object.assign(rec,{blob,url:URL.createObjectURL(blob),id:null,err:''});
+}
+async function recStart(){
+  if(rec.mr||rec.asking) return;
+  recDrop();
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){ rec.err='Qui non si può registrare. Puoi scegliere un file audio, per esempio un memo vocale.'; recRedraw(); return; }
+  rec.asking=true; recRedraw();
+  try{ rec.stream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ rec.err=e.name==='NotAllowedError'?'Il microfono non è autorizzato: consentilo nelle impostazioni del telefono, oppure scegli un file audio.':'Non trovo il microfono. Puoi scegliere un file audio.'; return; }
+  finally{ rec.asking=false; if(!rec.stream) recRedraw(); }
+  if(page!=='ricordi'||!memo.open){ rec.stream.getTracks().forEach(t=>t.stop()); rec.stream=null; return; }
+  try{
+    // mp4 first: every phone can play it back
+    const type=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    const mr=new MediaRecorder(rec.stream,{...(type&&{mimeType:type}),audioBitsPerSecond:48000}), parts=[], began=Date.now();
+    mr.ondataavailable=e=>{ if(e.data.size) parts.push(e.data); };
+    mr.onstop=()=>{
+      clearInterval(rec.timer); mr.stream.getTracks().forEach(t=>t.stop()); rec.mr=rec.stream=null;
+      if(!mr.dropped) recKeep(new Blob(parts,{type:(mr.mimeType||type||'audio/mp4').split(';')[0]}));
+      recRedraw();
+    };
+    mr.start(1000); rec.mr=mr; rec.sec=0;
+    rec.timer=setInterval(()=>{ rec.sec=(Date.now()-began)/1000; const c=$id('rec-time'); if(c) c.textContent=clock(rec.sec); if(rec.sec>=REC_MAX) recStop(); },250);
+  }catch(_){ rec.stream?.getTracks().forEach(t=>t.stop()); rec.stream=rec.mr=null; rec.err='Non riesco a registrare. Puoi scegliere un file audio.'; }
+  recRedraw();
+}
+function recStop(drop){ if(rec.mr){ rec.mr.dropped=!!drop; if(rec.mr.state!=='inactive') rec.mr.stop(); } }
+function recBox(){
+  const box=bk('div','rec'+(rec.mr?' on':''));
+  if(rec.mr){
+    const c=bk('b','',clock(rec.sec)); c.id='rec-time';
+    box.append(bk('p','live',bk('i',''),'Sto registrando ',c),bk('p','','Parla con calma, fino a 5 minuti.'),mb('■ Ferma','go',()=>recStop()));
+  }else if(rec.blob){
+    const a=bk('audio',''); a.controls=true; a.src=rec.url; a.setAttribute('aria-label','La tua registrazione');
+    box.append(bk('p','','La tua registrazione. Riascoltala prima di salvare.'),a,mb('Rifai','',()=>{ if(confirm('Buttare via questa registrazione e rifarla?')) recStart(); }));
+  }else{
+    const f=bk('input',''); f.type='file'; f.accept='audio/*,.m4a,.mp3,.ogg,.opus'; f.hidden=true;
+    f.onchange=()=>{ const x=f.files[0]; if(!x) return; if(!/^audio\//.test(x.type)&&!/\.(m4a|mp3|ogg|opus|wav|aac)$/i.test(x.name)) rec.err='Questo non è un file audio.'; else recKeep(/^audio\//.test(x.type)?x:new Blob([x],{type:'audio/mp4'})); recRedraw(); };
+    const go=mb(rec.asking?'Aspetto il microfono…':'🎤 Registra la voce','go',recStart); go.disabled=rec.asking;
+    box.append(bk('p','','Raccontalo a voce: chi ascolterà sentirà te, e il testo verrà scritto dopo.'),go,mb('Scegli un file audio','plain',()=>f.click()),f);
+  }
+  if(rec.err){ const e=bk('p','err',rec.err); e.setAttribute('role','alert'); box.append(e); }
+  return box;
 }
 function memoForm(){
   const p=data.persons[memo.pid], f=bk('form','memo-form'), who=p?pageTile(p.id,'Cambia',()=>openPick('mem')):bk('button','tile add','Scegli la persona');
@@ -3358,25 +3437,35 @@ function memoForm(){
   by.id='memo-by'; by.type='text'; by.maxLength=60; by.value=memo.by; by.oninput=()=>memo.by=by.value;
   err.setAttribute('role','alert'); ok.disabled=memo.busy;
   const lt=bk('label','','Il ricordo'), lb=bk('label','','Chi racconta'); lt.htmlFor=t.id; lb.htmlFor=by.id;
-  const quit=mb('Annulla','plain',()=>{ Object.assign(memo,{open:false,text:'',edit:null}); drawMemories(); });
-  f.append(bk('label','','Di chi parla'),who,lt,t,lb,by,err,bk('div','acts',ok,quit));
+  if(!memo.edit){ lt.textContent=rec.blob||rec.mr?'Due parole per presentarlo (se vuoi)':'Oppure scrivilo'; }
+  const quit=mb('Annulla','plain',()=>{ if(rec.blob&&!confirm('Buttare via la registrazione?')) return; recDrop(); Object.assign(memo,{open:false,text:'',edit:null}); drawMemories(); });
+  f.append(...[bk('label','','Di chi parla'),who,memo.edit?null:recBox(),lt,t,lb,by,err,bk('div','acts',ok,quit)].filter(Boolean));
   f.onsubmit=async e=>{
     e.preventDefault();
     if(memo.busy) return;
     if(!data.persons[memo.pid]){ err.textContent='Scegli prima di chi parla il ricordo.'; return; }
-    if(!memo.text.trim()){ err.textContent='Scrivi il ricordo.'; t.focus(); return; }
+    if(rec.mr){ err.textContent='Prima ferma la registrazione.'; return; }
+    if(!memo.text.trim()&&!rec.blob){ err.textContent='Registra o scrivi il ricordo.'; return; }
     memo.busy=true; ok.disabled=true; ok.textContent='Salvo…';
     try{ await saveMemory(); } finally{ memo.busy=false; if(page==='ricordi') drawMemories(); }
   };
   return f;
 }
 async function saveMemory(){
+  let voice=null;
+  if(rec.blob&&!memo.edit){
+    try{ rec.id=rec.id||await rpc('save_voice',{p_mime:rec.blob.type.split(';')[0],p_audio:await toBase64(rec.blob)}); }
+    catch(e){ toast(e.wrongPassword?'La password è cambiata: ricarica la pagina':'Registrazione non salvata: controlla la connessione e riprova. È ancora qui.','err'); return; }
+    voice={v:rec.id}; voices[rec.id]=rec.url;
+  }
   await takeLatest();
   const P=data.persons, p=P[memo.pid], t=memo.text.trim(), by=memo.by.trim();
   if(!p){ toast('Questa persona non è più nell’albero','err'); return; }
   let old=null;
   if(memo.edit) Object.values(P).forEach(q=>{ const m=q.mem?.find(x=>x.id===memo.edit); if(m){ old=m; q.mem=q.mem.filter(x=>x!==m); if(!q.mem.length) delete q.mem; } });
-  (p.mem=p.mem||[]).push({id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,...(by&&{by}),...(old?.a&&{a:old.a}),at:old?old.at:new Date().toISOString()});
+  (p.mem=p.mem||[]).push({id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,...(by&&{by}),...((voice||old?.a)&&{a:voice||old.a}),...(old?.tr!==undefined&&{tr:old.t?old.tr:''}),at:old?old.at:new Date().toISOString()});
+  if(voice) Object.assign(rec,{blob:null,url:null,id:null});
+  if(page) $id('extra').scrollTop=0;
   Object.assign(memo,{open:false,text:'',edit:null,only:memo.only&&p.id});
   markDirty(); render(); await saveTree();
 }
@@ -3530,7 +3619,7 @@ function buildBook(){
   out.push(part('Tutte le persone','In ordine alfabetico di nome. Per chi può essere in vita c’è solo l’anno di nascita.',dir));
 
   const told=ids.filter(i=>P[i].mem?.length);
-  if(told.length){ toc.push('Ricordi'); out.push(part('Ricordi','Raccontati dalla famiglia.',...told.flatMap(i=>[bk('h3','',P[i].name),...newestFirst(P[i].mem).map(m=>bk('div','memo',bk('blockquote','',m.t),bk('p','',memoBy(m))))]))); }
+  if(told.length){ toc.push('Ricordi'); out.push(part('Ricordi','Raccontati dalla famiglia.',...told.flatMap(i=>[bk('h3','',P[i].name),...newestFirst(P[i].mem).map(m=>bk('div','memo',bk('blockquote','',memoText(m)||'Un ricordo registrato a voce, da ascoltare sul sito.'),bk('p','',memoBy(m))))]))); }
 
   toc.push('Statistiche della famiglia');
   renderStats();
@@ -3582,7 +3671,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){closeSheet();closeBond();closePage();closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeStats();closeStory();closeMsg();closePw(null);closePdf();}
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveTree();}
 });
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(dirty||rec.mr||rec.blob){e.preventDefault();e.returnValue='';}});
 // allow Enter to submit add modal
 document.getElementById('f-note').addEventListener('keydown',e=>{if(e.key==='Enter')submitAdd();});
 // iPhones push the whole page up for the keyboard and sometimes leave it there when
