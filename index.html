@@ -61,12 +61,7 @@ h1{font-family:'Cinzel',serif;font-size:clamp(1.2rem,2.6vw,1.9rem);font-weight:6
 .far .cname{font-size:var(--far);line-height:.95;}
 .far .cdates,.far .cnote,.far .ftag,.far .cphoto{display:none;}
 .far #svg path{stroke-width:5px;}
-.zoomer{position:absolute;right:.8rem;bottom:4.4rem;z-index:6;display:flex;flex-direction:column;border:1px solid var(--card-b);border-radius:12px;background:#fffdf8;box-shadow:0 2px 10px rgba(0,0,0,.14);overflow:hidden;}
-.zoomer button{width:48px;height:48px;border:0;background:none;color:#76580d;cursor:pointer;display:grid;place-items:center;}
-.zoomer button+button{border-top:1px solid var(--line);}
-.zoomer button:hover{background:rgba(139,105,20,.09);} .zoomer button:disabled{opacity:.35;cursor:default;}
-.zoomer button:focus-visible,.mini:focus-visible{outline:3px solid #35708a;outline-offset:-3px;}
-.zoomer svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.mini:focus-visible{outline:3px solid #35708a;outline-offset:-3px;}
 /* Small map: where you are in the whole tree; touch it to go elsewhere */
 .mini{position:absolute;right:.8rem;top:.8rem;z-index:5;width:190px;border:1px solid var(--gold-dim);border-radius:10px;background:#fffdf8;box-shadow:0 2px 10px rgba(0,0,0,.14);cursor:pointer;overflow:hidden;touch-action:none;}
 .mini.off{display:none;} .mini svg{display:block;width:100%;height:auto;pointer-events:none;}
@@ -581,6 +576,7 @@ body.locked .lock{display:block;}
   </div>
   <div class="ctrl-divider last"></div>
   <div class="ctrl-group">
+    <button class="btn ghost" onclick="zoomFit(true)" title="Riporta tutto l’albero sullo schermo">⊡ Tutto l’albero</button>
     <button class="btn ghost" onclick="exportJSON()" title="Scarica una copia di sicurezza">↓ Backup</button>
     <button class="btn ghost" onclick="importJSON()" title="Carica un file salvato">↑ Importa</button>
   </div>
@@ -593,15 +589,10 @@ body.locked .lock{display:block;}
   <div id="age-tags"></div>
   <div class="line-bar" id="line-bar" role="status"><p id="line-text"></p><button onclick="showLine(null)">Mostra tutti</button></div>
   <div class="mini off" id="mini" role="button" tabindex="0" aria-label="Mappa dell’albero: tocca un punto per andarci"></div>
-  <div class="zoomer" role="group" aria-label="Zoom">
-    <button id="z-in" onclick="zoomBy(1.6)" title="Ingrandisci" aria-label="Ingrandisci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button id="z-out" onclick="zoomBy(1/1.6)" title="Rimpicciolisci" aria-label="Rimpicciolisci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-    <button onclick="zoomFit(true)" title="Vedi tutto l’albero" aria-label="Vedi tutto l’albero"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-  </div>
   <div class="legend"><i></i>In vita</div>
   <div class="hint" id="hint">
     <span class="hint-item">✋ Trascina per spostarti, anche dalla mappa</span>
-    <span class="hint-item">🔍 Usa + e −, o fai doppio clic</span>
+    <span class="hint-item">🔍 Usa la rotella o fai doppio clic per ingrandire</span>
     <span class="hint-item">👆 Clicca una persona per i parenti, tienila premuta per spostarla</span>
   </div>
   <button class="help-fab" onclick="toggleHint()" title="Mostra/nascondi suggerimenti">?</button>
@@ -1688,7 +1679,6 @@ function placeMini(){
   const w=wrap.clientWidth, hh=wrap.clientHeight;
   v.setAttribute('x',-panX/scale); v.setAttribute('y',-panY/scale); v.setAttribute('width',w/scale); v.setAttribute('height',hh/scale);
   mini.classList.toggle('off',scale<=fitScale()*1.3);   // everything is already in view
-  document.getElementById('z-out').disabled=scale<=minScale()*1.001; document.getElementById('z-in').disabled=scale>=MAX_SCALE*.999;
 }
 function miniGo(e){
   const m=mini.querySelector('svg').getScreenCTM(); if(!m) return;
@@ -2997,6 +2987,7 @@ function navTo(tab){
   }
   if(tab==='altro') openSheet('Altro',[
     ['Cerca una persona','',()=>openPick('find')],
+    ['Vedi tutto l’albero','Rimpicciolito, per intero',()=>{ closePage(); closeStory(); closeStats(); closeBond(); famShow(false,true); zoomFit(true); }],
     ['Novità',document.body.classList.contains('has-news')?'C’è qualcosa che non hai ancora visto':'Che cosa è cambiato nell’albero',()=>openPage('novita')],
     ['Ricordi','Aneddoti, ricette, soprannomi',()=>openPage('ricordi')],
     ['Mappa dei luoghi','Dal Po al mondo',()=>openPage('mappa')],
