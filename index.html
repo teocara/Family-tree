@@ -70,7 +70,7 @@ h1{font-family:'Cinzel',serif;font-size:clamp(1.2rem,2.6vw,1.9rem);font-weight:6
 /* Small map: where you are in the whole tree; touch it to go elsewhere */
 .mini{position:absolute;right:.8rem;top:.8rem;z-index:5;width:190px;border:1px solid var(--gold-dim);border-radius:10px;background:#fffdf8;box-shadow:0 2px 10px rgba(0,0,0,.14);cursor:pointer;overflow:hidden;touch-action:none;}
 .mini.off{display:none;} .mini svg{display:block;width:100%;height:auto;pointer-events:none;}
-.mini rect{fill:#b39a5c;} .mini rect.me{fill:#b3421f;} .mini .view{fill:rgba(53,112,138,.2);stroke:#35708a;stroke-width:2px;vector-effect:non-scaling-stroke;}
+.mini rect{fill:#b39a5c;} .mini rect.alive{fill:#7fa06c;} .mini rect.me{fill:#b3421f;} .mini .view{fill:rgba(53,112,138,.2);stroke:#35708a;stroke-width:2px;vector-effect:non-scaling-stroke;}
 .ftag{font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.16em;color:var(--gold-dim);margin-bottom:.2rem;text-transform:uppercase;}
 .cname-row{display:flex;align-items:center;justify-content:center;gap:.5rem;}
 .cphoto{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--card-b);flex:0 0 auto;}
@@ -450,6 +450,12 @@ body.locked .lock{display:block;}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:.6rem;} .chips .mb{min-height:44px;padding:.3rem .8rem;}
 @media (min-width:900px){.map-side{display:grid;grid-template-columns:minmax(0,24rem) minmax(0,1fr);gap:2rem;align-items:start;} .map-side>div{position:sticky;top:4rem;} .bond.wide-page{max-width:64rem;}}
 .dot{position:relative;} body.has-news .dot::after{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:#b3401f;border:2px solid #fffdf8;top:-4px;right:-4px;} body.has-news .mnav .dot::after{top:9px;right:calc(50% - 19px);}
+/* Living people: a slightly greener card */
+.card.alive,.tile.alive,.hero.alive{background:#e6f1de;} .card.alive:not(.sel,.on-line,.lifted),.tile.alive:not(.chosen){border-color:#b3c8a3;}
+.legend{position:absolute;left:.8rem;bottom:1rem;z-index:5;display:flex;align-items:center;gap:.45rem;padding:.3rem .7rem;border-radius:8px;background:rgba(255,253,248,.92);color:var(--text);font-size:1.02rem;pointer-events:none;}
+.legend i{width:20px;height:14px;border:1px solid #8fab7b;border-radius:3px;background:#e6f1de;}
+.field select{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);color:var(--text);padding:.5rem .6rem;font-family:'EB Garamond',serif;font-size:1.1rem;border-radius:4px;}
+.field select:focus-visible{outline:3px solid #35708a;outline-offset:1px;}
 /* The family video */
 .video-fab{right:calc(.55rem + 200px);}
 .video-card{display:flex;align-items:center;gap:1rem;width:calc(100% - 40px);max-width:43.5rem;margin:1.4rem auto 0;padding:1rem 1.2rem;text-align:left;font:inherit;color:#fffdf8;background:#6f530f;border:0;border-radius:12px;cursor:pointer;}
@@ -592,6 +598,7 @@ body.locked .lock{display:block;}
     <button id="z-out" onclick="zoomBy(1/1.6)" title="Rimpicciolisci" aria-label="Rimpicciolisci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
     <button onclick="zoomFit(true)" title="Vedi tutto l’albero" aria-label="Vedi tutto l’albero"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
+  <div class="legend"><i></i>In vita</div>
   <div class="hint" id="hint">
     <span class="hint-item">✋ Trascina per spostarti, anche dalla mappa</span>
     <span class="hint-item">🔍 Usa + e −, o fai doppio clic</span>
@@ -689,6 +696,7 @@ body.locked .lock{display:block;}
       <div class="field"><label>Anno di nascita</label><input id="ef-birth" type="text" placeholder="es. 1955"></div>
       <div class="field"><label>Morte</label><input id="ef-death" type="text"></div>
     </div>
+    <div class="field"><label for="ef-alive">In vita?</label><select id="ef-alive"><option value="">Decidi in base alle date</option><option value="1">Sì</option><option value="0">No, anche se non so la data</option></select></div>
     <div class="field"><label>Nota</label><input id="ef-note" type="text"></div>
     <div class="field">
       <label>Foto</label>
@@ -1673,7 +1681,7 @@ function drawMini(){
   const pad=120, W=box.x1-box.x0+pad*2, H=box.y1-box.y0+pad*2;
   const tall=Math.max(H,W*.5);                  // never a thin strip
   mini.innerHTML=`<svg viewBox="${box.x0-pad} ${box.y0-pad-(tall-H)/2} ${W} ${tall}" preserveAspectRatio="xMidYMid meet" style="max-height:190px">`+
-    Object.keys(pos).map(i=>`<rect x="${pos[i].x-CW/2}" y="${pos[i].y}" width="${CW}" height="${hOf(i)}"${i===me?' class="me"':''}/>`).join('')+'<rect class="view"/></svg>';
+    Object.keys(pos).map(i=>`<rect x="${pos[i].x-CW/2}" y="${pos[i].y}" width="${CW}" height="${hOf(i)}"${i===me?' class="me"':living.has(i)?' class="alive"':''}/>`).join('')+'<rect class="view"/></svg>';
 }
 function placeMini(){
   const v=mini.querySelector('.view'); if(!v) return;
@@ -2027,6 +2035,7 @@ function render(){
 
   // Cards go in FIRST so their real heights can be measured; the SVG stays the
   // first child of #inner, so lines still paint underneath the cards.
+  findLiving();
   Object.keys(data.persons).forEach(pid=>{
     if(pos[pid]) placeCard(pid);
   });
@@ -2094,6 +2103,15 @@ function drawDiamonds(){
   });
 }
 
+// Who is shown as living: what the family says, or else no death and born in the last
+// 95 years. Without a year, only generations where people were born from 1945 on:
+// for their parents' generation it would be a guess.
+let living=new Set();
+function findLiving(){
+  const all=Object.values(data.persons), since=new Date().getFullYear()-95;
+  const top=Math.min(...all.filter(p=>yearOf(p.birth)>=1945&&pos[p.id]).map(p=>pos[p.id].y));
+  living=new Set(all.filter(p=>!p.death&&p.alive!==false&&(p.alive||(yearOf(p.birth)?yearOf(p.birth)>=since:pos[p.id]?.y>=top-20))).map(p=>p.id));
+}
 function placeCard(pid){
   const p=data.persons[pid], pt=pos[pid];
   const node=document.createElement('div');
@@ -2102,7 +2120,7 @@ function placeCard(pid){
   node.dataset.pid=pid;
 
   const card=document.createElement('div');
-  card.className='card'+(p.bridge?' bridge':'')+(p.unknown?' unknown':'')+(pid===selId?' sel':'')+(pt.manual?' moved':'')
+  card.className='card'+(living.has(pid)?' alive':'')+(p.bridge?' bridge':'')+(p.unknown?' unknown':'')+(pid===selId?' sel':'')+(pt.manual?' moved':'')
     +(lineSet?(lineSet.has(pid)?' on-line':' off-line'):'');
   card.onclick=e=>{e.stopPropagation(); if(!moved) selectPerson(pid, node);};
 
@@ -2826,6 +2844,7 @@ function openEdit(pid){
   document.getElementById('ef-birth').value=p.birth||'';
   document.getElementById('ef-death').value=p.death||'';
   document.getElementById('ef-note').value=p.note||'';
+  $id('ef-alive').value=p.alive===true?'1':p.alive===false?'0':'';
   editPhotoData=p.photo||null; editPhotoChanged=false;
   document.getElementById('ef-photo-file').value='';
   const efPrev=document.getElementById('ef-photo-preview'), efRm=document.getElementById('ef-photo-remove');
@@ -2844,6 +2863,7 @@ function savePerson(){
   const d=document.getElementById('ef-death').value.trim();
   const n=document.getElementById('ef-note').value.trim();
   b?p.birth=b:delete p.birth; d?p.death=d:delete p.death; n?p.note=n:delete p.note;
+  const alive=$id('ef-alive').value; alive&&!d?p.alive=alive==='1':delete p.alive;
   if(editPhotoChanged){ editPhotoData?p.photo=editPhotoData:delete p.photo; }
   delete p.unknown;
   markDirty();closeEdit();render();
@@ -3012,7 +3032,7 @@ function pickSkip(){
 function livingLikely(){
   const recent=Object.values(data.persons).filter(p=>yearOf(p.birth)>=1925&&pos[p.id]).map(p=>pos[p.id].y);
   const top=recent.length?Math.min(...recent):-Infinity;
-  return Object.values(data.persons).filter(p=>!p.death&&(yearOf(p.birth)?yearOf(p.birth)>=1925:pos[p.id]&&pos[p.id].y>=top-20));
+  return Object.values(data.persons).filter(p=>!p.death&&p.alive!==false&&(p.alive||yearOf(p.birth)?p.alive||yearOf(p.birth)>=1925:pos[p.id]&&pos[p.id].y>=top-20));
 }
 function pickList(){
   const q=words($id('pick-q').value);
@@ -3040,6 +3060,7 @@ function avatar(p){
   if(p.photo){ const i=bk('img','av'); i.src=p.photo; i.alt=''; return i; }
   const e=bk('span','av',p.name.split(/\s+/).filter(w=>/^\p{Lu}/u.test(w)).map(w=>[...w][0]).slice(0,2).join('')||'?'); e.setAttribute('aria-hidden','true'); return e;
 }
+const lit=i=>living.has(i)?' alive':'';
 const lifeSpan=p=>p.birth&&p.death?p.birth+'–'+p.death:p.death?'† '+p.death:p.birth||'';
 function kin(pid){
   const up=data.unions.filter(u=>u.children.includes(pid)), mine=unionsWithPartner(pid), uniq=a=>[...new Set(a)].filter(i=>i!==pid&&data.persons[i]);
@@ -3051,7 +3072,7 @@ function renderFam(){
   const p=data.persons[famPid];
   if(!p){ famTrail=[]; famPid=null; famShow(!!data.persons[me]); return; }
   const k=kin(famPid), box=$id('fam');
-  const tile=i=>{ const x=data.persons[i], b=bk('button','tile',avatar(x),bk('span','',bk('b','',x.name),lifeSpan(x)&&bk('small','',lifeSpan(x)))); b.onclick=()=>famGo(i); return b; };
+  const tile=i=>{ const x=data.persons[i], b=bk('button','tile'+lit(i),avatar(x),bk('span','',bk('b','',x.name),lifeSpan(x)&&bk('small','',lifeSpan(x)))); b.onclick=()=>famGo(i); return b; };
   const add=(t,rel)=>{ const b=bk('button','tile add','+ '+t); b.onclick=()=>openAdd(rel,p.id); return b; };
   const group=(title,ids,...more)=>bk('section','',bk('h3','',title),bk('div','row',...ids.map(tile),...more));
   const photo=mb(p.photo?'Modifica':'Aggiungi una foto','',()=>p.photo?openEdit(p.id):askPhoto(p.id));
@@ -3061,7 +3082,7 @@ function renderFam(){
   box.replaceChildren(...[back,
     bk('h3','','Genitori'),
     bk('div','row',...k.parents.map(tile),k.parents.length<2?add('Genitore','parent'):null), bk('div','stem'),
-    bk('div','hero',avatar(p),bk('h2','',p.name),lifeSpan(p)&&bk('p','',lifeSpan(p)),p.note&&bk('p','',p.note),
+    bk('div','hero'+lit(p.id),avatar(p),bk('h2','',p.name),lifeSpan(p)&&bk('p','',lifeSpan(p)),p.note&&bk('p','',p.note),
       bk('div','acts',photo,p.photo?null:mb('Modifica','',()=>openEdit(p.id)),p.id===me?null:mb('Che parentela abbiamo?','',()=>bondFrom(p.id)),mb('Racconta un ricordo','',()=>memOf(p.id,true)),mb('Tutti gli antenati','',()=>{ famShow(false,true); showLine(p.id); scale=.55; centreOn(p.id); panY+=wrap.clientHeight*.25; applyT(); }))),
     ask(),
     p.mem?.length?bk('section','',bk('h3','',p.mem.length===1?'Un ricordo':'Ricordi'),...newestFirst(p.mem).slice(0,2).map(m=>memoCard(p,m)),p.mem.length>2?mb(`Leggi tutti i ${p.mem.length} ricordi`,'wide plain',()=>memOf(p.id)):null):null,
@@ -3218,12 +3239,12 @@ function surprise(){
   bond.a=a; bond.b=pool[Math.random()*pool.length|0]; renderBond();
 }
 function bondTile(i,cls=''){
-  const p=data.persons[i], b=bk('button','tile '+cls,avatar(p),bk('span','',bk('b','',p.name),lifeSpan(p)&&bk('small','',lifeSpan(p)))); b.type='button';
+  const p=data.persons[i], b=bk('button','tile '+cls+lit(i),avatar(p),bk('span','',bk('b','',p.name),lifeSpan(p)&&bk('small','',lifeSpan(p)))); b.type='button';
   b.onclick=()=>{ closeBond(); if(lineSet&&!lineSet.has(i)) showLine(null); goToPerson(i); }; return b;
 }
 function renderBond(){
   const box=$id('bond-body');
-  const slot=k=>{ const p=data.persons[bond[k]], b=p?bk('button','tile chosen',avatar(p),bk('span','',bk('b','',p.name),bk('small','','Cambia'))):bk('button','tile add',k==='a'?'Scegli la prima persona':'Scegli la seconda persona'); b.type='button'; b.onclick=()=>openPick(k); return b; };
+  const slot=k=>{ const p=data.persons[bond[k]], b=p?bk('button','tile chosen'+lit(p.id),avatar(p),bk('span','',bk('b','',p.name),bk('small','','Cambia'))):bk('button','tile add',k==='a'?'Scegli la prima persona':'Scegli la seconda persona'); b.type='button'; b.onclick=()=>openPick(k); return b; };
   const out=[bk('h2','','Che parentela abbiamo?'),bk('div','who2',slot('a'),slot('b')),bk('div','acts',mb('Sorprendimi con due persone','',surprise))];
   if(bond.a&&bond.b){
     const r=findBond(bond.a,bond.b), ans=bk('div','answer',bk('h3','',r.title),r.more&&bk('p','',r.more),mb('Invia il risultato','',()=>sendBond(r))); ans.setAttribute('role','status'); out.push(ans);
@@ -3266,7 +3287,7 @@ function closePage(){
 }
 function goFromPage(i){ closePage(); if(lineSet&&!lineSet.has(i)) showLine(null); goToPerson(i); }
 function pageTile(i,small,fn){
-  const p=data.persons[i], b=bk('button','tile',avatar(p),bk('span','',bk('b','',p.name),small&&bk('small','',small))); b.type='button'; b.onclick=fn||(()=>goFromPage(i)); return b;
+  const p=data.persons[i], b=bk('button','tile'+lit(i),avatar(p),bk('span','',bk('b','',p.name),small&&bk('small','',small))); b.type='button'; b.onclick=fn||(()=>goFromPage(i)); return b;
 }
 
 // ── Novità: the database notes what each save changed ───────────
