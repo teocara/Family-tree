@@ -387,8 +387,8 @@ body.locked .lock{display:block;}
   .mini{width:128px;top:calc(var(--top) + .5rem);} .line-bar.show~.mini{top:calc(var(--top) + 5rem);}
   .line-bar{top:calc(var(--top) + .5rem);} .update-banner{top:calc(var(--top) + .4rem);width:max-content;max-width:94vw;}
 
-  .mnav{position:fixed;inset:auto 0 0;z-index:92;height:var(--nav);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,1fr);background:#fffdf8;border-top:1px solid var(--card-b);}
-  .mnav button{border:0;background:none;color:#5f5238;font:500 .92rem/1 'EB Garamond',serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;}
+  .mnav{position:fixed;inset:auto 0 0;z-index:92;height:var(--nav);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fffdf8;border-top:1px solid var(--card-b);}
+  .mnav button{border:0;background:none;color:#5f5238;font:500 clamp(.8rem,3.6vw,.95rem)/1 'EB Garamond',serif;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;}
   .mnav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   .mnav button[aria-current]{color:#76580d;font-weight:600;box-shadow:inset 0 3px var(--gold);}
   .mtop{position:fixed;inset:0 0 auto;z-index:25;height:var(--top);padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px;display:flex;background:var(--bg);}
@@ -421,6 +421,7 @@ body.locked .lock{display:block;}
   .sheet ul{list-style:none;margin:.6rem 0;} .sheet li button{width:100%;min-height:54px;padding:.4rem 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);text-align:left;font:1.2rem/1.2 'EB Garamond',serif;cursor:pointer;} .sheet li small{display:block;font-size:1rem;color:var(--text-dim);}
   .mnav button:focus-visible,.mtop button:focus-visible,.mb:focus-visible,.tile:focus-visible,.pick button:focus-visible,.pick input:focus-visible,.sheet button:focus-visible,.ask input:focus-visible{outline:3px solid #35708a;outline-offset:-2px;}
 }
+@media (max-width:360px){.tile{gap:.4rem;padding:.5rem .45rem;} .tile .av{width:34px;height:34px;font-size:1rem;} .tile b{font-size:1.12rem;}}
 /* The family video */
 .video-fab{right:calc(.55rem + 200px);}
 .video-card{display:flex;align-items:center;gap:1rem;width:calc(100% - 40px);max-width:43.5rem;margin:1.4rem auto 0;padding:1rem 1.2rem;text-align:left;font:inherit;color:#fffdf8;background:#6f530f;border:0;border-radius:12px;cursor:pointer;}
@@ -732,8 +733,9 @@ body.locked .lock{display:block;}
 <main class="fam" id="fam"></main>
 <nav class="mnav" id="mnav" aria-label="Menu">
   <button data-tab="albero" onclick="navTo('albero')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 15c0-3-5-2-5-6M12 14c0-3 5-2 5-6M8 21h8"/><circle cx="12" cy="9" r="2.4"/><circle cx="7" cy="6.5" r="2.4"/><circle cx="17" cy="5.5" r="2.4"/></svg>Albero</button>
-  <button data-tab="cerca" onclick="navTo('cerca')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Cerca</button>
   <button data-tab="storia" onclick="navTo('storia')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg>Storia</button>
+  <button data-tab="parentela" onclick="navTo('parentela')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="18.5" r="2.6"/><circle cx="19" cy="18.5" r="2.6"/><path d="M12 7.6V12M5 15.9V12h14v3.9"/></svg>Parentela</button>
+  <button data-tab="numeri" onclick="navTo('numeri')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 21v-7M12 21V4M18 21V10"/></svg>Numeri</button>
   <button data-tab="aggiungi" onclick="navTo('aggiungi')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Aggiungi</button>
   <button data-tab="altro" onclick="navTo('altro')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Altro</button>
 </nav>
@@ -2920,13 +2922,14 @@ function famShow(on,still){
 }
 phone.addEventListener('change',()=>{ if(!document.body.classList.contains('locked')&&data) startView(); });
 function markTab(){
-  const tab=storyOpen()?'storia':statsOpen()||bondOpen()?'altro':'albero';
+  const tab=storyOpen()?'storia':statsOpen()?'numeri':bondOpen()?'parentela':'albero';
   $id('mnav').querySelectorAll('button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 }
 function navTo(tab){
   closeSheet(); closePick();
   if(tab==='storia'){ closeStats(); closeBond(); openStory(); }
-  if(tab==='cerca') openPick('find');
+  if(tab==='parentela') openBond();
+  if(tab==='numeri'){ closeStory(); closeBond(); openStats(); }
   if(tab==='albero'){
     const page=storyOpen()||statsOpen()||bondOpen(); closeStory(); closeStats(); closeBond();
     if(!page&&data.persons[me]){ famPid=me; famTrail=[]; famShow(true); $id('fam').scrollTop=0; }
@@ -2938,9 +2941,8 @@ function navTo(tab){
       ['Scrivi o detta un messaggio','Per esempio: “Anna è la figlia di Marco, nata nel 1990”',openMsg]]);
   }
   if(tab==='altro') openSheet('Altro',[
+    ['Cerca una persona','',()=>openPick('find')],
     ['Guarda il video della famiglia','Sei secoli in due minuti',openVideo],
-    ['Che parentela abbiamo?','Scegli due persone e scoprilo',()=>{ closeStory(); closeStats(); openBond(); }],
-    ['Statistiche e curiosità','',()=>{ closeStory(); closeBond(); openStats(); }],
     ['Crea il PDF','',openPdf],['Condividi il link','',openShare],
     ['Aggiorna l’albero','Vedi le modifiche degli altri',refreshTree],
     ['Cambia persona',data.persons[me]?'Ora sei '+data.persons[me].name:'Scegli chi sei',()=>openPick('me')],
