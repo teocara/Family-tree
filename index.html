@@ -418,7 +418,7 @@ body.locked .lock{display:block;}
 .memo blockquote{font:italic 1.2rem/1.5 'EB Garamond',serif;color:var(--text);white-space:pre-line;overflow-wrap:anywhere;}
 .memo p{font-size:1.02rem;color:var(--text-dim);margin-top:.5rem;} .memo .tile{width:100%;margin-bottom:.7rem;border:0;padding:0;min-height:48px;background:none;}
 .memo .mb{min-height:44px;} .memo .mb.plain{padding-left:0;} .memo .acts{justify-content:flex-start;margin-top:.2rem;}
-.memo .voice{margin-top:.7rem;} .memo .voice audio{display:block;width:100%;} .memo .voice .err{color:#9a2f1c;} .memo .voice .err:empty{display:none;}
+.memo .voice{margin-top:.7rem;} .memo .voice audio{display:block;width:100%;} .memo .voice video{display:block;max-width:100%;max-height:75vh;max-height:75svh;margin:0 auto;border-radius:12px;background:#000;} .memo .voice .err{color:#9a2f1c;} .memo .voice .err:empty{display:none;}
 .memo .soon{font-style:italic;} .memo details{margin-top:.6rem;} .memo summary{min-height:44px;display:flex;align-items:center;font-size:1.08rem;color:#76580d;cursor:pointer;}
 .rec{background:#fffdf8;border-radius:14px;padding:1rem;margin-top:.5rem;text-align:center;} .rec p{font-size:1.1rem;color:#3f4d3b;margin-bottom:.7rem;} .rec audio{display:block;width:100%;margin-bottom:.7rem;}
 .rec .live{font-size:1.3rem;color:var(--text);} .rec .live b{font-variant-numeric:lining-nums tabular-nums;} .rec .live i{display:inline-block;width:.8em;height:.8em;border-radius:50%;background:#b3321c;margin-right:.5em;animation:recdot 1.2s ease-in-out infinite;}
@@ -3335,13 +3335,14 @@ const voices={};
 function memoVoice(m){
   const src=m.a&&(typeof m.a.v==='string'?m.a.v:/^[\w-]+\.bin$/.test(m.a.f)?m.a.f:null);
   if(!src||m.a.h) return null;   // h: whoever told it shares only the text
+  const film=m.a.m==='video', label=film?'▶ Guarda il video':'▶ Ascolta la voce';
   const box=bk('div','voice'), show=(url,play)=>{
-    const a=bk('audio',''); a.controls=true; a.src=url;
-    a.onerror=()=>box.replaceChildren(bk('p','err','Questo telefono non riesce a riprodurre la registrazione.')); a.setAttribute('aria-label','La registrazione del ricordo');
+    const a=bk(film?'video':'audio',''); a.controls=true; a.playsInline=true; a.src=url;
+    a.onerror=()=>box.replaceChildren(bk('p','err','Questo telefono non riesce a riprodurre la registrazione.')); a.setAttribute('aria-label',film?'Il video del ricordo':'La registrazione del ricordo');
     box.replaceChildren(a); if(play) a.play().catch(()=>{});
   };
   if(voices[src]){ show(voices[src]); return box; }
-  const err=bk('p','err'), go=mb('▶ Ascolta la voce','go',async()=>{
+  const err=bk('p','err'), go=mb(label,'go',async()=>{
     go.disabled=true; go.textContent='Carico…'; err.textContent='';
     try{
       let blob;
@@ -3350,10 +3351,10 @@ function memoVoice(m){
         blob=new Blob([Uint8Array.from(atob(got.audio),c=>c.charCodeAt(0))],{type:got.mime});
       }else{
         const res=await fetch(src); if(!res.ok) throw new Error('HTTP '+res.status);
-        blob=new Blob([await unlockFile(new Uint8Array(await res.arrayBuffer()),m.a.k)],{type:'audio/mp4'});
+        blob=new Blob([await unlockFile(new Uint8Array(await res.arrayBuffer()),m.a.k)],{type:film?'video/mp4':'audio/mp4'});
       }
       show(voices[src]=URL.createObjectURL(blob),true);
-    }catch(_){ go.disabled=false; go.textContent='▶ Ascolta la voce'; err.textContent='Non riesco a caricare la registrazione. Controlla la connessione e riprova.'; }
+    }catch(_){ go.disabled=false; go.textContent=label; err.textContent='Non riesco a caricare la registrazione. Controlla la connessione e riprova.'; }
   });
   err.setAttribute('role','alert'); box.append(go,err); return box;
 }
@@ -3442,11 +3443,11 @@ function memoForm(){
   err.setAttribute('role','alert'); ok.disabled=memo.busy;
   const lt=bk('label','','Il ricordo'), lb=bk('label','','Chi racconta'); lt.htmlFor=t.id; lb.htmlFor=by.id;
   if(!memo.edit){ lt.textContent=rec.blob||rec.mr?'Due parole per presentarlo (se vuoi)':'Oppure scrivilo'; }
-  const heard=memo.edit?!!Object.values(data.persons).some(q=>q.mem?.some(m=>m.id===memo.edit&&m.a)):!!(rec.blob||rec.mr);
+  const kept=memo.edit?Object.values(data.persons).flatMap(q=>q.mem||[]).find(m=>m.id===memo.edit)?.a:null, heard=!!(memo.edit?kept:rec.blob||rec.mr);
   let share=null;
   if(heard){
     const c=bk('input',''); c.type='checkbox'; c.id='memo-share'; c.checked=memo.share; c.onchange=()=>memo.share=c.checked;
-    share=bk('label','share',c,bk('span','',bk('b','','Fai ascoltare la voce alla famiglia'),bk('small','','Se togli la spunta, sul sito si legge solo il testo. Puoi cambiare idea con Correggi.')));
+    share=bk('label','share',c,bk('span','',bk('b','',kept?.m==='video'?'Fai vedere il video alla famiglia':'Fai ascoltare la voce alla famiglia'),bk('small','','Se togli la spunta, sul sito si legge solo il testo. Puoi cambiare idea con Correggi.')));
   }
   const quit=mb('Annulla','plain',()=>{ if(rec.blob&&!confirm('Buttare via la registrazione?')) return; recDrop(); Object.assign(memo,{open:false,text:'',edit:null,share:true}); drawMemories(); });
   f.append(...[bk('label','','Di chi parla'),who,memo.edit?null:recBox(),share,lt,t,lb,by,err,bk('div','acts',ok,quit)].filter(Boolean));
@@ -3631,7 +3632,7 @@ function buildBook(){
   out.push(part('Tutte le persone','In ordine alfabetico di nome. Per chi può essere in vita c’è solo l’anno di nascita.',dir));
 
   const told=ids.filter(i=>P[i].mem?.length);
-  if(told.length){ toc.push('Ricordi'); out.push(part('Ricordi','Raccontati dalla famiglia.',...told.flatMap(i=>[bk('h3','',P[i].name),...newestFirst(P[i].mem).map(m=>bk('div','memo',bk('blockquote','',memoText(m)||(m.a?.h?'Un ricordo registrato a voce, ancora da trascrivere.':'Un ricordo registrato a voce, da ascoltare sul sito.')),bk('p','',memoBy(m))))]))); }
+  if(told.length){ toc.push('Ricordi'); out.push(part('Ricordi','Raccontati dalla famiglia.',...told.flatMap(i=>[bk('h3','',P[i].name),...newestFirst(P[i].mem).map(m=>bk('div','memo',bk('blockquote','',memoText(m)||(m.a?.h?'Un ricordo registrato a voce, ancora da trascrivere.':m.a?.m==='video'?'Un ricordo in video, da guardare sul sito.':'Un ricordo registrato a voce, da ascoltare sul sito.')),bk('p','',memoBy(m))))]))); }
 
   toc.push('Statistiche della famiglia');
   renderStats();
