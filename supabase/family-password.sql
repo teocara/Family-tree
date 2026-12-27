@@ -45,6 +45,13 @@ create table if not exists family_private.voices (
 );
 revoke all on family_private.voices from public, anon, authenticated;
 
+-- Filmed memories: a private bucket without policies, so only the "film" function
+-- (supabase/functions/film, deployed without JWT verification) can open it.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('ricordi', 'ricordi', false, 50000000,
+        array['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp'])
+on conflict (id) do nothing;
+
 -- Private backups: each save first keeps the version it replaces (last 300).
 create table if not exists family_private.history (
   n bigint generated always as identity primary key,
