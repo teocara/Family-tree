@@ -40,3 +40,8 @@ jobs:
           refused 'A recording without a password' "$code" 'wrong_password'
           code=$(call -X POST "$url/rest/v1/rpc/save_voice" -d '{"p_id":"famiglia-principale","p_password":"","p_mime":"audio/mp4","p_audio":""}')
           refused 'Saving a recording without a password' "$code" 'wrong_password'
+          code=$(call -X POST "$url/functions/v1/film" -d '{"p_id":"famiglia-principale","p_password":"","action":"upload"}')
+          refused 'The films without a password' "$code" 'wrong_password'
+          code=$(curl -sS --max-time 60 -o out.json -w '%{http_code}' -X POST "$url/storage/v1/object/ricordi/check.mp4" -H "apikey: $key" -H "Authorization: Bearer $key" -H 'Content-Type: video/mp4' -d x)
+          echo "Writing a film directly: HTTP $code (expected row-level security)"
+          grep -q 'row-level security' out.json || { echo "::error::Films can be written directly"; exit 1; }

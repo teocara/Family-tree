@@ -127,6 +127,10 @@ memory holds its id in `a.v` and, once prepared, its transcript in `tr`. Whoever
 share only the text: `a.h` hides the player, it does not lock the audio. Deleting a memory
 leaves its recording in the private table, like the other backups.
 
+Videos (up to 50 MB each, 900 MB in all) go to the private storage bucket `ricordi`; the memory
+holds the file name in `a.s`. `supabase/functions/film` checks the password and hands out a
+link to upload one film, or to watch one for six hours.
+
 New recordings are transcribed with `tools/transcribe.py` (see the notes in the file).
 
 The first recording is a file instead: `a: {f, k}` holds the file name and its key. The file
