@@ -427,6 +427,8 @@ body.locked .lock{display:block;}
 .memo-form label{font-size:1.08rem;color:#3f4d3b;margin-top:.4rem;}
 .memo-form textarea,.memo-form input{width:100%;padding:.7rem .9rem;border:1px solid #7d957a;border-radius:10px;background:#fff;color:var(--text);font:1.2rem/1.4 'EB Garamond',serif;}
 .memo-form textarea{min-height:9rem;resize:vertical;} .memo-form .err{color:#9a2f1c;font-size:1.08rem;} .memo-form .err:empty{display:none;}
+.memo-form .share{display:flex;gap:.8rem;align-items:flex-start;background:#fffdf8;border-radius:14px;padding:.9rem 1rem;cursor:pointer;} .memo-form .share input{width:1.5rem;height:1.5rem;flex:none;margin:.1rem 0 0;padding:0;accent-color:#33592f;}
+.share b,.share small{display:block;} .share b{color:var(--text);font-weight:600;} .share small{font-size:1rem;margin-top:.15rem;}
 .memo-form .mb.go{background:#33592f;border-color:#33592f;}
 .memo-form :is(textarea,input):focus-visible,.places button:focus-visible{outline:3px solid #35708a;outline-offset:1px;}
 .map{display:block;width:100%;height:auto;background:#efe5d0;border:1px solid var(--card-b);border-radius:16px;font-family:'EB Garamond',serif;}
@@ -3319,7 +3321,7 @@ function newsDays(){
 }
 
 // ── Ricordi: short stories kept with the person they are about ──
-const memo={pid:null,only:null,open:false,text:'',by:null,edit:null,busy:false};
+const memo={pid:null,only:null,open:false,text:'',by:null,edit:null,share:true,busy:false};   // share: may the family hear the recording?
 const newestFirst=a=>[...a].sort((x,y)=>String(y.at).localeCompare(String(x.at)));
 const memoBy=m=>[m.by&&'Raccontato da '+m.by,m.at&&new Date(m.at).toLocaleDateString('it',{day:'numeric',month:'long',year:'numeric'})].filter(Boolean).join(', ');
 function memOf(pid,write){
@@ -3331,7 +3333,7 @@ function memOf(pid,write){
 const voices={};
 function memoVoice(m){
   const src=m.a&&(typeof m.a.v==='string'?m.a.v:/^[\w-]+\.bin$/.test(m.a.f)?m.a.f:null);
-  if(!src) return null;
+  if(!src||m.a.h) return null;   // h: whoever told it shares only the text
   const box=bk('div','voice'), show=(url,play)=>{
     const a=bk('audio',''); a.controls=true; a.src=url;
     a.onerror=()=>box.replaceChildren(bk('p','err','Questo telefono non riesce a riprodurre la registrazione.')); a.setAttribute('aria-label','La registrazione del ricordo');
@@ -3360,8 +3362,9 @@ function memoCard(p,m,full,named){
   const text=memoText(m); let more=null;
   if(m.t&&m.tr){ more=bk('details','',bk('summary','','Leggi la trascrizione'),bk('blockquote','',m.tr)); }
   return bk('article','memo',full||named?pageTile(p.id,lifeSpan(p)):null,text?bk('blockquote','',text):null,memoVoice(m),more,
-    m.a?.v&&m.tr===undefined?bk('p','soon','La trascrizione arriverà nei prossimi giorni.'):!m.t&&m.tr?bk('p','soon','Trascritto dalla registrazione: può contenere errori.'):null,bk('p','',memoBy(m)),
-    full?bk('div','acts',mb('Correggi','plain',()=>{ Object.assign(memo,{pid:p.id,open:true,text:memoText(m),by:m.by||'',edit:m.id}); drawMemories(); $id('extra').scrollTop=0; }),mb('Elimina','plain',()=>dropMemory(p.id,m.id))):null);
+    m.a?.v&&m.tr===undefined?bk('p','soon','La trascrizione arriverà nei prossimi giorni.'):!m.t&&m.tr?bk('p','soon','Trascritto dalla registrazione: può contenere errori.'):null,
+    m.a?.h&&!text&&m.tr!==undefined?bk('p','soon','Nella registrazione non ho trovato parole da trascrivere.'):null,bk('p','',memoBy(m)),
+    full?bk('div','acts',mb('Correggi','plain',()=>{ Object.assign(memo,{pid:p.id,open:true,text:memoText(m),by:m.by||'',edit:m.id,share:!m.a?.h}); drawMemories(); $id('extra').scrollTop=0; }),mb('Elimina','plain',()=>dropMemory(p.id,m.id))):null);
 }
 function drawMemories(){
   const P=data.persons, box=$id('extra-body');
@@ -3438,14 +3441,20 @@ function memoForm(){
   err.setAttribute('role','alert'); ok.disabled=memo.busy;
   const lt=bk('label','','Il ricordo'), lb=bk('label','','Chi racconta'); lt.htmlFor=t.id; lb.htmlFor=by.id;
   if(!memo.edit){ lt.textContent=rec.blob||rec.mr?'Due parole per presentarlo (se vuoi)':'Oppure scrivilo'; }
-  const quit=mb('Annulla','plain',()=>{ if(rec.blob&&!confirm('Buttare via la registrazione?')) return; recDrop(); Object.assign(memo,{open:false,text:'',edit:null}); drawMemories(); });
-  f.append(...[bk('label','','Di chi parla'),who,memo.edit?null:recBox(),lt,t,lb,by,err,bk('div','acts',ok,quit)].filter(Boolean));
+  const heard=memo.edit?!!Object.values(data.persons).some(q=>q.mem?.some(m=>m.id===memo.edit&&m.a)):!!(rec.blob||rec.mr);
+  let share=null;
+  if(heard){
+    const c=bk('input',''); c.type='checkbox'; c.id='memo-share'; c.checked=memo.share; c.onchange=()=>memo.share=c.checked;
+    share=bk('label','share',c,bk('span','',bk('b','','Fai ascoltare la voce alla famiglia'),bk('small','','Se togli la spunta, sul sito si legge solo il testo. Puoi cambiare idea con Correggi.')));
+  }
+  const quit=mb('Annulla','plain',()=>{ if(rec.blob&&!confirm('Buttare via la registrazione?')) return; recDrop(); Object.assign(memo,{open:false,text:'',edit:null,share:true}); drawMemories(); });
+  f.append(...[bk('label','','Di chi parla'),who,memo.edit?null:recBox(),share,lt,t,lb,by,err,bk('div','acts',ok,quit)].filter(Boolean));
   f.onsubmit=async e=>{
     e.preventDefault();
     if(memo.busy) return;
     if(!data.persons[memo.pid]){ err.textContent='Scegli prima di chi parla il ricordo.'; return; }
     if(rec.mr){ err.textContent='Prima ferma la registrazione.'; return; }
-    if(!memo.text.trim()&&!rec.blob){ err.textContent='Registra o scrivi il ricordo.'; return; }
+    if(!memo.text.trim()&&!heard){ err.textContent='Registra o scrivi il ricordo.'; return; }
     memo.busy=true; ok.disabled=true; ok.textContent='Salvo…';
     try{ await saveMemory(); } finally{ memo.busy=false; if(page==='ricordi') drawMemories(); }
   };
@@ -3463,10 +3472,12 @@ async function saveMemory(){
   if(!p){ toast('Questa persona non è più nell’albero','err'); return; }
   let old=null;
   if(memo.edit) Object.values(P).forEach(q=>{ const m=q.mem?.find(x=>x.id===memo.edit); if(m){ old=m; q.mem=q.mem.filter(x=>x!==m); if(!q.mem.length) delete q.mem; } });
-  (p.mem=p.mem||[]).push({id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,...(by&&{by}),...((voice||old?.a)&&{a:voice||old.a}),...(old?.tr!==undefined&&{tr:old.t?old.tr:''}),at:old?old.at:new Date().toISOString()});
+  const a=voice||old?.a?{...(voice||old.a)}:null; if(a){ delete a.h; if(!memo.share) a.h=true; }
+  const same=old&&!old.t&&old.tr!==undefined&&t===old.tr;   // untouched transcript: stays marked as one
+  (p.mem=p.mem||[]).push({id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:same?'':t,...(by&&{by}),...(a&&{a}),...(old?.tr!==undefined&&{tr:old.t||same?old.tr:''}),at:old?old.at:new Date().toISOString()});
   if(voice) Object.assign(rec,{blob:null,url:null,id:null});
   if(page) $id('extra').scrollTop=0;
-  Object.assign(memo,{open:false,text:'',edit:null,only:memo.only&&p.id});
+  Object.assign(memo,{open:false,text:'',edit:null,share:true,only:memo.only&&p.id});
   markDirty(); render(); await saveTree();
 }
 async function dropMemory(pid,id){
@@ -3619,7 +3630,7 @@ function buildBook(){
   out.push(part('Tutte le persone','In ordine alfabetico di nome. Per chi può essere in vita c’è solo l’anno di nascita.',dir));
 
   const told=ids.filter(i=>P[i].mem?.length);
-  if(told.length){ toc.push('Ricordi'); out.push(part('Ricordi','Raccontati dalla famiglia.',...told.flatMap(i=>[bk('h3','',P[i].name),...newestFirst(P[i].mem).map(m=>bk('div','memo',bk('blockquote','',memoText(m)||'Un ricordo registrato a voce, da ascoltare sul sito.'),bk('p','',memoBy(m))))]))); }
+  if(told.length){ toc.push('Ricordi'); out.push(part('Ricordi','Raccontati dalla famiglia.',...told.flatMap(i=>[bk('h3','',P[i].name),...newestFirst(P[i].mem).map(m=>bk('div','memo',bk('blockquote','',memoText(m)||(m.a?.h?'Un ricordo registrato a voce, ancora da trascrivere.':'Un ricordo registrato a voce, da ascoltare sul sito.')),bk('p','',memoBy(m))))]))); }
 
   toc.push('Statistiche della famiglia');
   renderStats();
