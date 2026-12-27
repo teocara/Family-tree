@@ -61,11 +61,6 @@ h1{font-family:'Cinzel',serif;font-size:clamp(1.2rem,2.6vw,1.9rem);font-weight:6
 .far .cname{font-size:var(--far);line-height:.95;}
 .far .cdates,.far .cnote,.far .ftag,.far .cphoto{display:none;}
 .far #svg path{stroke-width:5px;}
-.mini:focus-visible{outline:3px solid #35708a;outline-offset:-3px;}
-/* Small map: where you are in the whole tree; touch it to go elsewhere */
-.mini{position:absolute;right:.8rem;top:.8rem;z-index:5;width:190px;border:1px solid var(--gold-dim);border-radius:10px;background:#fffdf8;box-shadow:0 2px 10px rgba(0,0,0,.14);cursor:pointer;overflow:hidden;touch-action:none;}
-.mini.off{display:none;} .mini svg{display:block;width:100%;height:auto;pointer-events:none;}
-.mini rect{fill:#b39a5c;} .mini rect.alive{fill:#7fa06c;} .mini rect.me{fill:#b3421f;} .mini .view{fill:rgba(53,112,138,.2);stroke:#35708a;stroke-width:2px;vector-effect:non-scaling-stroke;}
 .ftag{font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.16em;color:var(--gold-dim);margin-bottom:.2rem;text-transform:uppercase;}
 .cname-row{display:flex;align-items:center;justify-content:center;gap:.5rem;}
 .cphoto{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--card-b);flex:0 0 auto;}
@@ -377,7 +372,6 @@ body.locked .lock{display:block;}
   .stats-fab,.search-fab{display:none!important;}
   .stats{bottom:var(--nav);} .toast{bottom:calc(var(--nav) + 4.6rem);width:max-content;max-width:calc(100vw - 32px);font-size:1.05rem;}
   .save-fab{display:none;bottom:calc(var(--nav) + .8rem);} .save-fab.dirty{display:block;}
-  .mini{width:128px;top:calc(var(--top) + .5rem);} .line-bar.show~.mini{top:calc(var(--top) + 5rem);}
   .line-bar{top:calc(var(--top) + .5rem);} .update-banner{top:calc(var(--top) + .4rem);width:max-content;max-width:94vw;}
 
   .mnav{position:fixed;inset:auto 0 0;z-index:92;height:var(--nav);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fffdf8;border-top:1px solid var(--card-b);}
@@ -588,10 +582,9 @@ body.locked .lock{display:block;}
   <div id="inner"><svg id="svg"></svg></div>
   <div id="age-tags"></div>
   <div class="line-bar" id="line-bar" role="status"><p id="line-text"></p><button onclick="showLine(null)">Mostra tutti</button></div>
-  <div class="mini off" id="mini" role="button" tabindex="0" aria-label="Mappa dell’albero: tocca un punto per andarci"></div>
   <div class="legend"><i></i>In vita</div>
   <div class="hint" id="hint">
-    <span class="hint-item">✋ Trascina per spostarti, anche dalla mappa</span>
+    <span class="hint-item">✋ Trascina per spostarti</span>
     <span class="hint-item">🔍 Usa la rotella o fai doppio clic per ingrandire</span>
     <span class="hint-item">👆 Clicca una persona per i parenti, tienila premuta per spostarla</span>
   </div>
@@ -1467,7 +1460,7 @@ const FAR=.38;                                // below this only names are shown
 function applyT(){
   inner.style.transform=`translate(${panX}px,${panY}px) scale(${scale})`;
   wrap.classList.toggle('far',scale<FAR);
-  placeAges(); placeMini();
+  placeAges();
 }
 
 // ── Century guides ──────────────────────────────────────────────
@@ -1577,7 +1570,7 @@ const ptrs=new Map();                           // fingers (or the mouse) on the
 let trail=[], hold=0, lastTap=null, pinched=false;
 const local=e=>{ const r=wrap.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
 wrap.addEventListener('pointerdown',e=>{
-  if(e.target.closest('button,.mini,.line-bar')||(e.pointerType==='mouse'&&e.button!==0)) return;
+  if(e.target.closest('button,.line-bar')||(e.pointerType==='mouse'&&e.button!==0)) return;
   stopMove(); clearTimeout(hold);
   if(!ptrs.size){ moved=false; pinched=false; }
   const p=local(e); ptrs.set(e.pointerId,{...p,sx:p.x,sy:p.y}); trail=[{...p,t:e.timeStamp}];
@@ -1664,30 +1657,6 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='-') zoomBy(1/1.6);
   else if(e.key==='0') zoomFit(true);
 });
-
-// ── Small map ──────────────────────────────────────────────────
-const mini=document.getElementById('mini');
-function drawMini(){
-  box=treeBox(); if(!box) return;
-  const pad=120, W=box.x1-box.x0+pad*2, H=box.y1-box.y0+pad*2;
-  const tall=Math.max(H,W*.5);                  // never a thin strip
-  mini.innerHTML=`<svg viewBox="${box.x0-pad} ${box.y0-pad-(tall-H)/2} ${W} ${tall}" preserveAspectRatio="xMidYMid meet" style="max-height:190px">`+
-    Object.keys(pos).map(i=>`<rect x="${pos[i].x-CW/2}" y="${pos[i].y}" width="${CW}" height="${hOf(i)}"${i===me?' class="me"':living.has(i)?' class="alive"':''}/>`).join('')+'<rect class="view"/></svg>';
-}
-function placeMini(){
-  const v=mini.querySelector('.view'); if(!v) return;
-  const w=wrap.clientWidth, hh=wrap.clientHeight;
-  v.setAttribute('x',-panX/scale); v.setAttribute('y',-panY/scale); v.setAttribute('width',w/scale); v.setAttribute('height',hh/scale);
-  mini.classList.toggle('off',scale<=fitScale()*1.3);   // everything is already in view
-}
-function miniGo(e){
-  const m=mini.querySelector('svg').getScreenCTM(); if(!m) return;
-  const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());
-  stopMove(); hideQuickbar(); scale=Math.max(scale,Math.min(FAR+.1,1));
-  panX=wrap.clientWidth/2-q.x*scale; panY=wrap.clientHeight/2-q.y*scale; clampPan(); applyT();
-}
-mini.addEventListener('pointerdown',e=>{ e.preventDefault(); mini.setPointerCapture(e.pointerId); miniGo(e); });
-mini.addEventListener('pointermove',e=>{ if(mini.hasPointerCapture(e.pointerId)) miniGo(e); });
 
 function zoomFit(smooth){
   box=treeBox(); if(!box) return;
@@ -2034,7 +2003,7 @@ function render(){
   // lines + partner diamonds, using the measured heights
   drawConnections();
   drawDiamonds();
-  computeAges(); drawMini(); placeAges(); placeMini();
+  box=treeBox(); computeAges(); placeAges();
   if(statsOpen()) renderStats();
   if(famOn) renderFam();
   if(bondOpen()) openBond();
