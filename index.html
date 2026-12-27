@@ -441,8 +441,6 @@ body.locked .lock{display:block;}
 .dot{position:relative;} body.has-news .dot::after{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:#b3401f;border:2px solid #fffdf8;top:-4px;right:-4px;} body.has-news .mnav .dot::after{top:9px;right:calc(50% - 19px);}
 /* Living people: a slightly greener card */
 .card.alive,.tile.alive,.hero.alive{background:#e6f1de;} .card.alive:not(.sel,.on-line,.lifted),.tile.alive:not(.chosen){border-color:#b3c8a3;}
-.legend{position:absolute;left:.8rem;bottom:1rem;z-index:5;display:flex;align-items:center;gap:.45rem;padding:.3rem .7rem;border-radius:8px;background:rgba(255,253,248,.92);color:var(--text);font-size:1.02rem;pointer-events:none;}
-.legend i{width:20px;height:14px;border:1px solid #8fab7b;border-radius:3px;background:#e6f1de;}
 .field select{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);color:var(--text);padding:.5rem .6rem;font-family:'EB Garamond',serif;font-size:1.1rem;border-radius:4px;}
 .field select:focus-visible{outline:3px solid #35708a;outline-offset:1px;}
 /* The family video */
@@ -582,7 +580,6 @@ body.locked .lock{display:block;}
   <div id="inner"><svg id="svg"></svg></div>
   <div id="age-tags"></div>
   <div class="line-bar" id="line-bar" role="status"><p id="line-text"></p><button onclick="showLine(null)">Mostra tutti</button></div>
-  <div class="legend"><i></i>In vita</div>
   <div class="hint" id="hint">
     <span class="hint-item">✋ Trascina per spostarti</span>
     <span class="hint-item">🔍 Usa la rotella o fai doppio clic per ingrandire</span>
