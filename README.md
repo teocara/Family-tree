@@ -136,7 +136,9 @@ which may send audio to the browser vendor; without it the button is hidden.
 "📊 Statistiche" opens a page over the tree, linkable at `#statistiche`. All
 figures are computed in the browser from the current tree (`computeStats()`), so
 they update with it. Founding families are parents with no recorded parents who
-didn't have children with someone from a known family. Generations are aligned by
+didn't have children with someone from a known family. Someone who did is
+still listed when descendants carry their surname. A family takes the surname most of its
+descendants carry. Generations are aligned by
 relationship (partners equal, children one below), unlike the auto-layout rows.
 
 ## Mobile

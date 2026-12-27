@@ -1856,6 +1856,13 @@ function computeStats(){
     hits.slice(1).forEach(h=>{ h.founders.forEach(p=>f.founders.add(p)); families.splice(families.indexOf(h),1); });
     ps.forEach(p=>f.founders.add(p));
   });
+  // Also someone who married into a known family but gave their surname to a branch
+  // (their own parents are unknown, so nobody else stands for that family).
+  const founding=new Set(families.flatMap(f=>[...f.founders]));
+  ids.forEach(i=>{
+    if(parents[i].size||founding.has(i)||!kids[i].size||!surname(P[i].name)) return;
+    if([...descendants([i])].some(c=>surname(P[c].name)===surname(P[i].name))) families.push({founders:new Set([i])});
+  });
   families.forEach(f=>{
     f.founders=[...f.founders]; f.desc=descendants(f.founders); f.name=familyName(f);
   });
@@ -1896,11 +1903,18 @@ function computeStats(){
     names };
 }
 // The surname most descendants carry; if none does, the founders' own surnames.
+function surname(name){ const w=name.trim().split(/\s+/); return w.length>1?nameKey(w.at(-1)):''; }
 function familyName(f){
   const words=f.founders.map(i=>data.persons[i].name.trim().split(/\s+/)).filter(w=>w.length>1);
   const lastNames=[...f.desc].map(i=>data.persons[i].name.trim().split(/\s+/)).filter(w=>w.length>1).map(w=>nameKey(w[w.length-1]));
   let name='', top=0;
   words.flat().forEach(w=>{ const n=lastNames.filter(l=>l===nameKey(w)).length; if(n>top){ top=n; name=w; } });
+  // A surname can change along the way (da Crema, Cremaschi, Caramaschi): when most
+  // descendants carry another one, that is how the family is known.
+  const tally={}; lastNames.forEach(n=>tally[n]=(tally[n]||0)+1);
+  const [main,n]=Object.entries(tally).sort((a,b)=>b[1]-a[1])[0]||['',0];
+  if(n>=5&&n>top*2&&n>lastNames.length/2) return [...f.desc].map(i=>data.persons[i].name.trim().split(/\s+/)).find(w=>w.length>1&&nameKey(w.at(-1))===main).at(-1);
+  if(!words.length) return itList(f.founders.map(i=>data.persons[i].name));
   return name || [...new Set(words.map(w=>w[w.length-1]))].join(' · ') || data.persons[f.founders[0]].name;
 }
 
@@ -1923,7 +1937,7 @@ function renderStats(){
   if(s.families.length){
     const max=s.families[0].desc.size;
     out.push(section('Le grandi famiglie','Quanti discendenti ha nell’albero ogni famiglia di origine, cioè i capostipiti di cui non conosciamo i genitori. Chi discende da più famiglie è contato in ognuna.',
-      ...s.families.map(f=>row(f.name,itList(f.founders.map(nm)),f.desc.size,max))));
+      ...s.families.map(f=>row(f.name,(f.founders.length===1?'Capostipite: ':'')+itList(f.founders.map(nm)),f.desc.size,max))));
   }
   if(s.generations.length>1){
     const max=Math.max(...s.generations.map(g=>g.length));
