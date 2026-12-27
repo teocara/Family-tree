@@ -131,6 +131,7 @@ New recordings are transcribed with `tools/transcribe.py` (see the notes in the 
 
 The first recording is a file instead: `a: {f, k}` holds the file name and its key. The file
 (`voce-1.bin`) is encrypted like the video, and the key is stored only in the tree.
+`a.m: 'video'` marks a filmed memory (`ricordo-2.bin`), kept the same way.
 
 ## PDF
 
