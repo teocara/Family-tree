@@ -418,6 +418,7 @@ body.locked .lock{display:block;}
 .memo blockquote{font:italic 1.2rem/1.5 'EB Garamond',serif;color:var(--text);white-space:pre-line;overflow-wrap:anywhere;}
 .memo p{font-size:1.02rem;color:var(--text-dim);margin-top:.5rem;} .memo .tile{width:100%;margin-bottom:.7rem;border:0;padding:0;min-height:48px;background:none;}
 .memo .mb{min-height:44px;} .memo .mb.plain{padding-left:0;} .memo .acts{justify-content:flex-start;margin-top:.2rem;}
+.memo .voice{margin-top:.7rem;} .memo .voice audio{display:block;width:100%;} .memo .voice .err{color:#9a2f1c;} .memo .voice .err:empty{display:none;}
 .memo-form{background:#dfe8dd;border-radius:18px;padding:1.1rem 1rem;margin-bottom:1.4rem;display:grid;gap:.45rem;}
 .memo-form label{font-size:1.08rem;color:#3f4d3b;margin-top:.4rem;}
 .memo-form textarea,.memo-form input{width:100%;padding:.7rem .9rem;border:1px solid #7d957a;border-radius:10px;background:#fff;color:var(--text);font:1.2rem/1.4 'EB Garamond',serif;}
@@ -1754,6 +1755,11 @@ function closeVideo(){
 }
 // phones may refuse to start by themselves: the play button is there anyway
 function playVideo(){ if(videoOpen()) videoEl('video-el').play().catch(()=>{}); }
+// the first 12 bytes of an encrypted file are its IV
+async function unlockFile(file,k){
+  const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:file.subarray(0,12)},key,file.subarray(12));
+}
 async function loadVideo(){
   if(videoLoading) return;
   videoLoading=true;
@@ -1770,8 +1776,7 @@ async function loadVideo(){
       if(total) say('Carico il video… '+Math.min(100,Math.round(got/total*100))+'%');
     }
     const file=new Uint8Array(await new Blob(parts).arrayBuffer());
-    const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(info.key),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
-    const mp4=await crypto.subtle.decrypt({name:'AES-GCM',iv:file.subarray(0,12)},key,file.subarray(12));
+    const mp4=await unlockFile(file,info.key);
     videoUrl=URL.createObjectURL(new Blob([mp4],{type:'video/mp4'}));
     videoEl('video-el').src=videoEl('video-save').href=videoUrl;
     videoEl('video-el').hidden=videoEl('video-save').hidden=false; videoEl('video-msg').hidden=true;
@@ -3310,8 +3315,27 @@ function memOf(pid,write){
   memo.open=!!write||!data.persons[pid].mem?.length||!!memo.text;
   openPage('ricordi');
 }
+// A recording kept with a memory: an encrypted file on the site, its key in the tree
+const voices={};
+function memoVoice(m){
+  if(!m.a||!/^[\w-]+\.bin$/.test(m.a.f)) return null;
+  const box=bk('div','voice'), show=(url,play)=>{
+    const a=bk('audio',''); a.controls=true; a.src=url; a.setAttribute('aria-label','La registrazione del ricordo');
+    box.replaceChildren(a); if(play) a.play().catch(()=>{});
+  };
+  if(voices[m.a.f]){ show(voices[m.a.f]); return box; }
+  const err=bk('p','err'), go=mb('▶ Ascolta la voce','go',async()=>{
+    go.disabled=true; go.textContent='Carico…'; err.textContent='';
+    try{
+      const res=await fetch(m.a.f); if(!res.ok) throw new Error('HTTP '+res.status);
+      const snd=await unlockFile(new Uint8Array(await res.arrayBuffer()),m.a.k);
+      show(voices[m.a.f]=URL.createObjectURL(new Blob([snd],{type:'audio/mp4'})),true);
+    }catch(_){ go.disabled=false; go.textContent='▶ Ascolta la voce'; err.textContent='Non riesco a caricare la registrazione. Controlla la connessione e riprova.'; }
+  });
+  err.setAttribute('role','alert'); box.append(go,err); return box;
+}
 function memoCard(p,m,full){
-  return bk('article','memo',full?pageTile(p.id,lifeSpan(p)):null,bk('blockquote','',m.t),bk('p','',memoBy(m)),
+  return bk('article','memo',full?pageTile(p.id,lifeSpan(p)):null,bk('blockquote','',m.t),memoVoice(m),bk('p','',memoBy(m)),
     full?bk('div','acts',mb('Correggi','plain',()=>{ Object.assign(memo,{pid:p.id,open:true,text:m.t,by:m.by||'',edit:m.id}); drawMemories(); $id('extra').scrollTop=0; }),mb('Elimina','plain',()=>dropMemory(p.id,m.id))):null);
 }
 function drawMemories(){
@@ -3352,7 +3376,7 @@ async function saveMemory(){
   if(!p){ toast('Questa persona non è più nell’albero','err'); return; }
   let old=null;
   if(memo.edit) Object.values(P).forEach(q=>{ const m=q.mem?.find(x=>x.id===memo.edit); if(m){ old=m; q.mem=q.mem.filter(x=>x!==m); if(!q.mem.length) delete q.mem; } });
-  (p.mem=p.mem||[]).push({id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,...(by&&{by}),at:old?old.at:new Date().toISOString()});
+  (p.mem=p.mem||[]).push({id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,...(by&&{by}),...(old?.a&&{a:old.a}),at:old?old.at:new Date().toISOString()});
   Object.assign(memo,{open:false,text:'',edit:null,only:memo.only&&p.id});
   markDirty(); render(); await saveTree();
 }
