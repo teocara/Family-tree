@@ -44,6 +44,46 @@ create table if not exists family_private.history (
 );
 revoke all on family_private.history from public, anon, authenticated;
 
+-- Places on the map, with their story: a json list added by hand.
+create table if not exists family_private.places (
+  only_row boolean primary key default true check (only_row),
+  list jsonb not null
+);
+revoke all on family_private.places from public, anon, authenticated;
+
+-- What each save changed, for the page Novità (last 300 saves with a change).
+create table if not exists family_private.news (
+  n bigint generated always as identity primary key,
+  tree_id text not null,
+  at timestamptz not null,
+  events jsonb not null
+);
+revoke all on family_private.news from public, anon, authenticated;
+
+create or replace function family_private.tree_changes(p_old jsonb, p_new jsonb)
+returns jsonb
+language sql immutable set search_path = ''
+as $$
+  with pair as (
+    select coalesce(n.key, o.key) as id, o.value as was, n.value as now
+      from pg_catalog.jsonb_each(p_old->'persons') o
+      full join pg_catalog.jsonb_each(p_new->'persons') n on n.key = o.key
+  ), event as (
+    select id, 'new' as k, null::text as name from pair where was is null
+    union all select id, 'gone', was->>'name' from pair where now is null
+    union all select p.id, f.k, null from pair p
+      cross join (values ('name'),('birth'),('death'),('note'),('photo')) f(k)
+      where p.was is not null and p.now is not null
+        and p.now->f.k is not null and p.now->f.k is distinct from p.was->f.k
+    union all select id, 'mem', null from pair
+      where pg_catalog.jsonb_array_length(coalesce(now->'mem','[]'::jsonb))
+          > pg_catalog.jsonb_array_length(coalesce(was->'mem','[]'::jsonb))
+  )
+  select pg_catalog.jsonb_agg(pg_catalog.jsonb_strip_nulls(
+           pg_catalog.jsonb_build_object('k', k, 'id', id, 'name', name))) from event
+$$;
+revoke all on function family_private.tree_changes(jsonb, jsonb) from public, anon, authenticated;
+
 create or replace function family_private.check_password(p_password text)
 returns void
 language plpgsql security definer set search_path = ''
@@ -68,7 +108,9 @@ as $$
 begin
   perform family_private.check_password(p_password);
   return (select pg_catalog.jsonb_build_object('data', t.data, 'updated_at', t.updated_at,
-                 'story', (select html from family_private.story))
+                 'story', (select html from family_private.story),
+                 'places', (select list from family_private.places),
+                 'news_at', (select max(w.at) from family_private.news w where w.tree_id = p_id))
             from public.trees t where t.id = p_id);
 end
 $$;
@@ -94,12 +136,26 @@ begin
 end
 $$;
 
+create or replace function public.get_news(p_id text, p_password text)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform family_private.check_password(p_password);
+  return pg_catalog.jsonb_build_object('news', coalesce((
+    select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('at', w.at, 'events', w.events) order by w.n desc)
+      from (select * from family_private.news where tree_id = p_id order by n desc limit 100) w), '[]'::jsonb));
+end
+$$;
+
 create or replace function public.save_tree(p_id text, p_password text, p_data jsonb)
 returns timestamptz
 language plpgsql security definer set search_path = ''
 as $$
 declare
   v_saved timestamptz;
+  v_old jsonb;
+  v_events jsonb;
 begin
   perform family_private.check_password(p_password);
   if pg_catalog.jsonb_typeof(p_data->'persons') is distinct from 'object'
@@ -107,6 +163,7 @@ begin
      or p_data->'persons' = '{}'::jsonb then
     raise exception 'invalid_tree' using errcode = '22023';
   end if;
+  select t.data into v_old from public.trees t where t.id = p_id for update;
   insert into family_private.history (tree_id, updated_at, data)
     select t.id, t.updated_at, t.data from public.trees t
      where t.id = p_id and t.data is distinct from p_data;
@@ -119,13 +176,25 @@ begin
   if v_saved is null then
     raise exception 'unknown_tree' using errcode = '22023';
   end if;
+  begin  -- a problem here must never stop a save
+    v_events := family_private.tree_changes(v_old, p_data);
+    if v_events is not null then
+      insert into family_private.news (tree_id, at, events) values (p_id, v_saved, v_events);
+      delete from family_private.news w where w.n <=
+        (select max(n) - 300 from family_private.news);
+    end if;
+  exception when others then
+    raise warning 'news not recorded: %', sqlerrm;
+  end;
   return v_saved;
 end
 $$;
 revoke all on function public.save_tree(text, text, jsonb), public.get_tree(text, text),
-  public.get_tree_version(text, text), public.get_video(text, text) from public;
+  public.get_tree_version(text, text), public.get_video(text, text),
+  public.get_news(text, text) from public;
 grant execute on function public.save_tree(text, text, jsonb), public.get_tree(text, text),
-  public.get_tree_version(text, text), public.get_video(text, text) to anon, authenticated;
+  public.get_tree_version(text, text), public.get_video(text, text),
+  public.get_news(text, text) to anon, authenticated;
 
 -- The website never touches the table itself.
 revoke all on public.trees from public, anon, authenticated;
