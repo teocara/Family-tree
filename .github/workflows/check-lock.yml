@@ -36,3 +36,7 @@ jobs:
           refused 'The video key without a password' "$code" 'wrong_password'
           code=$(call -X POST "$url/rest/v1/rpc/get_news" -d '{"p_id":"famiglia-principale","p_password":""}')
           refused 'The news without a password' "$code" 'wrong_password'
+          code=$(call -X POST "$url/rest/v1/rpc/get_voice" -d '{"p_id":"famiglia-principale","p_password":"","p_voice":""}')
+          refused 'A recording without a password' "$code" 'wrong_password'
+          code=$(call -X POST "$url/rest/v1/rpc/save_voice" -d '{"p_id":"famiglia-principale","p_password":"","p_mime":"audio/mp4","p_audio":""}')
+          refused 'Saving a recording without a password' "$code" 'wrong_password'

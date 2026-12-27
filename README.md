@@ -121,7 +121,14 @@ online update `file` and `key` in `family_private.video`.
 
 ## Recordings
 
-A memory can carry a recording: `a: {f, k}` holds the file name and its key. The file
+Memories can be recorded on the site (up to 5 minutes) or added from an audio file. The
+recording goes to `family_private.voices`, readable only with the family password; the
+memory holds its id in `a.v` and, once prepared, its transcript in `tr`. Deleting a memory
+leaves its recording in the private table, like the other backups.
+
+New recordings are transcribed with `tools/transcribe.py` (see the notes in the file).
+
+The first recording is a file instead: `a: {f, k}` holds the file name and its key. The file
 (`voce-1.bin`) is encrypted like the video, and the key is stored only in the tree.
 
 ## PDF

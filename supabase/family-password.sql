@@ -35,6 +35,16 @@ create table if not exists family_private.video (
 );
 revoke all on family_private.video from public, anon, authenticated;
 
+-- Recorded memories. The tree only holds the id, so saving it stays quick.
+create table if not exists family_private.voices (
+  id uuid primary key default gen_random_uuid(),
+  tree_id text not null,
+  at timestamptz not null default now(),
+  mime text not null,
+  audio bytea not null
+);
+revoke all on family_private.voices from public, anon, authenticated;
+
 -- Private backups: each save first keeps the version it replaces (last 300).
 create table if not exists family_private.history (
   n bigint generated always as identity primary key,
@@ -148,6 +158,43 @@ begin
 end
 $$;
 
+create or replace function public.save_voice(p_id text, p_password text, p_mime text, p_audio text)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_audio bytea;
+  v_id uuid;
+begin
+  perform family_private.check_password(p_password);
+  if p_mime is null or p_mime !~ '^audio/[a-z0-9.+-]{1,40}$' or p_audio is null
+     or pg_catalog.length(p_audio) not between 100 and 11000000 then
+    raise exception 'invalid_voice' using errcode = '22023';
+  end if;
+  if not exists (select from public.trees where id = p_id) then
+    raise exception 'unknown_tree' using errcode = '22023';
+  end if;
+  if (select coalesce(sum(pg_catalog.octet_length(audio)), 0) from family_private.voices) > 300000000 then
+    raise exception 'voices_full' using errcode = '53100';
+  end if;
+  v_audio := pg_catalog.decode(p_audio, 'base64');
+  insert into family_private.voices (tree_id, mime, audio) values (p_id, p_mime, v_audio) returning id into v_id;
+  return v_id;
+end
+$$;
+
+create or replace function public.get_voice(p_id text, p_password text, p_voice text)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform family_private.check_password(p_password);
+  return (select pg_catalog.jsonb_build_object('mime', v.mime, 'audio',
+                 pg_catalog.translate(pg_catalog.encode(v.audio, 'base64'), E'\n', ''))
+            from family_private.voices v where v.tree_id = p_id and v.id::text = p_voice);
+end
+$$;
+
 create or replace function public.save_tree(p_id text, p_password text, p_data jsonb)
 returns timestamptz
 language plpgsql security definer set search_path = ''
@@ -191,10 +238,12 @@ end
 $$;
 revoke all on function public.save_tree(text, text, jsonb), public.get_tree(text, text),
   public.get_tree_version(text, text), public.get_video(text, text),
-  public.get_news(text, text) from public;
+  public.get_news(text, text), public.save_voice(text, text, text, text),
+  public.get_voice(text, text, text) from public;
 grant execute on function public.save_tree(text, text, jsonb), public.get_tree(text, text),
   public.get_tree_version(text, text), public.get_video(text, text),
-  public.get_news(text, text) to anon, authenticated;
+  public.get_news(text, text), public.save_voice(text, text, text, text),
+  public.get_voice(text, text, text) to anon, authenticated;
 
 -- The website never touches the table itself.
 revoke all on public.trees from public, anon, authenticated;
