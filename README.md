@@ -119,6 +119,12 @@ device. Answers are saved at once, on top of the latest saved tree.
 video, encrypt the new one with a **new** key, add it under a **new** file name, and once it is
 online update `file` and `key` in `family_private.video`.
 
+## Saving at the same time
+
+A save first loads what others have saved meanwhile and adds this device's changes to it
+(`mergeTree`), so an old open page no longer overwrites newer work. If both changed the same
+detail, the last one saved wins. Earlier versions are in `family_private.history`.
+
 ## Recordings
 
 Memories can be recorded on the site (up to 5 minutes) or added from an audio file. The
