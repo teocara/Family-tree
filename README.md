@@ -101,6 +101,11 @@ ancestors in common, through a partner, or by the shortest way across the tree.
 - `#mappa`: drawn in the page, without any map service. Places and their text are in
   `family_private.places`; people appear by a place named in their note.
 
+## Living people
+
+They have a slightly green card (`findLiving()`). `alive: true/false` on a person, set with
+"In vita?" in the edit window, wins over the guess from dates and generation.
+
 ## Phones
 
 Up to 640 px wide the site opens on one family at a time ("Chi sei?"), with a bottom bar
