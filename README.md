@@ -85,7 +85,7 @@ ancestors (`showLine()`); it is a view only and is never saved. The story page
 
 ## Moving around the tree
 
-Drag to move, pinch or use `+` and `−` to zoom, or go somewhere with the small map. Zoomed
+Drag to move, pinch, scroll or double-tap to zoom, or go somewhere with the small map. On a keyboard `+`, `−` and `0` zoom. Zoomed
 out, cards show only names. To rearrange, hold a person down for half a second, then drag.
 
 ## Che parentela abbiamo?
