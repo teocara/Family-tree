@@ -114,9 +114,10 @@ device. Answers are saved at once, on top of the latest saved tree.
 
 ## Video
 
-`🎬` plays the family video. This repository is public, so `video.bin` is encrypted
+`🎬` plays the family video. This repository is public, so the video file (`video-2.bin`) is encrypted
 (AES-256-GCM); `get_video` hands out the key only with the family password. To replace the
-video, encrypt the new one with a **new** key and update `family_private.video`.
+video, encrypt the new one with a **new** key, add it under a **new** file name, and once it is
+online update `file` and `key` in `family_private.video`.
 
 ## PDF
 
@@ -136,7 +137,9 @@ which may send audio to the browser vendor; without it the button is hidden.
 "📊 Statistiche" opens a page over the tree, linkable at `#statistiche`. All
 figures are computed in the browser from the current tree (`computeStats()`), so
 they update with it. Founding families are parents with no recorded parents who
-didn't have children with someone from a known family. Generations are aligned by
+didn't have children with someone from a known family. Someone who did is
+still listed when descendants carry their surname. A family takes the surname most of its
+descendants carry. Generations are aligned by
 relationship (partners equal, children one below), unlike the auto-layout rows.
 
 ## Mobile
