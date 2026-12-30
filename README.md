@@ -114,7 +114,7 @@ device. Answers are saved at once, on top of the latest saved tree.
 
 ## Video
 
-`🎬` plays the family video. This repository is public, so the video file (`video-2.bin`) is encrypted
+`🎬` plays the family video. This repository is public, so the video file (`video-3.bin`) is encrypted
 (AES-256-GCM); `get_video` hands out the key only with the family password. To replace the
 video, encrypt the new one with a **new** key, add it under a **new** file name, and once it is
 online update `file` and `key` in `family_private.video`.
