@@ -374,8 +374,8 @@ body.locked .lock{display:block;}
   .save-fab{display:none;bottom:calc(var(--nav) + .8rem);} .save-fab.dirty{display:block;}
   .line-bar{top:calc(var(--top) + .5rem);} .update-banner{top:calc(var(--top) + .4rem);width:max-content;max-width:94vw;}
 
-  .mnav{position:fixed;inset:auto 0 0;z-index:92;height:var(--nav);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fffdf8;border-top:1px solid var(--card-b);}
-  .mnav button{border:0;background:none;color:#5f5238;font:500 clamp(.8rem,3.6vw,.95rem)/1 'EB Garamond',serif;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;}
+  .mnav{position:fixed;inset:auto 0 0;z-index:92;height:var(--nav);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(6,auto);background:#fffdf8;border-top:1px solid var(--card-b);}
+  .mnav button{border:0;background:none;color:#5f5238;font:500 clamp(.8rem,3.6vw,.95rem)/1 'EB Garamond',serif;padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;}
   .mnav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   .mnav button[aria-current]{color:#76580d;font-weight:600;box-shadow:inset 0 3px var(--gold);}
   .mtop{position:fixed;inset:0 0 auto;z-index:25;height:var(--top);padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px;display:flex;background:var(--bg);}
@@ -759,7 +759,7 @@ body.locked .lock{display:block;}
   <button data-tab="storia" onclick="navTo('storia')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg>Storia</button>
   <button data-tab="ricordi" onclick="navTo('ricordi')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path d="M8 9.2h8M8 12.2h5"/></svg>Ricordi</button>
   <button class="dot" data-tab="novita" onclick="navTo('novita')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4M12 5V3"/></svg>Novità</button>
-  <button data-tab="aggiungi" onclick="navTo('aggiungi')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Aggiungi</button>
+  <button data-tab="statistiche" onclick="navTo('statistiche')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-6M12 20V5M17 20v-10"/></svg>Statistiche</button>
   <button data-tab="altro" onclick="navTo('altro')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Altro</button>
 </nav>
 <div class="pick" id="pick" role="dialog" aria-modal="true" aria-labelledby="pick-title">
@@ -781,7 +781,7 @@ body.locked .lock{display:block;}
 </div>
 <div class="stats" id="story" role="dialog" aria-modal="true" aria-label="La nostra storia">
   <div class="st-bar"><button class="btn" id="story-close" onclick="closeStory()">← Torna all’albero</button> <button class="btn" onclick="openPdf()">📕 PDF</button></div>
-  <button class="video-card" onclick="openVideo()"><i aria-hidden="true">▶</i><span><b>Guarda il video della famiglia</b><span>Sei secoli in meno di tre minuti, con musica</span></span></button>
+  <button class="video-card" onclick="openVideo()"><i aria-hidden="true">▶</i><span><b>Guarda il video della famiglia</b><span>Sei secoli in quattro minuti, con musica</span></span></button>
   <article class="story" id="story-body"></article>
 </div>
 
@@ -3013,7 +3013,7 @@ function famShow(on,still){
 }
 phone.addEventListener('change',()=>{ if(!document.body.classList.contains('locked')&&data) startView(); });
 function markTab(){
-  const tab=page==='ricordi'||page==='novita'?page:page||statsOpen()||bondOpen()?'altro':storyOpen()?'storia':'albero';
+  const tab=page==='ricordi'||page==='novita'?page:page||bondOpen()?'altro':statsOpen()?'statistiche':storyOpen()?'storia':'albero';
   $id('mnav').querySelectorAll('button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 }
 function navTo(tab){
@@ -3021,6 +3021,7 @@ function navTo(tab){
   const extra=page; if(tab!=='altro'&&tab!=='aggiungi') closePage();
   if(tab==='storia'){ closeStats(); closeBond(); openStory(); }
   if(tab==='parentela') openBond();
+  if(tab==='statistiche'){ closeStory(); closeBond(); openStats(); $id('stats').scrollTop=0; }
   if(tab==='novita') openPage('novita');
   if(tab==='ricordi'){ memo.only=null; openPage('ricordi'); }
   if(tab==='albero'){
@@ -3034,12 +3035,12 @@ function navTo(tab){
       ['Scrivi o detta un messaggio','Per esempio: “Anna è la figlia di Marco, nata nel 1990”',openMsg]]);
   }
   if(tab==='altro') openSheet('Altro',[
+    ['Aggiungi una persona','Un parente, o un messaggio scritto o a voce',()=>navTo('aggiungi')],
     ['Cerca una persona','',()=>openPick('find')],
     ['Vedi tutto l’albero','Rimpicciolito, per intero',()=>{ closePage(); closeStory(); closeStats(); closeBond(); famShow(false,true); zoomFit(true); }],
     ['Che parentela abbiamo?','Come due persone sono parenti',()=>navTo('parentela')],
-    ['Numeri e curiosità','Quanti siamo, le famiglie, i nomi',()=>{ closePage(); closeStory(); closeBond(); openStats(); }],
     ['Mappa dei luoghi','Dal Po al mondo',()=>openPage('mappa')],
-    ['Guarda il video della famiglia','Sei secoli in meno di tre minuti',openVideo],
+    ['Guarda il video della famiglia','Sei secoli in quattro minuti',openVideo],
     ['Crea il PDF','',openPdf],['Condividi il link','',openShare],
     ['Aggiorna l’albero','Vedi le modifiche degli altri',refreshTree],
     ['Cambia persona',data.persons[me]?'Ora sei '+data.persons[me].name:'Scegli chi sei',()=>openPick('me')],
