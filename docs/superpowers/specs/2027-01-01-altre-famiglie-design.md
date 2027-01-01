@@ -1,6 +1,6 @@
 # La stessa app per altre famiglie — progetto
 
-Stato: **da approvare**. Nessun codice è stato scritto.
+Stato: **approvato**. Piano di lavoro: `docs/superpowers/plans/2027-01-01-altre-famiglie.md`.
 
 ## Perché
 
@@ -121,7 +121,7 @@ delle sezioni. Il sito resta statico e gratuito, senza passaggi di compilazione.
 
 ```
 index.html                 struttura della pagina
-css/                       base · telefono · stampa
+css/                       base · stampa · telefono · sezioni
 js/
   config.js                indirizzi, limiti, funzioni attive di base
   core/                    dati e unione delle modifiche · collegamento al cloud · parentele ·
