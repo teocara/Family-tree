@@ -50,10 +50,8 @@ function render(){
   drawConnections();
   drawDiamonds();
   box=treeBox(); computeAges(); placeAges();
-  if(statsOpen()) renderStats();
   if(famOn) renderFam();
-  if(bondOpen()) openBond();
-  if(page) PAGES[page].draw();
+  redrawSections();
 }
 
 // ── Card heights ────────────────────────────────────────────────

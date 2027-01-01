@@ -1,4 +1,5 @@
 // ── Ricordi: short stories kept with the person they are about ──
+addSection({id:'ricordi',title:'Ricordi',menu:'bar',open:()=>drawMemories(),close:()=>recStop()});
 const memo={pid:null,only:null,open:false,text:'',by:null,edit:null,share:true,busy:false};   // share: may the family hear the recording?
 const newestFirst=a=>[...a].sort((x,y)=>String(y.at).localeCompare(String(x.at)));
 const memoBy=m=>[m.by&&'Raccontato da '+m.by,m.at&&new Date(m.at).toLocaleDateString('it',{day:'numeric',month:'long',year:'numeric'})].filter(Boolean).join(', ');

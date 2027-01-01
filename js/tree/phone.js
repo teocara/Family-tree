@@ -18,7 +18,7 @@ function startView(){
 }
 // not on top of a page opened from a direct link: ask once that is closed
 function askMe(){
-  setTimeout(()=>{ if(phone.matches&&data&&!document.body.classList.contains('locked')&&me!=='-'&&!data.persons[me]&&!videoOpen()&&!storyOpen()&&!statsOpen()&&!bondOpen()&&!page) openPick('me'); });
+  setTimeout(()=>{ if(phone.matches&&data&&!document.body.classList.contains('locked')&&me!=='-'&&!data.persons[me]&&!sectionOpen()) openPick('me'); });
 }
 function famShow(on,still){
   if(on&&!(famPid&&data.persons[famPid])) famPid=data.persons[me]?me:null;
@@ -32,19 +32,17 @@ function famShow(on,still){
 }
 phone.addEventListener('change',()=>{ if(!document.body.classList.contains('locked')&&data) startView(); });
 function markTab(){
-  const tab=page==='ricordi'||page==='novita'?page:page||bondOpen()?'altro':statsOpen()?'statistiche':storyOpen()?'storia':'albero';
+  const s=sectionUnder(), tab=!s?'albero':s.menu==='bar'?s.id:'altro';
   $id('mnav').querySelectorAll('button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 }
 function navTo(tab){
   closeSheet(); closePick();
-  const extra=page; if(tab!=='altro'&&tab!=='aggiungi') closePage();
-  if(tab==='storia'){ closeStats(); closeBond(); openStory(); }
-  if(tab==='parentela') openBond();
-  if(tab==='statistiche'){ closeStory(); closeBond(); openStats(); $id('stats').scrollTop=0; }
-  if(tab==='novita') openPage('novita');
-  if(tab==='ricordi'){ memo.only=null; openPage('ricordi'); }
+  const covered=sectionOpen(); if(tab!=='altro'&&tab!=='aggiungi') closePage();
+  if(tab==='ricordi') memo.only=null;
+  if(findSection(tab)) showSection(tab);
+  if(tab==='statistiche') $id('stats').scrollTop=0;
   if(tab==='albero'){
-    const covered=extra||storyOpen()||statsOpen()||bondOpen(); closeStory(); closeStats(); closeBond();
+    closeSections();
     if(!covered&&data.persons[me]){ famPid=me; famTrail=[]; famShow(true); $id('fam').scrollTop=0; }
   }
   if(tab==='aggiungi'){
@@ -56,10 +54,8 @@ function navTo(tab){
   if(tab==='altro') openSheet('Altro',[
     ['Aggiungi una persona','Un parente, o un messaggio scritto o a voce',()=>navTo('aggiungi')],
     ['Cerca una persona','',()=>openPick('find')],
-    ['Vedi tutto l’albero','Rimpicciolito, per intero',()=>{ closePage(); closeStory(); closeStats(); closeBond(); famShow(false,true); zoomFit(true); }],
-    ['Che parentela abbiamo?','Come due persone sono parenti',()=>navTo('parentela')],
-    ['Mappa dei luoghi','Dal Po al mondo',()=>openPage('mappa')],
-    ['Guarda il video della famiglia','Sei secoli in quattro minuti',openVideo],
+    ['Vedi tutto l’albero','Rimpicciolito, per intero',()=>{ closeSections(); famShow(false,true); zoomFit(true); }],
+    ...menuSections('altro').map(s=>[s.title,s.hint,()=>showSection(s.id)]),
     ['Crea il PDF','',openPdf],['Condividi il link','',openShare],
     ['Aggiorna l’albero','Vedi le modifiche degli altri',refreshTree],
     ['Cambia persona',data.persons[me]?'Ora sei '+data.persons[me].name:'Scegli chi sei',()=>openPick('me')],
@@ -109,9 +105,9 @@ function picked(pid){
   closePick();
   if(pickMode==='a'||pickMode==='b'){ bond[pickMode]=pid; renderBond(); return; }
   if(pickMode==='mem'){ memo.pid=pid; drawMemories(); return; }
-  closePage();
-  if(pickMode==='me'){ me=pid; keep(ME_KEY,pid); famTrail=[]; famPid=pid; closeStory(); closeStats(); famShow(true); $id('fam').scrollTop=0; }
-  else { closeStory(); closeStats(); closeBond(); if(lineSet&&!lineSet.has(pid)) showLine(null); goToPerson(pid); }
+  closeSections({except:pickMode==='me'?'parentela':null});   // changing who I am leaves that page open
+  if(pickMode==='me'){ me=pid; keep(ME_KEY,pid); famTrail=[]; famPid=pid; famShow(true); $id('fam').scrollTop=0; }
+  else { if(lineSet&&!lineSet.has(pid)) showLine(null); goToPerson(pid); }
 }
 
 // ── One person with the family around them ─────────────────────

@@ -1,4 +1,5 @@
 // ── Novità: the database notes what each save changed ───────────
+addSection({id:'novita',title:'Novità',menu:'bar',open(){ news=null; drawNews(); },draw:()=>drawNews()});
 const later=(a,b)=>!!a&&(!b||new Date(a)>new Date(b));
 function newsDot(){ document.body.classList.toggle('has-news',later(newsAt,seenAt)); }
 function newsSeen(at){ if(later(at,seenAt)){ seenAt=at; keep(SEEN_KEY,at); } newsDot(); }

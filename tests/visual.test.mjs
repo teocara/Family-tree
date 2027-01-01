@@ -76,7 +76,14 @@ async function shoot(site, size, scene) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
     if (scene.print) await page.emulateMedia({ media: 'print' });
-    return await page.screenshot({ fullPage: !!scene.print });
+    const shots = [await page.screenshot({ fullPage: !!scene.print })];
+    // what does not fit on the screen: the same page again, at its end
+    if (scene.scrolls) {
+      const at = await page.evaluate(s => { const e = document.querySelector(s); e.scrollTop = e.scrollHeight; return e.scrollTop; }, scene.scrolls);
+      await page.waitForTimeout(100);
+      shots.push(Buffer.from(String(at)), await page.screenshot());
+    }
+    return shots;
   } finally {
     await context.close();
   }
@@ -86,13 +93,15 @@ const SCENES = [
   { name: 'blocco', locked: true, shows: '#lock-input' },
   { name: 'albero', shows: '#inner > *' },
   { name: 'chi-sei', me: null, shows: '.pick', phone: true },
-  { name: 'la-mia-famiglia', me: 'p7', shows: 'body.fam-on', phone: true },
-  { name: 'statistiche', hash: '#statistiche', shows: '#stats.open' },
+  { name: 'la-mia-famiglia', me: 'p7', shows: 'body.fam-on', phone: true, scrolls: '#fam' },
+  { name: 'statistiche', hash: '#statistiche', shows: '#stats.open', scrolls: '#stats' },
   { name: 'parentela', hash: '#parentela', shows: '#bond.open' },
-  { name: 'novita', hash: '#novita', shows: '#extra.open .tile' },
-  { name: 'ricordi', hash: '#ricordi', shows: '#extra.open' },
-  { name: 'mappa', hash: '#mappa', shows: '#extra.open svg.map' },
-  { name: 'storia', hash: '#storia', shows: '#story.open' },
+  { name: 'parentela-trovata', hash: '#parentela', act: () => { bond.a = 'p12'; bond.b = 'p9'; renderBond(); }, shows: '#bond .answer', scrolls: '#bond' },
+  { name: 'novita', hash: '#novita', shows: '#extra.open .tile', scrolls: '#extra' },
+  { name: 'ricordi', hash: '#ricordi', shows: '#extra.open', scrolls: '#extra' },
+  { name: 'mappa', hash: '#mappa', shows: '#extra.open svg.map', scrolls: '#extra' },
+  { name: 'storia', hash: '#storia', shows: '#story.open', scrolls: '#story' },
+  { name: 'altro', me: 'p7', act: () => navTo('altro'), shows: '#sheet.open', phone: true },
   { name: 'aggiungi', act: () => openAddRoot(), shows: '#ov-add.open' },
   { name: 'pdf', act: () => buildBook(), shows: '#book > *', print: true },
 ];
@@ -104,9 +113,14 @@ for (const size of SIZES) {
     test(label + ' looks as before', async () => {
       problems.length = 0;
       const [was, is] = [await shoot(sites[0], size, scene), await shoot(sites[1], size, scene)];
-      if (out) for (const [v, png] of [['old', was], ['new', is]]) writeFileSync(join(out, `${scene.name}-${size.width}-${v}.png`), png);
+      if (out) for (const [v, shots] of [['old', was], ['new', is]]) for (const [end, png] of [['', shots[0]], ['-end', shots[2]]])
+        if (png) writeFileSync(join(out, `${scene.name}-${size.width}${end}-${v}.png`), png);
       assert.deepEqual(problems, []);
-      assert.ok(was.equals(is), label + ': the pictures differ');
+      assert.ok(was[0].equals(is[0]), label + ': the pictures differ');
+      if (!scene.scrolls) return;
+      assert.equal(String(is[1]), String(was[1]), label + ': the page is not as long as before');
+      if (size.width < 640) assert.ok(+was[1] > 0, label + ': nothing to scroll, the end was not compared');
+      assert.ok(was[2].equals(is[2]), label + ': the pictures differ at the end of the page');
     });
   }
 }

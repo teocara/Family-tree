@@ -17,6 +17,8 @@ h1{font-family:'Cinzel',serif;font-size:clamp(1.2rem,2.6vw,1.9rem);font-weight:6
 .controls{flex:0 0 auto;position:relative;z-index:2;display:flex;gap:.5rem;align-items:center;justify-content:center;padding:.6rem 1rem;flex-wrap:wrap;border-bottom:1px solid var(--line);background:rgba(255,252,245,.95);}
 .ctrl-group{display:flex;gap:.45rem;align-items:center;}
 .ctrl-divider{width:1px;height:1.4rem;background:var(--line);margin:0 .2rem;}
+/* a button for something this family does not have */
+[data-feature][hidden]{display:none!important;}
 .btn{font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.06em;padding:.5rem 1.1rem;border:1px solid var(--card-b);background:#fff;color:var(--gold);cursor:pointer;transition:all .18s;border-radius:5px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.06);}
 .btn:hover{background:rgba(139,105,20,.07);border-color:var(--gold-dim);transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.1);}
 .btn:active{transform:translateY(0);}

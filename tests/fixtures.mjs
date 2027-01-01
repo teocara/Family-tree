@@ -19,6 +19,11 @@ export function sampleTree() {
     person('p14', 'Remo Provetti', '1983'),
   ]);
   persons.p3.mem = [{ id: 'm1', t: 'La domenica apriva la bottega solo per aggiustare i giocattoli dei bambini del paese.', by: 'Giulia', at: '2026-03-14T10:00:00Z' }];
+  persons.p1.mem = [{ id: 'm2', t: 'Teneva un quaderno con il peso di ogni sacco di farina, e in fondo le ricette della moglie.', by: 'Ivo', at: '2026-04-02T10:00:00Z' }];
+  persons.p9.mem = [
+    { id: 'm3', t: 'Ha imparato a nuotare nel canale dietro casa, di nascosto da tutti.', at: '2026-05-20T10:00:00Z' },
+    { id: 'm4', t: 'A ogni compleanno manda una cartolina dipinta a mano.', by: 'Olmo', at: '2026-06-01T10:00:00Z' },
+  ];
   const union = (id, partners, children) => ({ id, partners, children });
   const unions = [
     union('u1', ['p1', 'p2'], ['p3', 'p4']),
@@ -32,7 +37,8 @@ export function sampleTree() {
 
 export const sampleStory = () =>
   '<h2>La nostra storia</h2><p class="intro">Una famiglia inventata per le prove.</p>'
-  + '<h3>Il mulino</h3><p><span class="who" data-p="p1">Ettore</span> comprò un mulino a Borgofinto. Tocca un nome per trovarlo nell’albero.</p>';
+  + '<h3>Il mulino</h3><p><span class="who" data-p="p1">Ettore</span> comprò un mulino a Borgofinto. Tocca un nome per trovarlo nell’albero.</p>'
+  + ['La piena', 'La bottega', 'Il viaggio', 'La scuola', 'Oggi'].map(t => `<section><h3>${t}</h3><p class="when">Un anno inventato</p><p>${'Qui il racconto continua con parole scritte solo per riempire la pagina. '.repeat(3)}</p></section>`).join('');
 
 export const samplePlaces = () => [
   { area: 'po', n: 1, name: 'Borgofinto', lat: 45.05, lon: 10.55, match: 'borgofinto', when: '1890', text: 'Qui c’era il mulino.' },

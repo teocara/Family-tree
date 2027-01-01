@@ -2,9 +2,9 @@
 //  KEYBOARD
 // ════════════════════════════════════════════════════════════════
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&videoOpen()){closeVideo();return;}
+  if(e.key==='Escape'&&findSection(sectionOpen())?.overlay){closeSection(sectionOpen());return;}
   if(e.key==='Escape'&&$id('pick').classList.contains('open')){closePick();return;}
-  if(e.key==='Escape'){closeSheet();closeBond();closePage();closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeStats();closeStory();closeMsg();closePw(null);closePdf();}
+  if(e.key==='Escape'){closeSheet();closeSections();closeAdd();closeEdit();closeShare();hideQuickbar();closeSearch();closeMsg();closePw(null);closePdf();}
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveTree();}
 });
 window.addEventListener('beforeunload',e=>{if(dirty||rec.mr||rec.blob){e.preventDefault();e.returnValue='';}});

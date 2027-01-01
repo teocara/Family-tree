@@ -1,22 +1,13 @@
 // The family video. The file on the site is encrypted: the database gives its
 // key only to people who know the family password.
-const VIDEO_HASH='#video';
 let videoUrl=null, videoLoading=false;
 const videoEl=id=>document.getElementById(id);
 function videoOpen(){ return videoEl('video').classList.contains('open'); }
-function openVideo(){
-  hideQuickbar(); closeSearch();
-  videoEl('video').classList.add('open');
-  if(location.hash!==VIDEO_HASH) location.hash=VIDEO_HASH;
-  videoEl('video-close').focus();
-  if(videoUrl) playVideo(); else loadVideo();
-}
-function closeVideo(){
-  if(!videoOpen()) return;
-  videoEl('video').classList.remove('open'); videoEl('video-el').pause(); askMe();
-  // back to the page underneath
-  if(location.hash===VIDEO_HASH) history.replaceState(null,'',location.pathname+location.search+(storyOpen()?STORY_HASH:statsOpen()?STATS_HASH:bondOpen()?BOND_HASH:page?'#'+page:''));
-}
+addSection({id:'video',title:'Guarda il video della famiglia',hint:'Sei secoli in quattro minuti',feature:'video',menu:'altro',overlay:true,
+  isOpen:videoOpen,
+  open(){ videoEl('video').classList.add('open'); videoEl('video-close').focus(); if(videoUrl) playVideo(); else loadVideo(); },
+  close(){ videoEl('video').classList.remove('open'); videoEl('video-el').pause(); }});
+const openVideo=()=>showSection('video'), closeVideo=()=>closeSection('video');
 // phones may refuse to start by themselves: the play button is there anyway
 function playVideo(){ if(videoOpen()) videoEl('video-el').play().catch(()=>{}); }
 // the first 12 bytes of an encrypted file are its IV

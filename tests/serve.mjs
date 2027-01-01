@@ -6,8 +6,10 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
-// where the address of the database is written: now, and in the old single page
-const CONFIG = ['js/config.js', 'index.html'];
+const ADDRESS = /\bSUPABASE_URL\s*=\s*"[^"]*"/g;
+// nothing may be served while it still points to a real database
+const pointsElsewhere = (name, text, url) => /https?:\/\/[\w-]+\.supabase\./.test(text)
+  || (name === 'js/config.js' || /\bSUPABASE_URL\s*=(?!=)/.test(text)) && !text.includes('SUPABASE_URL = ' + JSON.stringify(url));
 
 export async function serve({ root, rpc = () => ({ status: 404, body: { message: 'not_found' } }) }) {
   let url = '';
@@ -24,8 +26,15 @@ export async function serve({ root, rpc = () => ({ status: 404, body: { message:
       if (name.split(sep)[0] === '..') return send(403, 'text/plain', 'forbidden');
       let body = await readFile(join(root, name)).catch(() => null);
       if (body === null) return send(404, 'text/plain', 'not found');
-      if (CONFIG.includes(name.split(sep).join('/')))
-        body = body.toString().replace(/(const SUPABASE_URL = )"[^"]*"/, (_, start) => start + JSON.stringify(url));
+      if (['.js', '.html'].includes(extname(name))) {
+        const file = name.split(sep).join('/');
+        body = body.toString().replace(ADDRESS, () => 'SUPABASE_URL = ' + JSON.stringify(url));
+        if (pointsElsewhere(file, body, url)) {
+          const problem = `test server: the address of the database was not rewritten in ${file}`;
+          console.error(problem);
+          return send(500, 'text/plain', problem);
+        }
+      }
       send(200, TYPES[extname(name)] || 'application/octet-stream', body);
     } catch (e) {
       console.error(e);

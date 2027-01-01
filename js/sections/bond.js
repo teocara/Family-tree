@@ -1,22 +1,18 @@
 // ════════════════════════════════════════════════════════════════
 //  CHE PARENTELA ABBIAMO?
 // ════════════════════════════════════════════════════════════════
-const BOND_HASH='#parentela';
 const bond={a:null,b:null};
-function bondOpen(){ return $id('bond').classList.contains('open'); }
-function openBond(){
-  hideQuickbar(); closeSearch(); closeStory(); closeStats(); closePage();
-  ['a','b'].forEach(k=>{ if(!data.persons[bond[k]]) bond[k]=null; });
-  if(!bond.a&&data.persons[me]&&bond.b!==me) bond.a=me;
-  $id('bond').classList.add('open'); $id('bond').scrollTop=0;
-  if(location.hash!==BOND_HASH) location.hash=BOND_HASH;
-  renderBond(); markTab(); $id('bond-close').focus({preventScroll:true});
-}
-function closeBond(){
-  if(!bondOpen()) return;
-  $id('bond').classList.remove('open'); markTab(); askMe();
-  if(location.hash===BOND_HASH) history.replaceState(null,'',location.pathname+location.search);
-}
+addSection({id:'parentela',title:'Che parentela abbiamo?',hint:'Come due persone sono parenti',menu:'altro',
+  isOpen:()=>$id('bond').classList.contains('open'),
+  open(){
+    ['a','b'].forEach(k=>{ if(!data.persons[bond[k]]) bond[k]=null; });
+    if(!bond.a&&data.persons[me]&&bond.b!==me) bond.a=me;
+    $id('bond').classList.add('open'); $id('bond').scrollTop=0;
+    renderBond(); $id('bond-close').focus({preventScroll:true});
+  },
+  close(){ $id('bond').classList.remove('open'); },
+  draw:()=>openBond()});
+const openBond=()=>showSection('parentela'), closeBond=()=>closeSection('parentela');
 // from a person's card: compared with me, or with someone still to choose
 function bondFrom(pid){
   if(data.persons[me]&&me!==pid){ bond.a=me; bond.b=pid; } else { bond.a=pid; bond.b=null; }
@@ -113,7 +109,7 @@ function renderBond(){
   box.replaceChildren(...out);
 }
 async function sendBond(r){
-  const url=location.origin==='null'?location.href:location.origin+location.pathname+BOND_HASH, text=`👥 ${r.title}!${r.more?' '+r.more:''}\nE tu, che parentela hai? Scoprilo qui: ${url}`;
+  const url=location.origin==='null'?location.href:location.origin+location.pathname+'#parentela', text=`👥 ${r.title}!${r.more?' '+r.more:''}\nE tu, che parentela hai? Scoprilo qui: ${url}`;
   if(navigator.share){ try{ await navigator.share({text}); return; }catch(e){ if(e.name==='AbortError') return; } }
   try{ await navigator.clipboard.writeText(text); toast('Copiato: ora incollalo in un messaggio','ok'); }catch(_){ fallbackCopy(text); }
 }

@@ -32,11 +32,7 @@ function unlock(){
   lockEl('lock-input').value='';
   document.body.classList.remove('locked'); setInert(false);
   render(); setTimeout(startView,90); startPolling();
-  if(location.hash===STATS_HASH) openStats();
-  if(location.hash===STORY_HASH) openStory();
-  if(location.hash===VIDEO_HASH) openVideo();
-  if(location.hash===BOND_HASH) openBond();
-  if(PAGES[location.hash.slice(1)]) openPage(location.hash.slice(1));
+  applyFeatures(); followLink();
 }
 // for a borrowed or shared device
 function forgetDevice(){

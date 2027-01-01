@@ -40,8 +40,8 @@
 <button class="search-fab" id="search-fab" onclick="toggleSearch()" title="Cerca persona">🔍</button>
 <button class="stats-fab msg-fab" onclick="openMsg()" title="Aggiungi con un messaggio" aria-label="Aggiungi con un messaggio">🎤</button>
 <button class="stats-fab" onclick="openStats()" title="Statistiche" aria-label="Statistiche">📊</button>
-<button class="stats-fab story-fab" onclick="openStory()" title="La nostra storia" aria-label="La nostra storia">📖</button>
-<button class="stats-fab video-fab" onclick="openVideo()" title="Il video della famiglia" aria-label="Il video della famiglia">🎬</button>
+<button class="stats-fab story-fab" data-feature="story" onclick="openStory()" title="La nostra storia" aria-label="La nostra storia">📖</button>
+<button class="stats-fab video-fab" data-feature="video" onclick="openVideo()" title="Il video della famiglia" aria-label="Il video della famiglia">🎬</button>
 <div class="search-panel" id="search-panel">
   <input type="text" id="search-input" placeholder="Cerca per nome…" autocomplete="off" oninput="onSearchInput()" onkeydown="onSearchKeydown(event)">
   <div class="search-results" id="search-results"></div>
@@ -71,9 +71,9 @@
   <div class="ctrl-group">
     <button class="btn" onclick="openBond()" title="Scopri come due persone sono parenti">👥 Parentela</button>
     <button class="btn" onclick="openStats()" title="Numeri e curiosità della famiglia">📊 Statistiche</button>
-    <button class="btn" onclick="openStory()" title="Da dove viene la famiglia">📖 Storia</button>
+    <button class="btn" data-feature="story" onclick="openStory()" title="Da dove viene la famiglia">📖 Storia</button>
     <button class="btn" onclick="openPage('ricordi')" title="I racconti della famiglia">💬 Ricordi</button>
-    <button class="btn" onclick="openPage('mappa')" title="Dove ha vissuto la famiglia">🗺️ Luoghi</button>
+    <button class="btn" data-feature="places" onclick="openPage('mappa')" title="Dove ha vissuto la famiglia">🗺️ Luoghi</button>
     <button class="btn dot" onclick="openPage('novita')" title="Che cosa è cambiato">✨ Novità</button>
     <button class="btn" onclick="openPdf()" title="Crea un libretto da stampare o conservare">📕 PDF</button>
   </div>
@@ -260,7 +260,7 @@
 <main class="fam" id="fam"></main>
 <nav class="mnav" id="mnav" aria-label="Menu">
   <button data-tab="albero" onclick="navTo('albero')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 15c0-3-5-2-5-6M12 14c0-3 5-2 5-6M8 21h8"/><circle cx="12" cy="9" r="2.4"/><circle cx="7" cy="6.5" r="2.4"/><circle cx="17" cy="5.5" r="2.4"/></svg>Albero</button>
-  <button data-tab="storia" onclick="navTo('storia')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg>Storia</button>
+  <button data-tab="storia" data-feature="story" onclick="navTo('storia')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg>Storia</button>
   <button data-tab="ricordi" onclick="navTo('ricordi')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path d="M8 9.2h8M8 12.2h5"/></svg>Ricordi</button>
   <button class="dot" data-tab="novita" onclick="navTo('novita')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4M12 5V3"/></svg>Novità</button>
   <button data-tab="statistiche" onclick="navTo('statistiche')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-6M12 20V5M17 20v-10"/></svg>Statistiche</button>
@@ -285,7 +285,7 @@
 </div>
 <div class="stats" id="story" role="dialog" aria-modal="true" aria-label="La nostra storia">
   <div class="st-bar"><button class="btn" id="story-close" onclick="closeStory()">← Torna all’albero</button> <button class="btn" onclick="openPdf()">📕 PDF</button></div>
-  <button class="video-card" onclick="openVideo()"><i aria-hidden="true">▶</i><span><b>Guarda il video della famiglia</b><span>Sei secoli in quattro minuti, con musica</span></span></button>
+  <button class="video-card" data-feature="video" onclick="openVideo()"><i aria-hidden="true">▶</i><span><b>Guarda il video della famiglia</b><span>Sei secoli in quattro minuti, con musica</span></span></button>
   <article class="story" id="story-body"></article>
 </div>
 
@@ -308,6 +308,7 @@
 
 <script src="js/config.js?v=1"></script>
 <script src="js/core/data.js?v=1"></script>
+<script src="js/core/sections.js?v=1"></script>
 <script src="js/core/layout.js?v=1"></script>
 <script src="js/core/cloud.js?v=1"></script>
 <script src="js/family/access.js?v=1"></script>
@@ -315,11 +316,6 @@
 <script src="js/core/save.js?v=1"></script>
 <script src="js/tree/view.js?v=1"></script>
 <script src="js/tree/search.js?v=1"></script>
-<script src="js/sections/stats-page.js?v=1"></script>
-<script src="js/sections/video.js?v=1"></script>
-<script src="js/sections/story.js?v=1"></script>
-<script src="js/core/routes.js?v=1"></script>
-<script src="js/sections/stats.js?v=1"></script>
 <script src="js/tree/render.js?v=1"></script>
 <script src="js/tree/lines.js?v=1"></script>
 <script src="js/tree/select.js?v=1"></script>
@@ -328,11 +324,15 @@
 <script src="js/tree/edit.js?v=1"></script>
 <script src="js/family/share.js?v=1"></script>
 <script src="js/tree/phone.js?v=1"></script>
-<script src="js/sections/bond.js?v=1"></script>
-<script src="js/core/pages.js?v=1"></script>
-<script src="js/sections/news.js?v=1"></script>
+<!-- the order of the sections is their order in the menus -->
+<script src="js/sections/story.js?v=1"></script>
 <script src="js/sections/memories.js?v=1"></script>
+<script src="js/sections/news.js?v=1"></script>
+<script src="js/sections/stats-page.js?v=1"></script>
+<script src="js/sections/stats.js?v=1"></script>
+<script src="js/sections/bond.js?v=1"></script>
 <script src="js/sections/places.js?v=1"></script>
+<script src="js/sections/video.js?v=1"></script>
 <script src="js/sections/pdf.js?v=1"></script>
 <script src="js/core/keyboard.js?v=1"></script>
 <script src="js/boot.js?v=1"></script>
