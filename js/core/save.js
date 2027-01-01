@@ -1,0 +1,145 @@
+let base=null, reloads=0;   // the tree as last loaded or saved; how often it was replaced (an older "Annulla" no longer fits)
+// Saves on top of whatever the others have saved. Returns null if the person gives up.
+async function cloudSaveMerged(){
+  let added=false;
+  for(;;){
+    try{
+      const latest=await cloudUpdatedAt();
+      if(latest&&(!remoteUpdatedAt||new Date(latest)>new Date(remoteUpdatedAt))){
+        const remote=await cloudLoad(); migrate(remote.data);
+        if(base&&remoteUpdatedAt){
+          const {tree,moved}=mergeTree(base,data,remote.data), nu=i=>moved[i]||i;
+          data=tree; famPid=nu(famPid); famTrail=famTrail.map(nu); memo.pid=nu(memo.pid); memo.only=nu(memo.only); selId=nu(selId); added=true;
+        }else if(!confirm('Sei partito da una copia salvata su questo dispositivo, che potrebbe essere vecchia.\n\nPremi OK per salvarla comunque al posto di quella di tutti.\nPremi Annulla per lasciare tutto com’è.')) return {cancelled:true};
+        base=clone(remote.data); remoteUpdatedAt=remote.updated_at; reloads++;
+      }
+      const sent=clone(data), at=await cloudSave(sent);
+      base=sent; return {at,added,later:JSON.stringify(sent)!==JSON.stringify(data)};
+    }catch(e){
+      if(!e.wrongPassword) throw e;
+      const again=familyPw!==null;
+      rememberPw(null);
+      const pw=await askPw(again?'Password errata. Riprova: contano anche maiuscole e minuscole.':'');
+      if(pw===null) return null;
+      rememberPw(pw);
+    }
+  }
+}
+
+let saving=false;
+async function saveTree(){
+  if(saving||document.body.classList.contains('locked')) return;           // e.g. Ctrl+S while the password box is open
+  saving=true;
+  try{ await saveTreeNow(); } finally{ saving=false; }
+}
+async function saveTreeNow(){
+  setS('Salvataggio…');
+  const json=JSON.stringify(data);
+  checkTreeSize(json);
+  // Always keep a local backup copy too
+  try{ localStorage.setItem(STORAGE_KEY,json); }catch(_){}
+
+  if(cloudOn()){
+    try{
+      const saved=await cloudSaveMerged();
+      if(saved?.cancelled){ setS('Salvataggio annullato'); toast('Non salvato: le tue modifiche sono solo su questo dispositivo'); return; }
+      if(saved===null){ setS('Non salvato'); toast('Non salvato: serve la password di famiglia. Le modifiche sono ancora qui, premi 💾 Salva per riprovare','err'); return; }
+      remoteUpdatedAt=saved.at; ownSave(saved.at);
+      if(saved.added) render();
+      if(saved.later){ setS('Modifiche non salvate'); toast('Salvato, ma hai cambiato ancora qualcosa: premi 💾 Salva'); return; }
+      markSaved(); setS('Salvato nel cloud ✓ – '+new Date().toLocaleTimeString('it'));
+      toast(saved.added?'Salvato, insieme alle ultime modifiche degli altri':'Salvato — ora lo vedono tutti','ok');
+      dismissUpdateBanner();
+    }catch(e){
+      setS('Errore cloud');
+      toast('Errore nel salvataggio cloud — copia locale conservata','err');
+    }
+  } else {
+    let ok=false;
+    if(window.storage){ try{ await window.storage.set(STORAGE_KEY,json,true); ok=true; }catch(_){} }
+    try{ localStorage.setItem(STORAGE_KEY,json); ok=true; }catch(_){}
+    if(ok){ markSaved(); setS('Salvato (solo qui) ✓'); toast('Salvato su questo dispositivo','ok'); }
+    else { setS('Errore'); toast('Impossibile salvare','err'); }
+  }
+}
+
+// Manual refresh to pull others' latest changes from the cloud
+async function refreshTree(){
+  if(!cloudOn()){ toast('Cloud non configurato'); return; }
+  if(dirty && !confirm('Hai modifiche non salvate. Ricaricare dal cloud e perderle?')) return;
+  setS('Aggiornamento…');
+  try{
+    const remote=await cloudLoad();
+    if(remote){ useRemote(remote); markSaved(); render(); if(!famOn) setTimeout(startView,60); setS('Aggiornato ✓'); toast('Albero aggiornato','ok'); dismissUpdateBanner(); }
+    else toast('Nessun dato nel cloud');
+  }catch(e){ setS('Errore'); toast('Aggiornamento fallito','err'); }
+}
+function importJSON(){
+  const input=document.createElement('input');
+  input.type='file'; input.accept='.json,application/json';
+  input.onchange=e=>{
+    const file=e.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const imported=JSON.parse(ev.target.result);
+        if(!imported.unions||!imported.persons) throw new Error('Formato non valido');
+        data=imported; markDirty();
+        render(); setTimeout(zoomFit,80);
+        toast('Albero importato — premi 💾 Salva per conservarlo','ok');
+        setS('Importato – non salvato');
+      }catch(err){ toast('File non valido: '+err.message,'err'); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+function exportJSON(){
+  const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='albero-famiglia.json';a.click();
+  toast('Backup scaricato','ok');
+}
+function setS(m){document.getElementById('status').textContent=m;}
+function markDirty(){
+  dirty=true;
+  const b=document.getElementById('save-btn');
+  if(b) b.classList.add('dirty');
+  const f=document.getElementById('save-fab');
+  if(f) f.classList.add('dirty');
+  setS('Modifiche non salvate');
+}
+function markSaved(){
+  dirty=false;
+  const b=document.getElementById('save-btn');
+  if(b) b.classList.remove('dirty');
+  const f=document.getElementById('save-fab');
+  if(f) f.classList.remove('dirty');
+}
+function toggleHint(){
+  document.getElementById('hint').classList.toggle('hidden');
+}
+// Show/hide the whole top bar (header + toolbar) to give the tree the full screen.
+function toggleBar(){
+  document.body.classList.toggle('bar-hidden');
+  // the tree area resizes, so refit after the layout settles
+  setTimeout(zoomFit,60);
+}
+let toastTimer=null;
+function toast(m,type){ toastAction(m,null,null,type); }
+function toastAction(m,actionLabel,onAction,type,ms){
+  const el=document.getElementById('toast');
+  clearTimeout(toastTimer);
+  el.innerHTML='';
+  el.appendChild(document.createTextNode(m));
+  if(actionLabel && onAction){
+    const btn=document.createElement('button');
+    btn.type='button'; btn.className='toast-action'; btn.textContent=actionLabel;
+    btn.onclick=e=>{ e.stopPropagation(); el.className='toast'; onAction(); };
+    el.appendChild(btn);
+  }
+  el.className='toast show'+(type==='err'?' err':type==='ok'?' ok':'');
+  const duration=ms||(actionLabel?8000:3200);
+  toastTimer=setTimeout(()=>el.className='toast',duration);
+}
+

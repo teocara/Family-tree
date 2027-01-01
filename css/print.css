@@ -1,0 +1,40 @@
+/* The PDF booklet: built on demand, visible only on paper */
+#book{display:none;}
+@page{size:A4;margin:17mm 17mm 18mm;@bottom-center{content:counter(page);font:10pt 'EB Garamond',serif;color:#6b5d42;}}
+@media print{
+  html,body.has-book{height:auto!important;overflow:visible!important;background:#fff!important;display:block!important;}
+  body.has-book>*:not(#book){display:none!important;}
+  body.has-book::before,body.has-book::after{display:none!important;}
+  body.has-book #book{display:block;}
+  #book{font:11pt/1.4 'EB Garamond',serif;color:#2c2416;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  #book h2{font:600 21pt/1.2 'Cinzel',serif;color:#8b6914;letter-spacing:.02em;margin:0;break-after:avoid;}
+  #book h3{break-after:avoid;}
+  #book b{font-weight:600;} #book .d{color:#6b5d42;} #book .n{color:#7d6532;font-style:italic;}
+  #book .cap{color:#6b5d42;margin:1mm 0 4mm;}
+  #book .part{break-before:page;}
+  #book .cover{height:240mm;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:38mm;}
+  #book .cover svg{width:42mm;height:42mm;color:#8b6914;}
+  #book .cover h1{font:600 30pt/1.2 'Cinzel',serif;color:#8b6914;margin:8mm 0 5mm;}
+  #book .cover p{font-size:14pt;}
+  #book .cover ul{list-style:none;width:110mm;margin:18mm 0 0;padding:0;text-align:left;font-size:13pt;}
+  #book .cover li{padding:2mm 0;border-bottom:1px solid #c4a55a;}
+  #book .story{max-width:none;margin:0;padding:0;font-size:11pt;line-height:1.42;}
+  #book .story::before,#book .story section::before{display:none;}
+  #book .story section{margin-top:6mm;break-inside:avoid;}
+  #book .story .intro{font-size:13pt;margin-top:2mm;} #book .story h3{font-size:16pt;} #book .story p+p{margin-top:1.6mm;} #book .story .src{font-size:10pt;margin-top:8mm;}
+  #book .chain,#book .out,#book .out ul{list-style:none;padding:0;margin:0;}
+  #book .chain li{break-inside:avoid;padding:1.4mm 0 1.4mm 5mm;line-height:1.28;border-left:2px solid #c4a55a;}
+  #book .out{font-size:10.5pt;} #book .out li{padding:.45mm 0;line-height:1.25;}
+  #book .out ul{margin-left:2mm;padding-left:4.2mm;border-left:1px solid #c4a55a;}
+  #book .draw{break-before:page;break-inside:avoid;} #book .draw svg{display:block;width:100%;height:auto;max-height:205mm;margin-top:4mm;}
+  #book .draw h3{font:600 14pt 'Cinzel',serif;color:#8b6914;}
+  #book .dir{columns:2;column-gap:8mm;font-size:9.8pt;line-height:1.28;}
+  #book .dir>div{break-inside:avoid;padding:1.2mm 0;border-bottom:1px solid #e0d5c0;} #book .dir>div>b{font-size:11.5pt;}
+  #book .dir h3{font:600 14pt 'Cinzel',serif;color:#8b6914;padding-top:3mm;}
+  #book .memo{border:0;border-left:2px solid #c4a55a;border-radius:0;background:none;padding:0 0 0 4mm;margin:2mm 0 5mm;} #book .memo blockquote{font-size:12pt;}
+  #book .st-sheet{max-width:none;padding:0;margin:0;} #book .st-sheet section{margin-top:7mm;}
+  #book .st-tiles{grid-template-columns:repeat(4,1fr);} #book .st-facts{grid-template-columns:repeat(2,1fr);}
+  #book .st-row{grid-template-columns:62mm 1fr;padding:.6mm 0;line-height:1.2;break-inside:avoid;} #book .st-facts>div{break-inside:avoid;}
+  #book .st-name{font-size:13pt;} #book .st-sub{font-size:9.5pt;} #book .st-num{font-size:11pt;}
+}
+.pdf-steps{margin:0 0 1rem 1.2rem;font-size:1.08rem;line-height:1.5;}

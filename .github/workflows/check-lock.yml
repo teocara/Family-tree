@@ -19,8 +19,8 @@ jobs:
       - name: Nothing may be readable or writable without the password
         run: |
           set -euo pipefail
-          url=$(grep -oP 'SUPABASE_URL = "\K[^"]+' index.html)
-          key=$(grep -oP 'SUPABASE_KEY = "\K[^"]+' index.html)
+          url=$(grep -oP 'SUPABASE_URL = "\K[^"]+' js/config.js)
+          key=$(grep -oP 'SUPABASE_KEY = "\K[^"]+' js/config.js)
           call() { curl -sS --max-time 60 -o out.json -w '%{http_code}' -H "apikey: $key" -H 'Content-Type: application/json' "$@"; }
           refused() {
             echo "$1: HTTP $2 (expected $3)"

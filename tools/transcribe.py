@@ -10,9 +10,9 @@ machine; recordings are not sent anywhere. Never commit DIR or the password.
 """
 import base64, json, os, pathlib, re, subprocess, sys, urllib.request
 
-HTML = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').read_text()
-URL = os.environ.get('ALBERO_URL') or re.search(r'SUPABASE_URL = "([^"]+)', HTML)[1]
-KEY = re.search(r'SUPABASE_KEY = "([^"]+)', HTML)[1]
+CONFIG = (pathlib.Path(__file__).resolve().parent.parent / 'js' / 'config.js').read_text()
+URL = os.environ.get('ALBERO_URL') or re.search(r'SUPABASE_URL = "([^"]+)', CONFIG)[1]
+KEY = re.search(r'SUPABASE_KEY = "([^"]+)', CONFIG)[1]
 TREE = 'famiglia-principale'
 
 

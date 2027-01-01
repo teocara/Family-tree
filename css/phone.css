@@ -1,0 +1,82 @@
+/* ════════════════════════════════════════════════════════════════
+   PHONE — one family at a time, readable, with a bar at the bottom.
+   The whole tree is one tap away. Wider screens never show any of this.
+   ════════════════════════════════════════════════════════════════ */
+.mtop,.fam,.mnav,.sheet,.pick{display:none;}
+.mb{min-height:46px;padding:.45rem .95rem;border:1px solid var(--gold-dim);border-radius:10px;background:#fffdf8;color:#76580d;font:600 1.05rem/1.2 'EB Garamond',serif;cursor:pointer;}
+.mb.go{background:#76580d;border-color:#76580d;color:#fff;} .mb.wide{width:100%;} .mb.plain{background:none;border-color:transparent;text-decoration:underline;font-weight:400;}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.stem{width:3px;height:22px;margin:0 auto;background:var(--gold-dim);}
+.tile{display:flex;align-items:center;gap:.65rem;min-height:68px;padding:.55rem .6rem;border:1px solid var(--card-b);border-radius:12px;background:#fffdf8;color:var(--text);text-align:left;font:inherit;cursor:pointer;min-width:0;}
+.tile>span:last-child{min-width:0;} .tile b{display:block;font:600 1.2rem/1.08 'Cormorant Garamond',serif;overflow-wrap:anywhere;} .tile small{font-size:1rem;color:var(--text-dim);}
+.tile.add{border-style:dashed;border-color:var(--gold-dim);background:none;color:#76580d;justify-content:center;font-size:1.05rem;}
+.av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#e4d9c1;color:#5f4a10;font:600 1.15rem 'Cormorant Garamond',serif;object-fit:cover;overflow:hidden;}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:.9rem;}
+.pick{position:fixed;inset:0;z-index:96;background:var(--bg);flex-direction:column;padding:calc(1.2rem + env(safe-area-inset-top,0px)) 16px 0;}
+.pick.open{display:flex;} .pick h2{font-size:2.3rem;} .pick>p{font-size:1.12rem;line-height:1.35;color:var(--text-dim);margin:.25rem 0 .9rem;}
+.pick input{width:100%;min-height:52px;padding:0 1rem;border:1px solid var(--gold-dim);border-radius:12px;background:#fffdf8;color:var(--text);font:1.2rem 'EB Garamond',serif;}
+.pick ul{list-style:none;flex:1;min-height:0;overflow-y:auto;margin-top:.6rem;}
+.pick li button{width:100%;display:flex;align-items:center;gap:.8rem;min-height:62px;padding:.45rem 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);text-align:left;font:inherit;cursor:pointer;}
+.pick li b{display:block;font:600 1.3rem/1.1 'Cormorant Garamond',serif;} .pick li small{font-size:1.02rem;color:var(--text-dim);} .pick .none{padding:1rem 0;font-size:1.12rem;}
+.pick-foot{display:flex;justify-content:center;padding:.5rem 0 calc(.6rem + env(safe-area-inset-bottom,0px));}
+.pick h2{font:600 2.3rem/1.15 'Cormorant Garamond',serif;color:var(--text);}
+@media (min-width:641px){.pick{left:50%;right:auto;width:min(560px,100vw);transform:translateX(-50%);box-shadow:0 0 0 100vmax rgba(44,36,22,.55);}}
+.mb:focus-visible,.tile:focus-visible,.pick button:focus-visible,.pick input:focus-visible{outline:3px solid #35708a;outline-offset:-2px;}
+/* Che parentela abbiamo? Two branches climb to the ancestors in common */
+.bond{max-width:44rem;margin:0 auto;padding:1.6rem 16px 4rem;}
+.bond h2{font:600 clamp(2rem,7vw,2.8rem)/1.08 'Cormorant Garamond',serif;color:var(--text);text-wrap:balance;margin-bottom:1rem;}
+.bond .who2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.bond .tile{width:100%;} .bond .chosen{border:2px solid var(--gold);}
+.answer{margin:1.4rem 0;padding:1.3rem 1.1rem;border-radius:18px;background:#76580d;color:#fffdf8;text-align:center;}
+.answer h3{font:600 clamp(1.9rem,6.5vw,2.5rem)/1.08 'Cormorant Garamond',serif;text-wrap:balance;}
+.answer p{font-size:1.15rem;line-height:1.4;margin-top:.45rem;text-wrap:balance;}
+.answer .mb{margin-top:1rem;border-color:#fffdf8;}
+.bond h4{font:600 1.35rem/1.2 'Cormorant Garamond',serif;color:#5f5238;text-align:center;margin-bottom:.6rem;}
+.bond .top{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;max-width:26rem;margin:0 auto;}
+.bond .branches{display:grid;grid-template-columns:1fr 1fr;gap:10px;} .bond .branches.one{grid-template-columns:minmax(0,18rem);justify-content:center;}
+.bond .fork{height:22px;margin:0 25%;border:3px solid var(--gold-dim);border-bottom:0;border-radius:12px 12px 0 0;margin-top:0;}
+.bond .more,.bond .link{text-align:center;font-size:1.08rem;color:var(--text-dim);padding:.35rem 0;}
+.bond .chain{max-width:20rem;margin:0 auto;}
+@media (max-width:640px){
+  :root{--nav:calc(62px + env(safe-area-inset-bottom,0px));--top:calc(60px + env(safe-area-inset-top,0px));}
+  body{padding-bottom:var(--nav);}
+  .stats-fab,.search-fab{display:none!important;}
+  .stats{bottom:var(--nav);} .toast{bottom:calc(var(--nav) + 4.6rem);width:max-content;max-width:calc(100vw - 32px);font-size:1.05rem;}
+  .save-fab{display:none;bottom:calc(var(--nav) + .8rem);} .save-fab.dirty{display:block;}
+  .line-bar{top:calc(var(--top) + .5rem);} .update-banner{top:calc(var(--top) + .4rem);width:max-content;max-width:94vw;}
+
+  .mnav{position:fixed;inset:auto 0 0;z-index:92;height:var(--nav);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(6,auto);background:#fffdf8;border-top:1px solid var(--card-b);}
+  .mnav button{border:0;background:none;color:#5f5238;font:500 clamp(.8rem,3.6vw,.95rem)/1 'EB Garamond',serif;padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;}
+  .mnav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .mnav button[aria-current]{color:#76580d;font-weight:600;box-shadow:inset 0 3px var(--gold);}
+  .mtop{position:fixed;inset:0 0 auto;z-index:25;height:var(--top);padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px;display:flex;background:var(--bg);}
+  .mtop div{flex:1;display:grid;grid-template-columns:1fr 1fr;background:#e4d9c1;border-radius:11px;padding:3px;}
+  .mtop button{border:0;border-radius:8px;background:none;color:#5f5238;font:500 1.06rem 'EB Garamond',serif;cursor:pointer;}
+  .mtop button[aria-pressed=true]{background:#fffdf8;color:var(--text);font-weight:600;}
+
+  .fam{position:fixed;inset:var(--top) 0 var(--nav);z-index:20;overflow-y:auto;background:var(--bg);padding:.4rem 16px 6rem;}
+  body.fam-on .fam{display:block;}
+  .fam h2,.pick h2,.sheet h2{font:600 1.7rem/1.15 'Cormorant Garamond',serif;color:var(--text);}
+  .fam h3{font:600 1.25rem/1.2 'Cormorant Garamond',serif;color:#5f5238;margin-bottom:.5rem;}
+  .fam-back{display:flex;gap:.5rem;margin-bottom:.7rem;}
+  /* branches: a drawn line ties parents, person and children together */
+  .hero{background:#fffdf8;border:2px solid var(--gold);border-radius:18px;padding:1.1rem 1rem;text-align:center;}
+  .hero .av{width:104px;height:104px;font-size:2.5rem;margin:0 auto .6rem;}
+  .hero h2{font-size:2.05rem;} .hero p{font-size:1.1rem;line-height:1.35;color:var(--text-dim);margin-top:.2rem;}
+  .fam section{margin-top:1.5rem;}
+  .ask{background:#dfe8dd;border-radius:18px;padding:1.1rem 1rem;}
+  .ask h3{color:#33492f;margin:0 0 .15rem;} .ask .q{font:600 1.6rem/1.15 'Cormorant Garamond',serif;color:var(--text);margin:.3rem 0 .1rem;}
+  .ask p{font-size:1.06rem;line-height:1.35;color:#3f4d3b;}
+  .ask form{display:flex;gap:8px;margin-top:.8rem;} .ask input[type=text]{flex:1;min-width:0;min-height:50px;padding:0 .9rem;border:1px solid #7d957a;border-radius:10px;background:#fff;color:var(--text);font:1.25rem 'EB Garamond',serif;}
+  .ask .mb.go{background:#33592f;border-color:#33592f;} .ask .mb{border-color:#7d957a;color:#2d4a29;} .ask .mb.go{color:#fff;} .ask .mb.plain{border-color:transparent;}
+  .ask label{display:flex;align-items:center;gap:.5rem;min-height:44px;font-size:1.06rem;} .ask label input{width:20px;height:20px;accent-color:#33592f;}
+  .ask .err{color:#9a2f1c;} .ask .err:empty{display:none;}
+  .meter{height:9px;border-radius:9px;background:#bccdb9;margin:.8rem 0 .35rem;overflow:hidden;} .meter i{display:block;height:100%;background:#33592f;}
+
+
+  .sheet{position:fixed;inset:0;z-index:98;background:rgba(44,36,22,.5);align-items:flex-end;} .sheet.open{display:flex;}
+  .sheet>div{width:100%;max-height:88dvh;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:1.2rem 16px calc(1rem + env(safe-area-inset-bottom,0px));}
+  .sheet ul{list-style:none;margin:.6rem 0;} .sheet li button{width:100%;min-height:54px;padding:.4rem 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);text-align:left;font:1.2rem/1.2 'EB Garamond',serif;cursor:pointer;} .sheet li small{display:block;font-size:1rem;color:var(--text-dim);}
+  .mnav button:focus-visible,.mtop button:focus-visible,.mb:focus-visible,.tile:focus-visible,.pick button:focus-visible,.pick input:focus-visible,.sheet button:focus-visible,.ask input:focus-visible{outline:3px solid #35708a;outline-offset:-2px;}
+}
+@media (max-width:360px){.tile{gap:.4rem;padding:.5rem .45rem;} .tile .av{width:34px;height:34px;font-size:1rem;} .tile b{font-size:1.12rem;}}

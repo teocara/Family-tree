@@ -1,0 +1,112 @@
+// The split page must look exactly like the old single file: same family, same
+// clock, no animations, no outside fonts, compared pixel by pixel.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { serve } from './serve.mjs';
+import { sampleNews, samplePlaces, sampleStory, sampleTree } from './fixtures.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = fileURLToPath(new URL('..', import.meta.url));
+const PASSWORD = 'parola-di-prova';
+const SIZES = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+// set VISUAL_OUT to a folder to keep the pictures
+const out = process.env.VISUAL_OUT;
+
+const problems = [];
+const rpc = (name, args) => {
+  if (args.p_password !== PASSWORD) return { status: 400, body: { message: 'wrong_password' } };
+  if (name === 'get_tree') return { status: 200, body: { data: sampleTree(), updated_at: '2026-12-30T18:00:00Z', story: sampleStory(), places: samplePlaces(), news_at: '2026-12-30T18:00:00Z' } };
+  if (name === 'get_tree_version') return { status: 200, body: '2026-12-30T18:00:00Z' };
+  if (name === 'get_news') return { status: 200, body: { news: sampleNews() } };
+  problems.push('unexpected database call: ' + name);
+  return { status: 404, body: {} };
+};
+
+let oldRoot, sites, browser;
+before(async () => {
+  oldRoot = mkdtempSync(join(tmpdir(), 'albero-old-'));
+  writeFileSync(join(oldRoot, 'index.html'), execFileSync('git', ['show', 'd65ed9c:index.html'], { cwd: root, maxBuffer: 1 << 25 }));
+  sites = [await serve({ root: oldRoot, rpc }), await serve({ root, rpc })];
+  // rounded corners must be drawn the same way however the page happened to load
+  browser = await chromium.launch({ args: ['--disable-partial-raster', '--disable-skia-runtime-opts', '--disable-gpu'] });
+  if (out) mkdirSync(out, { recursive: true });
+});
+after(async () => {
+  await browser?.close();
+  for (const s of sites || []) await s.close();
+  if (oldRoot) rmSync(oldRoot, { recursive: true, force: true });
+});
+
+const STILL = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important}';
+
+async function shoot(site, size, scene) {
+  const context = await browser.newContext({ viewport: size, reducedMotion: 'reduce', locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block' });
+  try {
+    // nothing may leave this machine
+    await context.route(u => u.origin !== site.url, route => {
+      const u = new URL(route.request().url());
+      if (u.protocol === 'data:') return route.continue();
+      if (FONT_HOSTS.includes(u.hostname)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+      problems.push('request outside the local server: ' + u.origin);
+      return route.abort();
+    });
+    await context.addInitScript(({ password, me }) => {
+      let seed = 7; Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+      if (password) localStorage.setItem('albero_password', password);
+      if (me) localStorage.setItem('albero_io', me);
+    }, { password: scene.locked ? null : PASSWORD, me: scene.me === undefined ? '-' : scene.me });
+    const page = await context.newPage();
+    page.on('pageerror', e => problems.push(`${scene.name}: ${e.message}`));
+    page.on('console', m => { if (m.type() === 'error') problems.push(`${scene.name}: ${m.text()}`); });
+    await page.clock.setFixedTime(new Date('2027-01-01T12:00:00Z'));
+    await page.goto(site.url + '/index.html' + (scene.hash || ''));
+    await page.addStyleTag({ content: STILL });
+    if (scene.locked) await page.waitForSelector('#lock:not(.waiting)');
+    else await page.waitForSelector('body:not(.locked) #inner > *', { state: 'attached' });
+    await page.waitForTimeout(400); // the starting view is set shortly after unlocking
+    if (scene.act) await page.evaluate(scene.act);
+    await page.waitForSelector(scene.shows, { state: scene.print ? 'attached' : 'visible' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    if (scene.print) await page.emulateMedia({ media: 'print' });
+    return await page.screenshot({ fullPage: !!scene.print });
+  } finally {
+    await context.close();
+  }
+}
+
+const SCENES = [
+  { name: 'blocco', locked: true, shows: '#lock-input' },
+  { name: 'albero', shows: '#inner > *' },
+  { name: 'chi-sei', me: null, shows: '.pick', phone: true },
+  { name: 'la-mia-famiglia', me: 'p7', shows: 'body.fam-on', phone: true },
+  { name: 'statistiche', hash: '#statistiche', shows: '#stats.open' },
+  { name: 'parentela', hash: '#parentela', shows: '#bond.open' },
+  { name: 'novita', hash: '#novita', shows: '#extra.open .tile' },
+  { name: 'ricordi', hash: '#ricordi', shows: '#extra.open' },
+  { name: 'mappa', hash: '#mappa', shows: '#extra.open svg.map' },
+  { name: 'storia', hash: '#storia', shows: '#story.open' },
+  { name: 'aggiungi', act: () => openAddRoot(), shows: '#ov-add.open' },
+  { name: 'pdf', act: () => buildBook(), shows: '#book > *', print: true },
+];
+
+for (const size of SIZES) {
+  for (const scene of SCENES) {
+    if (scene.phone && size.width > 640) continue;
+    const label = `${scene.name} ${size.width}x${size.height}`;
+    test(label + ' looks as before', async () => {
+      problems.length = 0;
+      const [was, is] = [await shoot(sites[0], size, scene), await shoot(sites[1], size, scene)];
+      if (out) for (const [v, png] of [['old', was], ['new', is]]) writeFileSync(join(out, `${scene.name}-${size.width}-${v}.png`), png);
+      assert.deepEqual(problems, []);
+      assert.ok(was.equals(is), label + ': the pictures differ');
+    });
+  }
+}
