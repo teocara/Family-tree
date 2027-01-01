@@ -8,7 +8,8 @@ Far costruire ad altre famiglie il loro albero con l'app che la famiglia Caramas
 senza installare nulla e senza che una famiglia possa vedere i dati di un'altra.
 
 **Deciso con te:** stessa app di base, alberi separati, servizio gratuito, solo su invito per
-famiglie che conosci, prima versione senza voce, video, racconto e mappa.
+famiglie che conosci, prima versione senza voce, video, racconto e mappa, struttura del sito pronta
+per estensioni future.
 
 **Da non fare:** cambiare link, password o aspetto dell'albero Caramaschi; mettere dati di
 famiglia in questo repository, che è pubblico; rendere il servizio aperto a chiunque o a pagamento.
@@ -22,7 +23,7 @@ famiglia in questo repository, che è pubblico; rendere il servizio aperto a chi
 | File sul dispositivo | Niente da custodire | Si perde l'albero condiviso |
 
 All'inizio avevo proposto un sito e un archivio nuovi. Hai scelto la stessa app, quindi si usano
-lo stesso `index.html`, lo stesso sito e lo stesso progetto Supabase. La separazione sta nel database.
+la stessa app, lo stesso sito e lo stesso progetto Supabase. La separazione sta nel database.
 
 ## Che cosa vedono le persone
 
@@ -111,6 +112,68 @@ salvataggio ne conserva una copia, quindi servono limiti:
   quello e mostrerebbero "Caramaschi" a tutti. Sul link principale il nome torna all'apertura.
 - Il nome della famiglia si inserisce sempre come testo, mai come HTML.
 
+## Struttura per le estensioni future
+
+Oggi aspetto, pagine e funzioni stanno in un unico file di 3.800 righe, e ogni pagina nuova va
+aggiunta a mano in molti punti. Si passa a file separati per argomento, con un elenco unico
+delle sezioni. Il sito resta statico e gratuito, senza passaggi di compilazione.
+
+```
+index.html                 struttura della pagina
+css/                       base · telefono · stampa
+js/
+  config.js                indirizzi, limiti, funzioni attive di base
+  core/                    dati e unione delle modifiche · collegamento al cloud · parentele ·
+                           disposizione dell'albero · sezioni e menu
+  tree/                    disegno, spostamento, ricerca, aggiunta e modifica
+  family/                  link, accesso, inviti, creazione, gestione
+  sections/                un file per sezione: statistiche, parentela, novità, ricordi,
+                           mappa, racconto, video, pdf
+supabase/migrations/       modifiche al database, numerate e in ordine
+supabase/functions/film/   come oggi
+tests/                     prove del database e del browser
+```
+
+**Aggiungere una sezione.** Ogni sezione si presenta all'app con una scheda come questa. Menu,
+link diretto, apertura, chiusura e tasto Indietro ne derivano da soli:
+
+```js
+addSection({ id:'mappa', title:'Mappa dei luoghi', hint:'Dove abbiamo vissuto',
+             feature:'places', menu:'altro', open(box){ … }, close(){ … } });
+```
+
+**Accendere una funzione per famiglia.** L'elenco `features` di ogni famiglia decide che cosa
+appare. Il database applica la stessa regola, quindi nascondere un pulsante non è la protezione.
+
+**Regole che tengono aperta la strada**
+- Le sezioni usano le funzioni di `core/`, non si chiamano tra loro. Quelle che oggi si aprono a
+  vicenda, come racconto e video, passano dall'elenco delle sezioni.
+- L'albero salvato ha un numero di versione del formato. I campi che una pagina non conosce vanno
+  conservati, anche quando si uniscono salvataggi contemporanei: oggi vale per le persone, non
+  per i dati generali dell'albero.
+- Una funzione del database già in uso non cambia parametri: se serve altro, se ne aggiunge una.
+- Indirizzo del sito in `config.js`, per poter passare a un dominio proprio.
+- I file hanno un numero di versione nel link, così un telefono non mescola file vecchi e nuovi.
+
+**Dove si aggancerebbero le idee future**
+
+| Estensione | Punto di aggancio |
+|---|---|
+| Voce, video, racconto, mappa per tutti | Si attivano in `features`, più lo spazio necessario |
+| Importazione GEDCOM | Nuovo file che produce lo stesso formato dell'albero |
+| Altre lingue | Testi spostati sezione per sezione; non ora |
+| Account con email e ruoli | Tabella dei membri collegata a `families` |
+| Piani a pagamento | Limiti e funzioni sono già per famiglia |
+| Pagina per gli inviti | Nuova sezione sopra `invites` |
+
+Questi casi guidano la struttura, ma non si costruiscono ora.
+
+**Come si fa senza rischi.** La divisione è un passo a sé: si sposta il codice senza cambiarne il
+comportamento, poi si confrontano le schermate prima e dopo, su telefono e computer. Solo dopo
+si aggiungono le famiglie. Il controllo giornaliero legge l'indirizzo da `index.html` e va
+aggiornato insieme. Restano script semplici invece di moduli, perché 80 pulsanti della pagina
+chiamano direttamente le funzioni.
+
 ## Privacy
 
 - Informativa breve: quali dati, dove sono (Supabase, Irlanda), chi li gestisce, a che servono,
@@ -136,11 +199,12 @@ salvataggio ne conserva una copia, quindi servono limiti:
 
 ## Ordine dei lavori
 
-1. Separazione degli alberi nel database, con le prove.
-2. Link per famiglia, nomi e dati separati sul dispositivo.
-3. Inviti, creazione e codice di recupero.
-4. Gestione, cancellazione e informativa.
-5. Controllo giornaliero, README, messa online.
+1. Divisione in file ed elenco delle sezioni, a comportamento invariato.
+2. Separazione degli alberi nel database, con le prove.
+3. Link per famiglia, nomi e dati separati sul dispositivo.
+4. Inviti, creazione e codice di recupero.
+5. Gestione, cancellazione e informativa.
+6. Controllo giornaliero, README, messa online.
 
 Più avanti, se servono: voce, video, racconto e mappa per tutti, importazione GEDCOM, pagina inviti.
 
@@ -150,3 +214,4 @@ Più avanti, se servono: voce, video, racconto e mappa per tutti, importazione G
 - Inviti creati da Supabase invece che da una pagina.
 - Scadenza di 30 giorni, 30 versioni, 3 MB, password di 10 caratteri.
 - Indirizzo attuale del sito anche per le altre famiglie.
+- File separati senza strumenti di compilazione, invece di riscrivere l'app con un framework.
