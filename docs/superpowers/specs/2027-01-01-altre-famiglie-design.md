@@ -9,10 +9,11 @@ senza installare nulla e senza che una famiglia possa vedere i dati di un'altra.
 
 **Deciso con te:** stessa app di base, alberi separati, servizio gratuito, solo su invito per
 famiglie che conosci, prima versione senza voce, video, racconto e mappa, struttura del sito pronta
-per estensioni future.
+per estensioni future, base già pronta per servizi premium a pagamento.
 
 **Da non fare:** cambiare link, password o aspetto dell'albero Caramaschi; mettere dati di
-famiglia in questo repository, che è pubblico; rendere il servizio aperto a chiunque o a pagamento.
+famiglia in questo repository, che è pubblico; aprire il servizio a chiunque; incassare pagamenti in
+questa versione (si prepara solo la base).
 
 ## Strade considerate
 
@@ -77,7 +78,7 @@ Per iniziare non serve una pagina di amministrazione: un comando nell'editor di 
 ### Database
 
 - `family_private.families`: `tree_id`, nome, hash della password, hash del codice di recupero,
-  funzioni attive, versione dell'informativa accettata, data. La password attuale dei Caramaschi
+  piano, scadenza del piano, funzioni concesse a parte, versione dell'informativa accettata, data. La password attuale dei Caramaschi
   passa qui come hash, senza doverla conoscere o cambiare.
 - `family_private.invites`: hash del codice, nota, scadenza, uso, albero creato.
 - `check_password` riceve **anche l'id dell'albero** e confronta solo la password di quella famiglia.
@@ -87,7 +88,7 @@ Per iniziare non serve una pagina di amministrazione: un comando nell'editor di 
   `delete_family`. Creazione dell'albero e consumo dell'invito avvengono in un'unica transazione.
 - Nomi e parametri delle funzioni attuali non cambiano: le pagine già aperte continuano a salvare.
 - Racconto, mappa, video, registrazioni e filmati sono consentiti solo agli alberi che li hanno
-  attivi. Il controllo è nel database e nella funzione `film`, non solo nella pagina.
+  nel piano o concessi a parte. Il controllo è nel database e nella funzione `film`, non solo nella pagina.
 - La cancellazione elimina albero, versioni, novità e riga della famiglia. L'albero Caramaschi
   non si può cancellare in questo modo.
 
@@ -142,8 +143,8 @@ addSection({ id:'mappa', title:'Mappa dei luoghi', hint:'Dove abbiamo vissuto',
              feature:'places', menu:'altro', open(box){ … }, close(){ … } });
 ```
 
-**Accendere una funzione per famiglia.** L'elenco `features` di ogni famiglia decide che cosa
-appare. Il database applica la stessa regola, quindi nascondere un pulsante non è la protezione.
+**Accendere una funzione per famiglia.** Il piano della famiglia, più le funzioni concesse a parte
+(`features`), decide che cosa appare. Il database applica la stessa regola, quindi nascondere un pulsante non è la protezione.
 
 **Regole che tengono aperta la strada**
 - Le sezioni usano le funzioni di `core/`, non si chiamano tra loro. Quelle che oggi si aprono a
@@ -163,16 +164,74 @@ appare. Il database applica la stessa regola, quindi nascondere un pulsante non 
 | Importazione GEDCOM | Nuovo file che produce lo stesso formato dell'albero |
 | Altre lingue | Testi spostati sezione per sezione; non ora |
 | Account con email e ruoli | Tabella dei membri collegata a `families` |
-| Piani a pagamento | Limiti e funzioni sono già per famiglia |
+| Incasso dei pagamenti | Vedi "Servizi premium": la base è già in questa versione |
 | Pagina per gli inviti | Nuova sezione sopra `invites` |
 
-Questi casi guidano la struttura, ma non si costruiscono ora.
+Questi casi guidano la struttura, ma non si costruiscono ora. Fa eccezione la base dei piani,
+descritta qui sotto.
 
 **Come si fa senza rischi.** La divisione è un passo a sé: si sposta il codice senza cambiarne il
 comportamento, poi si confrontano le schermate prima e dopo, su telefono e computer. Solo dopo
 si aggiungono le famiglie. Il controllo giornaliero legge l'indirizzo da `index.html` e va
 aggiornato insieme. Restano script semplici invece di moduli, perché 80 pulsanti della pagina
 chiamano direttamente le funzioni.
+
+## Servizi premium
+
+**Ora si costruisce la base dei piani; l'incasso si aggiunge dopo**, quando saranno decisi prezzi
+e servizi e chiariti gli aspetti fiscali.
+
+### In questa versione
+
+- Tabella `plans`: id, nome, funzioni incluse, limiti (peso dell'albero, versioni, spazio per i file).
+- Tre piani iniziali:
+
+| Piano | Per chi | Che cosa comprende |
+|---|---|---|
+| `base` | Famiglie invitate | Tutta la prima versione, gratis |
+| `premium` | Nessuno, per ora | Da decidere; non visibile |
+| `fondatori` | Caramaschi | Tutto, come oggi, senza scadenza |
+
+- Una sola funzione nel database risponde a "questa famiglia può usare X?" e "qual è il suo
+  limite?". La usano il salvataggio, le registrazioni e la funzione `film`. La pagina riceve la
+  risposta insieme all'albero e la usa solo per mostrare o nascondere.
+- Un comando per assegnare un piano a mano, con scadenza: utile per prove e regali.
+  `select family_private.set_plan('codice-famiglia', 'premium', '2028-01-01');`
+- Ogni sezione può dichiararsi premium. Finché i pagamenti sono spenti, le famiglie `base` non
+  vedono né lucchetti né inviti a comprare.
+
+### Quando si vorrà incassare
+
+```
+Gestisci l'albero → Passa a premium → pagina di pagamento di Stripe
+                                              ↓ conferma firmata
+                     funzione "payments" → aggiorna piano e scadenza
+```
+
+- Paga chi ha il codice di recupero, a nome dell'albero. Gli altri familiari non devono fare nulla.
+- I dati della carta restano a Stripe. A Stripe non si mandano nomi o dati dell'albero, solo un
+  codice casuale del pagamento.
+- Il piano cambia solo dopo la conferma firmata di Stripe, mai perché lo dice la pagina. La stessa
+  conferma ricevuta due volte vale una volta sola.
+- Servirà una tabella dei pagamenti separata dagli alberi, perché le ricevute possono dover restare
+  anche quando la famiglia cancella l'albero.
+- Cancellare l'albero deve anche interrompere l'abbonamento.
+
+### Regole fissate da subito
+
+- Ciò che è nel piano `base` resta gratuito per chi lo usa già.
+- Alla scadenza nulla si cancella: i contenuti premium si possono ancora vedere e scaricare, ma non
+  se ne aggiungono di nuovi. Un albero oltre il limite si può ancora correggere e alleggerire.
+- Lettura, copia di sicurezza, recupero e cancellazione non sono mai a pagamento.
+
+### Da risolvere prima di vendere
+
+- **Sito:** GitHub Pages non si può usare come hosting gratuito per un'attività commerciale o un
+  servizio a pagamento. Andrà spostato su un altro hosting; `config.js` e i file statici lo rendono semplice.
+- **Spazio:** voce e video richiedono il piano a pagamento di Supabase. Il prezzo deve coprirlo.
+- **Aspetti fiscali e legali:** fatturazione, IVA, condizioni di vendita, recesso. Da vedere con un
+  commercialista.
+- **Da decidere da te:** servizi, prezzo, abbonamento o pagamento unico.
 
 ## Privacy
 
@@ -188,7 +247,8 @@ chiamano direttamente le funzioni.
 
 1. Tutto si prova prima su un database locale con famiglie inventate, mai sui dati veri.
 2. Prove del database: la password A non apre, salva o cancella B; inviti usati, scaduti o usati
-   due volte insieme; recupero; cancellazione; pulizia delle versioni; limiti di peso.
+   due volte insieme; recupero; cancellazione; pulizia delle versioni; limiti di peso; funzioni
+   rifiutate a chi non le ha; piano scaduto senza perdita di dati.
 3. Prove nel browser, su telefono e computer: creazione, due famiglie sullo stesso dispositivo,
    condivisione, PDF e percorso Caramaschi invariato.
 4. Online, solo con il tuo via libera: copia dei dati, database, funzione `film`, pagina. Poi si
@@ -200,7 +260,7 @@ chiamano direttamente le funzioni.
 ## Ordine dei lavori
 
 1. Divisione in file ed elenco delle sezioni, a comportamento invariato.
-2. Separazione degli alberi nel database, con le prove.
+2. Separazione degli alberi e base dei piani nel database, con le prove.
 3. Link per famiglia, nomi e dati separati sul dispositivo.
 4. Inviti, creazione e codice di recupero.
 5. Gestione, cancellazione e informativa.
@@ -214,4 +274,5 @@ Più avanti, se servono: voce, video, racconto e mappa per tutti, importazione G
 - Inviti creati da Supabase invece che da una pagina.
 - Scadenza di 30 giorni, 30 versioni, 3 MB, password di 10 caratteri.
 - Indirizzo attuale del sito anche per le altre famiglie.
+- Stripe per i pagamenti futuri; `premium` resta vuoto e invisibile finché non decidi i servizi.
 - File separati senza strumenti di compilazione, invece di riscrivere l'app con un framework.
