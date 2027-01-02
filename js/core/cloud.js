@@ -14,7 +14,7 @@ function sbHeaders(){
   };
 }
 // The database only answers people who know the family password: reading and
-// saving both go through functions that check it (supabase/family-password.sql).
+// saving both go through functions that check it (supabase/migrations).
 // The password is never in this file: each device remembers the one its owner
 // typed, and only after the database has accepted it.
 const PW_KEY='albero_password';

@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "The tests only. The site itself has no dependencies.",
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

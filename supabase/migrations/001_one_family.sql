@@ -1,6 +1,7 @@
 -- Family password: only people who know it can see or save the tree. Run once in Supabase → SQL Editor.
 -- Put the real password in place of CHANGE-ME below. Never commit it here.
--- To change the password later, run the file again with the new one.
+-- NEVER run this file again after 002_many_families.sql: it would bring back one
+-- password for every tree. 002 says how to change the password.
 begin;
 
 create schema if not exists extensions;

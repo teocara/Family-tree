@@ -1,0 +1,414 @@
+// The rules that keep families apart live in the database: these tests call it
+// the way the website does, and look at the tables as their owner.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { HOME, HOME_PASSWORD, migration, startDb } from './db.mjs';
+import { samplePlaces, sampleStory, sampleTree } from './fixtures.mjs';
+
+const A = { p_name: 'Provetti', p_password: 'mulino-di-prova', p_recovery: 'AAAABBBBCCCCDDDDEEEE' };
+const B = { p_name: 'D\'Esempio <b>', p_password: 'bottega-di-prova', p_recovery: 'ZZZZYYYYXXXXWWWW9999' };
+const AUDIO = Buffer.alloc(300, 1).toString('base64');
+const LIMIT = 3145728;
+const TABLES = ['plans', 'families', 'invites', 'story', 'places', 'video', 'voices', 'history', 'news'];
+
+let db;
+before(async () => { db = await startDb(); });
+after(async () => { await db?.stop(); });
+
+const one = async (text, params) => Object.values((await db.sql(text, params))[0])[0];
+const invite = async () => new URL(await one(`select family_private.new_invite('prova')`)).searchParams.get('invito');
+const create = (p_invite, family, more) => db.rpc('create_family', { p_invite, p_data: sampleTree(), p_notice: '2027-01', ...family, ...more });
+async function ok(name, args) {
+  const r = await db.rpc(name, args);
+  assert.equal(r.status, 200, `${name}: ${JSON.stringify(r.body)}`);
+  return r.body;
+}
+async function refused(message, name, args) {
+  const r = await db.rpc(name, args);
+  assert.ok(r.status >= 400, `${name} was not refused`);
+  assert.equal(r.body.message, message, name);
+  return r;
+}
+async function family(who) {
+  const r = await create(await invite(), who);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  return { ...who, id: r.body, key: { p_id: r.body, p_password: who.p_password } };
+}
+const home = { p_id: HOME, p_password: HOME_PASSWORD };
+// everything stored about one tree
+const stored = id => one(`select jsonb_build_object(
+  'tree', (select to_jsonb(t) from public.trees t where id = $1),
+  'family', (select to_jsonb(f) from family_private.families f where tree_id = $1),
+  'history', (select jsonb_agg(h order by n) from family_private.history h where tree_id = $1),
+  'news', (select jsonb_agg(w order by n) from family_private.news w where tree_id = $1),
+  'voices', (select jsonb_agg(v order by id) from family_private.voices v where tree_id = $1))`, [id]);
+// a tree whose text, as the database writes it, is exactly this long
+async function treeOf(bytes) {
+  const tree = sampleTree();
+  tree.pad = '';
+  const empty = await one('select octet_length($1::jsonb::text)', [tree]);
+  return { ...tree, pad: 'x'.repeat(bytes - empty) };
+}
+
+test('the first family keeps its password and all it had', async () => {
+  const tree = await ok('get_tree', home);
+  assert.deepEqual(tree.data, sampleTree());
+  assert.equal(tree.story, sampleStory());
+  assert.deepEqual(tree.places, samplePlaces());
+  assert.equal(tree.name, 'Caramaschi');
+  assert.deepEqual(tree.features, ['film', 'places', 'story', 'video', 'voice']);
+  assert.deepEqual(tree.adds, tree.features);
+  assert.equal(tree.max_tree_bytes, null);
+  assert.ok(tree.news_at);
+  assert.deepEqual(await ok('get_video', home), { file: 'video-di-prova.bin', key: 'chiave-di-prova' });
+  assert.equal((await ok('get_news', home)).news.length, 2);
+  const voice = await ok('save_voice', { ...home, p_mime: 'audio/mp4', p_audio: AUDIO });
+  assert.deepEqual(await ok('get_voice', { ...home, p_voice: voice }), { mime: 'audio/mp4', audio: AUDIO });
+  assert.deepEqual(await ok('film_access', home), { see: true, add: true, max_bytes: 900000000 });
+  const saved = await ok('save_tree', { ...home, p_data: { ...sampleTree(), nextP: 16 } });
+  assert.equal(await ok('get_tree_version', home), saved);
+  assert.equal(await one(`select to_regprocedure('family_private.check_password(text)') is null and to_regclass('family_private.secret') is null`), true);
+});
+
+test('running 002 twice changes nothing', async () => {
+  const before = await stored(HOME);
+  await assert.rejects(db.sql(migration('002_many_families')));
+  assert.deepEqual(await stored(HOME), before);
+  await ok('get_tree', home);
+});
+
+test('a family only opens with its own password', async () => {
+  const a = await family(A), b = await family(B);
+  const beforeB = await stored(b.id), beforeHome = await stored(HOME);
+  const rest = { p_data: sampleTree(), p_mime: 'audio/mp4', p_audio: AUDIO, p_voice: 'x' };
+  // every function that checks a password, including ones added later
+  const functions = await db.sql(`select proname as name, proargnames as args from pg_proc
+    where pronamespace = 'public'::regnamespace and 'p_password' = any(proargnames) and not 'p_recovery' = any(proargnames)`);
+  assert.deepEqual(functions.map(f => f.name).sort(), ['film_access', 'get_news', 'get_tree', 'get_tree_version', 'get_video', 'get_voice', 'save_tree', 'save_voice']);
+  const tries = [[b.id, A.p_password], [HOME, A.p_password], [a.id, HOME_PASSWORD], [b.id, ''], [b.id, null], [null, A.p_password], ['', A.p_password], ['f-0000000000000000', A.p_password]];
+  await Promise.all(functions.flatMap(({ name, args }) => tries.map(async ([p_id, p_password]) => {
+    const all = { ...rest, p_id, p_password };
+    const r = await refused('wrong_password', name, Object.fromEntries(args.map(x => { assert.ok(x in all, x); return [x, all[x]]; })));
+    assert.equal(r.status, 403);
+  })));
+  assert.deepEqual(await stored(b.id), beforeB);
+  assert.deepEqual(await stored(HOME), beforeHome);
+  assert.equal((await ok('get_tree', b.key)).name, B.p_name);
+});
+
+test('a wrong password and a tree that does not exist look the same', async () => {
+  const b = await family(B);
+  const times = [], bodies = [];
+  for (const p_id of [b.id, 'f-0123456789abcdef']) {
+    const from = performance.now();
+    bodies.push((await db.rpc('get_tree', { p_id, p_password: 'parola-sbagliata' })).body);
+    times.push(performance.now() - from);
+  }
+  assert.deepEqual(bodies[0], bodies[1]);
+  assert.ok(times.every(t => t >= 1000), String(times));
+});
+
+test('a new family gets the basic plan', async () => {
+  const a = await family(A);
+  assert.match(a.id, /^f-[0-9a-f]{16}$/);
+  const tree = await ok('get_tree', a.key);
+  assert.deepEqual(tree.data, sampleTree());
+  assert.deepEqual([tree.name, tree.features, tree.adds, tree.max_tree_bytes, tree.story, tree.places], [A.p_name, [], [], LIMIT, null, null]);
+  assert.equal(await ok('get_video', a.key), null);
+  assert.deepEqual(await ok('film_access', a.key), { see: false, add: false, max_bytes: 0 });
+  await refused('not_in_plan', 'save_voice', { ...a.key, p_mime: 'audio/mp4', p_audio: AUDIO });
+  const row = (await db.sql('select * from family_private.families where tree_id = $1', [a.id]))[0];
+  assert.equal(row.notice_version, '2027-01');
+  assert.ok(!JSON.stringify(row).includes(A.p_password) && !JSON.stringify(row).includes(A.p_recovery));
+});
+
+test('the story, places and video of one family never reach another', async () => {
+  const a = await family(A);
+  await db.sql(`select family_private.set_plan($1, 'fondatori')`, [a.id]);
+  const tree = await ok('get_tree', a.key);
+  assert.ok(tree.features.includes('story'));
+  assert.deepEqual([tree.story, tree.places], [null, null]);
+  assert.equal(await ok('get_video', a.key), null);
+  const voice = await one('select id from family_private.voices where tree_id = $1 limit 1', [HOME]);
+  assert.equal(await ok('get_voice', { ...a.key, p_voice: voice }), null);
+});
+
+test('an invite works once, for 30 days', async () => {
+  const code = await invite();
+  assert.match(code, /^[0-9a-f]{32}$/);
+  assert.equal(await one(`select count(*)::int from family_private.invites i where i::text like '%' || $1 || '%'`, [code]), 0);
+  assert.equal(await one(`select expires_at between now() + interval '29 days 23 hours' and now() + interval '30 days' from family_private.invites order by expires_at desc limit 1`), true);
+  assert.equal(await ok('check_invite', { p_invite: code }), 'ok');
+  assert.equal((await create(code, A)).status, 200);
+  assert.equal(await ok('check_invite', { p_invite: code }), 'used');
+  const trees = await one('select count(*) from public.trees');
+  await refused('invite_invalid', 'create_family', { p_invite: code, ...B, p_data: sampleTree(), p_notice: '2027-01' });
+
+  const old = await invite();
+  await db.sql(`update family_private.invites set expires_at = now() where hash = sha256(convert_to($1, 'UTF8'))`, [old]);
+  assert.equal(await ok('check_invite', { p_invite: old }), 'expired');
+  for (const p_invite of [old, '0'.repeat(32), '', null])
+    await refused('invite_invalid', 'create_family', { p_invite, ...A, p_data: sampleTree(), p_notice: '2027-01' });
+  for (const p_invite of ['0'.repeat(32), '', null]) assert.equal(await ok('check_invite', { p_invite }), 'unknown');
+  assert.equal(await one('select count(*) from public.trees'), trees);
+});
+
+test('the same request sent again gives the same tree', async () => {
+  const code = await invite();
+  const first = await create(code, A);
+  assert.equal(first.status, 200);
+  assert.deepEqual(await create(code, A), first);
+  for (const change of [{ p_password: 'un-altra-parola' }, { p_recovery: B.p_recovery }, { p_password: null }, { p_recovery: null }])
+    assert.equal((await create(code, A, change)).body.message, 'invite_invalid');
+});
+
+// holds rows for a moment, so that two other connections wait on them together
+async function together(lock, ...calls) {
+  const held = db.sql(`begin; ${lock} for update; select pg_sleep(1); commit`);
+  await new Promise(r => setTimeout(r, 200));
+  const answers = Promise.all(calls.map(async (call, i) => { await new Promise(r => setTimeout(r, i * 150)); return call(); }));
+  await new Promise(r => setTimeout(r, 500));
+  const waiting = await one(`select count(distinct pid)::int from pg_locks where not granted`);
+  await held;
+  assert.equal(waiting, calls.length, 'the calls did not overlap');
+  return answers;
+}
+
+test('two people using one invite at the same moment create one tree', async () => {
+  const code = await invite();
+  const trees = await one('select count(*)::int from public.trees');
+  const lock = c => `select 1 from family_private.invites where hash = sha256('${c}')`;
+  const r = await together(lock(code), () => create(code, A), () => create(code, B));
+  assert.deepEqual(r.map(x => x.status).sort(), [200, 400]);
+  assert.equal(r.find(x => x.status === 400).body.message, 'invite_invalid');
+  assert.equal(await one('select count(*)::int from public.trees'), trees + 1);
+
+  const again = await invite();
+  const same = await together(lock(again), () => create(again, A), () => create(again, A));
+  assert.equal(same[0].status, 200);
+  assert.deepEqual(same[0], same[1]);
+});
+
+test('passwords: 10 characters to 72 bytes', async () => {
+  const code = await invite();
+  const euro = '€'.repeat(24);   // 72 bytes
+  for (const p_password of ['123456789', 'x'.repeat(73), euro + 'x', '', null])
+    assert.equal((await create(code, A, { p_password })).body.message, 'invalid_password', String(p_password));
+  assert.equal(await ok('check_invite', { p_invite: code }), 'ok');
+  for (const p_password of ['1234567890', 'x'.repeat(72), euro]) {
+    const a = await family({ ...A, p_password });
+    await ok('get_tree_version', a.key);
+  }
+});
+
+test('names, codes and trees that are not valid create nothing', async () => {
+  const code = await invite();
+  const wrong = async (message, change) => assert.equal((await create(code, A, change)).body.message, message, JSON.stringify(change).slice(0, 80));
+  for (const p_name of ['', '   ', null, 'x'.repeat(61), 'Pro\nvetti', 'Pro\u0085vetti', 'Pro\u202evetti']) await wrong('invalid_family', { p_name });
+  for (const p_recovery of ['', null, 'AAAABBBBCCCCDDDDEEE', 'AAAABBBBCCCCDDDDEEE0', A.p_recovery.toLowerCase(), A.p_recovery + '\n']) await wrong('invalid_family', { p_recovery });
+  for (const p_notice of ['', null]) await wrong('invalid_family', { p_notice });
+  for (const p_data of [null, {}, [], 'x', { persons: {}, unions: [] }, { persons: { p1: {} } }]) await wrong('invalid_tree', { p_data });
+  await wrong('tree_too_big', { p_data: await treeOf(LIMIT + 1) });
+  assert.equal(await ok('check_invite', { p_invite: code }), 'ok');
+  const long = await create(code, A, { p_name: `  ${'è'.repeat(60)} `, p_data: await treeOf(LIMIT) });
+  assert.equal(long.status, 200);
+  assert.equal(await one('select name from family_private.families where tree_id = $1', [long.body]), 'è'.repeat(60));
+});
+
+test('the recovery code changes password and name, of its own family only', async () => {
+  const a = await family(A), b = await family(B);
+  const beforeB = await stored(b.id), beforeHome = await stored(HOME);
+  const calls = { reset_password: { p_password: 'parola-tutta-nuova' }, rename_family: { p_name: 'Rubata' }, delete_family: {} };
+  await Promise.all(Object.entries(calls).flatMap(([name, more]) =>
+    [[b.id, A.p_recovery], [b.id, ''], [b.id, null], ['f-0123456789abcdef', A.p_recovery], [null, A.p_recovery], [null, null], ...name === 'delete_family' ? [] : [[HOME, A.p_recovery], [HOME, null]]]
+      .map(async ([p_id, p_recovery]) => {
+        const from = performance.now();
+        await refused('wrong_recovery', name, { p_id, p_recovery, ...more });
+        assert.ok(performance.now() - from >= 1000);
+      })));
+  assert.deepEqual(await stored(b.id), beforeB);
+  assert.deepEqual(await stored(HOME), beforeHome);
+
+  const code = { p_id: a.id, p_recovery: A.p_recovery };
+  for (const p_password of ['123456789', 'x'.repeat(73), null]) await refused('invalid_password', 'reset_password', { ...code, p_password });
+  await ok('get_tree_version', a.key);
+  await ok('reset_password', { ...code, p_password: 'parola-tutta-nuova' });
+  await refused('wrong_password', 'get_tree', a.key);
+  await ok('get_tree', { p_id: a.id, p_password: 'parola-tutta-nuova' });
+  await refused('invalid_family', 'rename_family', { ...code, p_name: ' ' });
+  assert.equal(await ok('rename_family', { ...code, p_name: ' Campioni ' }), 'Campioni');
+  assert.equal((await ok('get_tree', { p_id: a.id, p_password: 'parola-tutta-nuova' })).name, 'Campioni');
+});
+
+test('the owner can change the first password by hand, as 002 explains', async () => {
+  const change = pw => db.sql(`update family_private.families set hash = family_private.password_hash($2) where tree_id = $1`, [HOME, pw]);
+  await change('parola-cambiata-a-mano');
+  await refused('wrong_password', 'get_tree_version', home);
+  await ok('get_tree_version', { ...home, p_password: 'parola-cambiata-a-mano' });
+  await change(HOME_PASSWORD);
+});
+
+test('deleting a family removes all of it and nothing else', async () => {
+  const code = await invite();
+  const id = (await create(code, A)).body, a = { p_id: id, p_password: A.p_password }, b = await family(B);
+  await db.sql(`select family_private.set_plan(x, 'fondatori') from unnest($1::text[]) x`, [[id, b.id]]);
+  for (const key of [a, b.key]) {
+    await ok('save_voice', { ...key, p_mime: 'audio/mp4', p_audio: AUDIO });
+    await ok('save_tree', { ...key, p_data: { ...sampleTree(), persons: { p1: { id: 'p1', name: 'Solo Uno' } } } });
+  }
+  await db.sql(`insert into family_private.story (tree_id, html) values ($1, 'x')`, [id]);
+  const beforeB = await stored(b.id), beforeHome = await stored(HOME);
+  const remove = { p_id: id, p_recovery: A.p_recovery };
+
+  await db.sql(`insert into storage.objects (bucket_id, name) values ('ricordi', $1)`, [id + '/film.mp4']);
+  await refused('has_films', 'delete_family', remove);
+  await db.sql(`delete from storage.objects where name = $1`, [id + '/film.mp4']);
+  await db.sql(`insert into storage.objects (bucket_id, name) values ('ricordi', $1)`, [b.id + '/film.mp4']);
+  await ok('delete_family', remove);
+
+  for (const [table, column] of [['public.trees', 'id'], ...['history', 'news', 'voices', 'families', 'story', 'places', 'video', 'invites'].map(t => ['family_private.' + t, 'tree_id'])])
+    assert.equal(await one(`select count(*)::int from ${table} where ${column} = $1`, [id]), 0, table);
+  assert.equal(beforeB.voices.length, 1);
+  assert.deepEqual(await stored(b.id), beforeB);
+  await refused('wrong_password', 'get_tree', a);
+  // the spent invite does not come back to life
+  assert.equal(await ok('check_invite', { p_invite: code }), 'used');
+  assert.equal((await create(code, A)).body.message, 'invite_invalid');
+
+  for (const p_recovery of [A.p_recovery, '', null]) await refused('protected_tree', 'delete_family', { p_id: HOME, p_recovery });
+  await db.sql(`update family_private.families set recovery_hash = sha256('AAAABBBBCCCCDDDDEEEE') where tree_id = $1`, [HOME]);
+  await refused('protected_tree', 'delete_family', { p_id: HOME, p_recovery: A.p_recovery });
+  await db.sql(`update family_private.families set recovery_hash = null where tree_id = $1`, [HOME]);
+  assert.deepEqual(await stored(HOME), beforeHome);
+});
+
+test('something saved while a family is deleted does not stay behind', async () => {
+  const a = await family(A);
+  await db.sql(`select family_private.set_plan($1, 'fondatori')`, [a.id]);
+  const left = () => one(`select (select count(*) from family_private.voices where tree_id = $1)::int + (select count(*) from family_private.history where tree_id = $1)::int
+    + (select count(*) from public.trees where id = $1)::int`, [a.id]);
+  const r = await together(`select 1 from public.trees t, family_private.families f where t.id = '${a.id}' and f.tree_id = t.id`,
+    () => db.rpc('save_voice', { ...a.key, p_mime: 'audio/mp4', p_audio: AUDIO }),
+    () => db.rpc('delete_family', { p_id: a.id, p_recovery: A.p_recovery }),
+    () => db.rpc('save_tree', { ...a.key, p_data: { ...sampleTree(), nextP: 99 } }));
+  assert.equal(r[1].status, 200, JSON.stringify(r));
+  assert.equal(await left(), 0);
+});
+
+test('each family keeps its own earlier versions', async () => {
+  const a = await family(A), b = await family(B);
+  const save = (who, n) => ok('save_tree', { ...who.key, p_data: { ...sampleTree(), persons: { p1: { id: 'p1', name: 'Versione ' + n } } } });
+  for (let n = 1; n <= 5; n++) await save(b, n);
+  const beforeB = await stored(b.id), beforeHome = await stored(HOME);
+  for (let n = 1; n <= 35; n++) await save(a, n);
+  const names = (await stored(a.id)).history.map(h => h.data.persons.p1.name);
+  assert.deepEqual(names, Array.from({ length: 30 }, (_, i) => 'Versione ' + (i + 5)));
+  assert.equal(beforeB.history.length, 5);
+  assert.deepEqual(await stored(b.id), beforeB);
+  assert.deepEqual(await stored(HOME), beforeHome);
+
+  // after a richer plan has expired, its copies stay
+  await db.sql(`select family_private.set_plan($1, 'fondatori', now() - interval '1 day')`, [a.id]);
+  for (let n = 36; n <= 40; n++) await save(a, n);
+  assert.equal((await stored(a.id)).history.length, 35);
+
+  // a great many changes in one family do not push out the news of another
+  await db.sql(`insert into family_private.news (tree_id, at, events) select $1, now(), '[]' from generate_series(1, 400)`, [a.id]);
+  await save(a, 41);
+  assert.equal((await stored(a.id)).news.length, 300);
+  assert.deepEqual(await stored(b.id), beforeB);
+});
+
+test('a tree too big can shrink but not grow', async () => {
+  const a = await family(A);
+  const save = async (bytes, more) => db.rpc('save_tree', { ...a.key, p_data: { ...await treeOf(bytes), ...more } });
+  const before = await stored(a.id);
+  assert.equal((await save(LIMIT + 1)).body.message, 'tree_too_big');
+  assert.deepEqual(await stored(a.id), before);
+  assert.equal((await save(LIMIT)).status, 200);
+  await db.sql('update public.trees set data = $2 where id = $1', [a.id, await treeOf(LIMIT + 1000)]);
+  assert.equal((await save(LIMIT + 1001)).body.message, 'tree_too_big');
+  assert.equal((await save(LIMIT + 1000, { nextP: 99 })).status, 200);
+  assert.equal((await save(LIMIT + 500)).status, 200);
+  assert.equal((await save(LIMIT + 501)).body.message, 'tree_too_big');
+  for (const p_data of [null, {}, { persons: {}, unions: [] }]) await refused('invalid_tree', 'save_tree', { ...a.key, p_data });
+  await ok('save_tree', { ...home, p_data: await treeOf(LIMIT * 2) });   // no limit for the first family
+});
+
+test('an expired plan still shows what was added, but nothing new', async () => {
+  const a = await family(A);
+  const plan = (name, until) => db.sql('select family_private.set_plan($1, $2, $3)', [a.id, name, until]);
+  const add = () => db.rpc('save_voice', { ...a.key, p_mime: 'audio/mp4', p_audio: AUDIO });
+  await plan('fondatori', new Date(Date.now() + 3600e3));
+  const p_voice = (await add()).body;
+  assert.equal((await ok('get_tree', a.key)).max_tree_bytes, null);
+
+  await plan('fondatori', new Date(Date.now() - 1000));
+  const tree = await ok('get_tree', a.key);
+  assert.deepEqual([tree.features.length, tree.adds, tree.max_tree_bytes], [5, [], LIMIT]);
+  assert.equal((await ok('get_voice', { ...a.key, p_voice })).audio, AUDIO);
+  assert.equal((await add()).body.message, 'not_in_plan');
+  assert.deepEqual(await ok('film_access', a.key), { see: true, add: false, max_bytes: 0 });
+  assert.equal((await db.sql('select (family_private.limits($1)).*', [a.id]))[0].max_versions, 300);
+
+  // a feature given on its own does not expire, but it needs the space of a plan
+  await db.sql(`update family_private.families set features = '{voice}' where tree_id = $1`, [a.id]);
+  assert.deepEqual((await ok('get_tree', a.key)).adds, ['voice']);
+  assert.equal((await add()).body.message, 'voices_full');
+
+  await plan('base', null);
+  for (const args of [[a.id, 'inventato'], [a.id, null], ['f-0123456789abcdef', 'base'], [null, 'base']])
+    await assert.rejects(db.sql('select family_private.set_plan($1, $2)', args), /unknown_(plan|tree)/);
+  await assert.rejects(db.sql(`select family_private.limits('f-0123456789abcdef')`), /unknown_tree/);
+});
+
+test('the space for recordings is counted for each family', async () => {
+  const a = await family(A);
+  await db.sql(`select family_private.set_plan($1, 'fondatori')`, [a.id]);
+  const add = key => db.rpc('save_voice', { ...key, p_mime: 'audio/mp4', p_audio: AUDIO });
+  await db.sql(`insert into family_private.voices (tree_id, mime, audio) values ($1, 'audio/mp4', convert_to(repeat('x', 299999800), 'UTF8'))`, [HOME]);
+  assert.equal((await add(home)).body.message, 'voices_full');
+  assert.equal((await add(a.key)).status, 200);
+  await db.sql(`delete from family_private.voices where tree_id = $1 and octet_length(audio) > 1000000`, [HOME]);
+  await refused('invalid_voice', 'save_voice', { ...a.key, p_mime: null, p_audio: AUDIO });
+  await refused('invalid_voice', 'save_voice', { ...a.key, p_mime: 'audio/mp4', p_audio: null });
+});
+
+test('the web key reaches nothing but the public functions', async () => {
+  for (const role of ['anon', 'authenticated']) {
+    for (const table of ['public.trees', ...TABLES.map(t => 'family_private.' + t)])
+      for (const todo of [`select from ${table}`, `delete from ${table}`])
+        await assert.rejects(db.sql(`begin; set local role ${role}; ${todo}; commit`), /permission denied/, `${role}: ${todo}`);
+    await assert.rejects(db.sql(`begin; set local role ${role}; select family_private.new_invite('x'); commit`), /permission denied/);
+  }
+  // also without the closed schema in the way
+  const open = await db.sql(`
+    select r.role, c.oid::regclass::text as what from pg_class c, (values ('anon'), ('authenticated')) r(role)
+     where (c.relnamespace = 'family_private'::regnamespace or c.oid = 'public.trees'::regclass) and c.relkind in ('r', 'v', 'S')
+       and case when c.relkind = 'S' then has_sequence_privilege(r.role, c.oid, 'usage, select, update')
+                else has_table_privilege(r.role, c.oid, 'select, insert, update, delete, truncate, references, trigger') end
+    union all
+    select r.role, p.oid::regprocedure::text from pg_proc p, (values ('anon'), ('authenticated')) r(role)
+     where p.pronamespace = 'family_private'::regnamespace and has_function_privilege(r.role, p.oid, 'execute')`);
+  assert.deepEqual(open, []);
+  const tables = await db.sql(`select relname, relrowsecurity from pg_class where relnamespace = 'family_private'::regnamespace and relkind = 'r'`);
+  assert.deepEqual(tables.map(t => t.relname).sort(), [...TABLES].sort());
+  assert.ok(tables.every(t => t.relrowsecurity), JSON.stringify(tables));
+  const functions = await db.sql(`select proname, prosecdef, proconfig, proacl::text as acl from pg_proc where pronamespace = 'public'::regnamespace`);
+  assert.deepEqual(functions.map(f => f.proname).sort(), ['check_invite', 'create_family', 'delete_family', 'film_access', 'get_news', 'get_tree',
+    'get_tree_version', 'get_video', 'get_voice', 'rename_family', 'reset_password', 'save_tree', 'save_voice']);
+  for (const f of functions) {
+    assert.ok(f.prosecdef && f.proconfig?.includes('search_path=""'), f.proname);
+    assert.ok(!/[{,]=X/.test(f.acl), `${f.proname} is open to everyone: ${f.acl}`);
+  }
+});
+
+test('calls are answered like the real web API', async () => {
+  const r = await db.rpc('get_tree', { p_id: HOME, p_password: '' });
+  assert.equal(r.status, 403);
+  assert.deepEqual(Object.keys(r.body).sort(), ['code', 'details', 'hint', 'message']);
+  assert.equal((await db.rpc('not_a_function', {})).status, 404);
+  assert.equal((await db.rpc('check_invite', { p_invite: 'x', p_password: 'x' })).status, 404);
+  assert.equal((await db.rpc('new_invite', { p_note: 'x' })).status, 404);
+  assert.equal((await db.rpc('save_tree', { ...home, p_data: {} })).status, 400);
+});

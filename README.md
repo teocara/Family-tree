@@ -22,7 +22,8 @@ It serves `index.html` and deploys on every push to `main`.
 ## Files
 
 - `index.html` — the entire app (UI, layout engine, Supabase sync).
-- `supabase/family-password.sql` — password, reading, saving and backups.
+- `supabase/migrations/` — the database, in numbered steps: password, reading, saving and
+  backups (`001`), then separate families, plans and invites (`002`).
 - `.github/workflows/check-lock.yml` — daily check that nothing is readable
   without the password; it also keeps the free Supabase project awake.
 
@@ -72,7 +73,7 @@ keeps only the year of birth (`hideExactBirths()`).
 
 Seeing and saving the tree both need the family password. The page contains no
 family data: it calls `get_tree()`, `get_tree_version()` and `save_tree()`, which
-check the password in the database (`supabase/family-password.sql`). A bcrypt
+check the password in the database (`supabase/migrations/`). A bcrypt
 hash and the text of the story page live in the private schema
 `family_private`; the `trees` table is closed to the web key. The password and
 family data must never be committed to a public repository.
