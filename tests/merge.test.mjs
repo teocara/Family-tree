@@ -57,5 +57,6 @@ test('a tree gets its format number, and a newer one is recognised', () => {
   const newer = app.migrate(tree({ format: 2 }));
   assert.equal(newer.format, 2);
   assert.equal(app.treeTooNew(newer), true);
+  for (const format of ['v2', '1', {}, true, 1.5]) assert.equal(app.treeTooNew(app.migrate(tree({ format }))), true, String(format));
   assert.throws(() => app.migrate({ persons: {} }));
 });

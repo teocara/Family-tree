@@ -217,7 +217,7 @@ test('shared links lead back to the same family', () => device({}, async page =>
   assert.equal(await page.evaluate(() => familyUrl('', 'f-0123456789abcdef')), url + '?f=f-0123456789abcdef');
 }));
 
-for (const query of ['?f=f-0123', '?f=', '?f', '?f=prova', '?f=famiglia-principale', '?f=F-0123456789ABCDEF', '?f=f-0123456789abcdef0']) {
+for (const query of ['?f%3Df-0123456789abcdef', '?F=f-0123456789abcdef', '?f-0123456789abcdef', '?amp;f=f-0123456789abcdef', '?f%253Df-0123456789abcdef', '?x=%E0%A4%A&F=f-01', '?f=f-0123', '?f=', '?f', '?f=prova', '?f=famiglia-principale', '?f=F-0123456789ABCDEF', '?f=f-0123456789abcdef0']) {
   test(`a link cut short (${query}) says so and asks nothing`, () => device({}, async page => {
     await goto(page);   // a device that knows the first family
     await page.evaluate(p => { localStorage.albero_password = p; }, HOME_PASSWORD);
@@ -347,6 +347,7 @@ test('a refused save leaves the changes of the others on the screen', () => devi
   assert.equal(await page.evaluate(() => 'p3' in data.persons && $id('inner').textContent.includes('Zeno')), true);
 }));
 
+const DOWNLOAD = 'Scarica una copia di sicurezza';
 const NEWER = 'Ricarica la pagina: l\'app è stata aggiornata.';
 test('a tree written by a newer app is shown but not saved', () => device({}, async page => {
   const id = await newFamily('Provetti', { ...treeOfA(), format: 2, future: { a: 1 } });
@@ -354,7 +355,7 @@ test('a tree written by a newer app is shown but not saved', () => device({}, as
   assert.equal((await people(page)).length, 2);
   calls = [];
   await page.evaluate(async () => { data.persons.p1.note = 'mia'; markDirty(); await saveTree(); });
-  assert.equal(await toastText(page), NEWER);
+  assert.equal(await toastText(page), NEWER + DOWNLOAD);
   assert.ok(!calls.includes('save_tree'));
   const [{ data }] = await db.sql('select data from public.trees where id = $1', [id]);
   assert.deepEqual([data.format, data.future, data.persons.p1.note], [2, { a: 1 }, undefined]);
@@ -365,7 +366,7 @@ test('a newer tree saved by others while this page is open stops the save too', 
   await enter(page, '?f=' + id, PASSWORD);
   await db.rpc('save_tree', { p_id: id, p_password: PASSWORD, p_data: { ...treeOfA(), format: 2 } });
   await page.evaluate(async () => { data.persons.p1.note = 'mia'; markDirty(); await saveTree(); });
-  assert.equal(await toastText(page), NEWER);
+  assert.equal(await toastText(page), NEWER + DOWNLOAD);
   assert.equal(await page.evaluate(() => data.persons.p1.note), 'mia');
   const [{ data }] = await db.sql('select data from public.trees where id = $1', [id]);
   assert.deepEqual([data.format, data.persons.p1.note], [2, undefined]);
@@ -383,6 +384,111 @@ test('a database without plans: everything for the first family, nothing for the
   assert.deepEqual(await names(page), [HOME_TITLE, HOME_TITLE]);
   await enter(page, ofA(), PASSWORD);
   assert.deepEqual(await sets(), [[], []]);
+}));
+
+for (const query of ['?fbclid=IwAR0f-3a9Bcf-f-12_f-00aabbccdd', '?utm_source=f&utm_campaign=f-35', '?x=%E0%A4%A', '?x=100%', '?']) {
+  test(`the first family's link may carry other things (${query})`, () => device({}, async page => {
+    await goto(page, query); await locked(page);
+    assert.equal(await page.evaluate(() => TREE_ID), HOME);
+  }));
+}
+
+test('without room for the copy the page says so, and never touches the other family', () => device({}, async page => {
+  const id = await newFamily('Pesanti'), B = '?f=' + id;
+  await enter(page, B, PASSWORD);
+  await page.evaluate(async () => { data.persons.p1.photo = 'A'.repeat(2.9e6); markDirty(); await saveTree(); });
+  const copy = (await stored(page))['albero_v4:' + id];
+  assert.ok(copy.length > 2.9e6);
+  await enter(page, '', HOME_PASSWORD);
+  await page.evaluate(() => { data.persons.p1.photo = 'A'.repeat(2.6e6); markDirty(); });
+  const WARNING = /solo in questa pagina aperta: non chiuderla\.Scarica una copia di sicurezza$/;
+  const check = async () => {
+    await page.evaluate(() => saveTree());
+    assert.match(await toastText(page), WARNING);
+    assert.doesNotMatch(await toastText(page), /conservata|Ricarica/);
+    assert.equal(await page.evaluate(() => dirty), true);
+    const now = await stored(page);
+    assert.ok(now['albero_v4:' + id] === copy && !('albero_v4' in now));
+  };
+  offline = true; await check(); offline = false;
+  for (const message of ['tree_too_big', 'x']) { override = name => name === 'save_tree' ? { status: 400, body: { message } } : null; await check(); }
+  override = null;
+  await page.evaluate(() => { data.format = 2; }); await check();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#toast .toast-action')]);
+  assert.equal(file.suggestedFilename(), 'albero-famiglia.json');
+}));
+
+// the others save with a newer app, just before this page saves
+async function newerMeanwhile(id, data = treeOfA()) {
+  const { status } = await db.rpc('save_tree', { p_id: id, p_password: PASSWORD, p_data: { ...data, format: 2 } });
+  assert.equal(status, 200);
+}
+for (const when of ['before', 'during']) {
+  test(`a memory survives a newer tree found ${when} the upload`, () => device({}, async page => {
+    const id = await newFamily('Ricordi');
+    override = async (name, args) => {
+      if (name === 'save_voice') { await newerMeanwhile(id); return { status: 200, body: 'voce-1' }; }
+      if (name !== 'get_tree') return null;
+      const r = await db.rpc(name, args); Object.assign(r.body, { features: ['voice'], adds: ['voice'] }); return r;
+    };
+    await enter(page, '?f=' + id, PASSWORD);
+    await page.evaluate(() => { memOf('p1', true); recKeep(new Blob([new Uint8Array(300)], { type: 'audio/mp4' })); memo.text = 'due parole'; drawMemories(); });
+    if (when === 'before') await newerMeanwhile(id);
+    calls = [];
+    await page.click('#memo-save');
+    await page.waitForFunction(() => document.getElementById('toast').textContent.startsWith('Ricarica la pagina'));
+    await page.waitForFunction(() => !memo.busy);
+    assert.equal(calls.includes('save_voice'), when === 'during');
+    assert.ok(!calls.includes('save_tree'));
+    assert.equal(await page.inputValue('#memo-text'), 'due parole');
+    assert.equal(await page.isVisible('.rec audio'), true);
+    assert.equal(await page.evaluate(() => rec.blob.size), 300);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click('#toast .toast-action')]);
+    assert.equal(file.suggestedFilename(), 'ricordo.m4a');
+  }));
+}
+
+test('a newer tree also stops an answer and the removal of a memory', () => device({}, async page => {
+  const tree = treeOfA(); tree.persons.p1.mem = [{ id: 'm1', t: 'da tenere' }]; delete tree.persons.p2.birth;
+  for (const act of ['dropMemory("p1","m1")', 'saveAnswer("p2","birth","1950")']) {
+    const id = await newFamily('Risposte', tree);
+    await enter(page, '?f=' + id, PASSWORD);
+    await newerMeanwhile(id, tree);
+    await page.evaluate(act);
+    assert.equal(await toastText(page), NEWER, act);
+    assert.deepEqual(await page.evaluate(() => [dirty, data.persons.p1.mem.length, data.persons.p2.birth ?? null]), [false, 1, null]);
+  }
+}));
+
+test('giving up at the password box still shows the changes of the others', () => device({}, async page => {
+  const id = await newFamily('Rinunce');
+  await enter(page, '?f=' + id, PASSWORD);
+  const theirs = treeOfA(); theirs.persons.p3 = { id: 'p3', name: 'Zeno Este' }; theirs.unions[0].children.push('p3'); theirs.nextP = 4;
+  await db.rpc('save_tree', { p_id: id, p_password: PASSWORD, p_data: theirs });
+  override = name => name === 'save_tree' ? { status: 400, body: { message: 'wrong_password' } } : null;
+  await page.evaluate(() => { data.persons.p1.note = 'mia'; markDirty(); saveTree(); });
+  await page.waitForSelector('#ov-pw.open');
+  await page.evaluate(() => closePw(null));
+  await page.waitForFunction(() => !saving);
+  assert.equal(await page.evaluate(() => $id('inner').textContent.includes('Zeno')), true);
+}));
+
+test('places go away when the answer has none, and every place of another family is shown', () => device({}, async page => {
+  const id = await newFamily('Luoghi');
+  await grant(id, ['places']);
+  await db.sql('insert into family_private.places (tree_id, list) values ($1, $2)', [id, JSON.stringify([{ area: 'mondo', name: 'Portoprova', lat: 40, lon: 20 }, { area: 'po', name: 'Borgofinto', lat: 45, lon: 10 }, { name: 'Villaprova', lat: 41, lon: 12 }])]);
+  await enter(page, '?f=' + id, PASSWORD);
+  await page.evaluate(() => showSection('mappa'));
+  assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('.pin').length, [...document.querySelectorAll('.places .name')].map(e => e.textContent)]), [3, ['Portoprova', 'Borgofinto', 'Villaprova']]);
+  await grant(id, []);
+  await page.evaluate(() => refreshTree());
+  assert.equal(await page.evaluate(() => places), null);
+}));
+
+test('a family named just "Famiglia" is not called so twice', () => device({}, async page => {
+  await goto(page); await locked(page);
+  await page.evaluate(() => setFamily(' famiglia '));
+  assert.deepEqual([...await names(page), await page.title()], [NO_NAME, NO_NAME, NO_NAME]);
 }));
 
 test('a plan changed meanwhile is applied by Aggiorna', () => device({}, async page => {

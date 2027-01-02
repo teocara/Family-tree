@@ -15,7 +15,7 @@ function drawMap(){
   const ns='http://www.w3.org/2000/svg', el=(t,a={},...k)=>{ const e=document.createElementNS(ns,t); for(const n in a) e.setAttribute(n,a[n]); e.append(...k); return e; };
   const curve=pts=>pts.map((p,i)=>i?(()=>{ const a=pts[i-1], b=pts[i-2]||a, c=pts[i+1]||p; return `C${a[0]+(p[0]-b[0])/6} ${a[1]+(p[1]-b[1])/6} ${p[0]-(c[0]-a[0])/6} ${p[1]-(c[1]-a[1])/6} ${p[0]} ${p[1]}`; })():`M${p[0]} ${p[1]}`).join('');
   const show=(area,title,lead)=>{
-    const v=VIEWS[area], list=places.filter(p=>p.area===area), svg=el('svg',{viewBox:`0 0 ${v.w} ${v.h}`,class:'map'+(area==='mondo'?' world':''),role:'group','aria-label':title}), ul=bk('ul','places');
+    const v=VIEWS[area], list=places.filter(p=>p.area===area||TREE_ID!==HOME_TREE), svg=el('svg',{viewBox:`0 0 ${v.w} ${v.h}`,class:'map'+(area==='mondo'?' world':''),role:'group','aria-label':title}), ul=bk('ul','places');
     const pick=(i,scroll)=>{ [svg.querySelectorAll('.pin'),ul.children].forEach(s=>[...s].forEach(e=>e.classList.toggle('on',e.dataset.i===String(i)))); if(scroll) ul.querySelector(`[data-i="${i}"]`).scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'}); else svg.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'}); };
     if(area==='mondo') svg.append(el('path',{d:LAND,class:'land'}));
     else {
@@ -36,7 +36,7 @@ function drawMap(){
     return [bk('h3','',title),bk('p','lead',lead),bk('div','map-side',bk('div','',svg,bk('p','map-credit',area==='po'?'Disegno indicativo'+(list.some(p=>p.approx)?': la posizione di '+itList(list.filter(p=>p.approx).map(p=>p.name))+' è approssimata.':'.')+' Il corso del Po è semplificato da OpenStreetMap.':'Contorni: Natural Earth.')),ul)];
   };
   box.replaceChildren(...head,bk('p','lead','Tocca un luogo per sapere che cosa vi è successo. I nomi compaiono quando il luogo è scritto nella nota della persona.'),
-    // the close-up of the river and its words belong to the first family
+    // the close-up of the river and its words belong to the first family: the others have one map for every place
     ...TREE_ID!==HOME_TREE?show('mondo','Nel mondo','I luoghi dove la famiglia è nata, ha vissuto o vive.'):[...show('po','Lungo il Po','Sei secoli in quaranta chilometri: i numeri seguono gli spostamenti della famiglia.'),...show('mondo','E poi il mondo','Dove le ultime generazioni sono nate, vivono o hanno trovato famiglia.')]);
 }
 

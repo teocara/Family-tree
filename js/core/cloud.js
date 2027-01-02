@@ -6,7 +6,7 @@ function clone(o){return JSON.parse(JSON.stringify(o));}
 // saves it: it would not know what it is changing.
 const FORMAT=1;
 function migrate(d){ if(!d||!d.unions||!d.persons) throw new Error('Albero non valido'); d.format??=1; return d; }
-const treeTooNew=d=>d.format>FORMAT;
+const treeTooNew=d=>!Number.isInteger(d.format)||d.format>FORMAT;   // a format it cannot read is newer too
 
 // ── Supabase REST helpers ──────────────────────────────────────
 function sbHeaders(){

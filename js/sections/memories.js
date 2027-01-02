@@ -183,8 +183,19 @@ function memoForm(){
   };
   return f;
 }
+// The tree now belongs to a newer app: the form stays as it is, to be taken away first
+function memoryTooNew(){
+  if(!treeTooNew(data)) return false;
+  render(); setS('Non salvato');
+  const more=rec.blob?' Prima scarica la registrazione e copia il testo: sono solo qui.':' Prima copia il testo del ricordo: è solo qui.';
+  toastAction(REFUSED.too_new+more,rec.blob&&(rec.film?'Scarica il video':'Scarica la registrazione'),()=>{
+    const a=document.createElement('a'); a.href=rec.url; a.download='ricordo.'+({'video/quicktime':'mov','video/3gpp':'3gp','audio/mp4':'m4a','audio/mpeg':'mp3'}[rec.blob.type]||rec.blob.type.split(/[/;]/)[1]); a.click();
+  },'err',30000);
+  return true;
+}
 async function saveMemory(){
-  if(treeTooNew(data)){ sayRefused('too_new'); return; }   // before sending a recording nobody could find
+  await takeLatest();
+  if(memoryTooNew()) return;                     // before sending a recording nobody could find
   let voice=null;
   if(rec.blob&&!memo.edit){
     const film=rec.film;
@@ -193,6 +204,7 @@ async function saveMemory(){
     voice=film?{s:rec.id,m:'video'}:{v:rec.id}; voices[rec.id]=rec.url;
   }
   await takeLatest();
+  if(memoryTooNew()) return;
   const P=data.persons, p=P[memo.pid], t=memo.text.trim(), by=memo.by.trim();
   if(!p){ toast('Questa persona non è più nell’albero','err'); return; }
   let old=null;
@@ -208,6 +220,7 @@ async function saveMemory(){
 async function dropMemory(pid,id){
   if(!confirm('Eliminare questo ricordo per tutti?')) return;
   await takeLatest();
+  if(treeTooNew(data)){ render(); sayRefused('too_new'); return; }
   const p=data.persons[pid]; if(!p?.mem?.some(m=>m.id===id)){ render(); return; }
   p.mem=p.mem.filter(m=>m.id!==id); if(!p.mem.length) delete p.mem;
   markDirty(); render(); await saveTree();

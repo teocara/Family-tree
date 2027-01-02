@@ -203,6 +203,7 @@ async function takeLatest(){
 }
 async function saveAnswer(pid,field,value){
   await takeLatest();
+  if(treeTooNew(data)){ render(); sayRefused('too_new'); return; }
   const p=data.persons[pid];
   if(!p||(field==='birth'&&yearOf(p.birth))){ render(); toast('Qualcun altro ha già risposto, grazie lo stesso!'); return; }
   p[field]=value; markDirty(); render();

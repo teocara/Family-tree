@@ -3,7 +3,7 @@
 const cleanFamilyName=s=>String(s??'').trim().replace(/^famiglia\s+/i,'');
 let familyTitle='';
 function setFamily(name){
-  const n=cleanFamilyName(name);
+  const n=cleanFamilyName(name).replace(/^famiglia$/i,'');   // named just "Famiglia": not twice
   familyTitle=n?'Albero della Famiglia '+n:'Albero di famiglia';
   document.title=n?'Albero Genealogico – Famiglia '+n:familyTitle;
   document.querySelectorAll('.lock h1,header h1').forEach(h=>{ h.textContent=familyTitle; });
@@ -45,7 +45,7 @@ function useRemote(remote){
   const {name,features:see,adds:add}=remote;
   setFamily(name||(TREE_ID===HOME_TREE?HOME_NAME:'')); setPlan(see,add); applyFeatures();
   if(TREE_ID!==HOME_TREE&&remote.updated_at) keep(FAMILY_KEY,JSON.stringify({name,features:see,adds:add}));
-  if(Array.isArray(remote.places)) places=remote.places;
+  places=Array.isArray(remote.places)?remote.places:null;
   newsAt=remote.news_at||null; newsDot();
   document.getElementById('story-body').innerHTML=remote.story||'<h2>La nostra storia</h2><p class="intro">La storia non è disponibile in questo momento.</p>';
 }

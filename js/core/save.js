@@ -32,7 +32,17 @@ const REFUSED={
   tree_too_big:"L'albero è troppo pesante: togli qualche foto e salva di nuovo.",
   too_new:"Ricarica la pagina: l'app è stata aggiornata.",
 };
-function sayRefused(code){ setS('Non salvato'); toastAction(REFUSED[code],null,null,'err',8000); }
+const ONLY_HERE='Le modifiche sono solo in questa pagina aperta: non chiuderla.';
+// The copy on this device could not be written (its space is shared by every family
+// opened here): what is in this page is all there is.
+function sayOnlyHere(why){ setS('Non salvato'); toastAction(why+' '+ONLY_HERE,'Scarica una copia di sicurezza',exportJSON,'err',30000); }
+function sayRefused(code,kept=true){
+  if(!kept){ sayOnlyHere(code==='too_new'?"L'app è stata aggiornata, ma non ricaricare ancora.":REFUSED[code]); return; }
+  setS('Non salvato');
+  // reloading would drop what was changed here
+  if(code==='too_new'&&dirty) toastAction(REFUSED[code],'Scarica una copia di sicurezza',exportJSON,'err',30000);
+  else toastAction(REFUSED[code],null,null,'err',8000);
+}
 let saving=false;
 async function saveTree(){
   if(saving||document.body.classList.contains('locked')) return;           // e.g. Ctrl+S while the password box is open
@@ -44,15 +54,16 @@ async function saveTreeNow(){
   const json=JSON.stringify(data);
   checkTreeSize(json);
   // Always keep a local backup copy too
-  try{ localStorage.setItem(STORAGE_KEY,json); }catch(_){}
+  let kept=false;
+  try{ localStorage.setItem(STORAGE_KEY,json); kept=true; }catch(_){}
 
-  if(treeTooNew(data)){ sayRefused('too_new'); return; }
+  if(treeTooNew(data)){ sayRefused('too_new',kept); return; }
   if(cloudOn()){
     const before=reloads;
     try{
       const saved=await cloudSaveMerged();
-      if(saved?.cancelled){ setS('Salvataggio annullato'); toast('Non salvato: le tue modifiche sono solo su questo dispositivo'); return; }
-      if(saved===null){ setS('Non salvato'); toast('Non salvato: serve la password di famiglia. Le modifiche sono ancora qui, premi 💾 Salva per riprovare','err'); return; }
+      if(saved?.cancelled){ if(!kept){ sayOnlyHere('Non salvato.'); return; } setS('Salvataggio annullato'); toast('Non salvato: le tue modifiche sono solo su questo dispositivo'); return; }
+      if(saved===null){ if(reloads!==before) render(); setS('Non salvato'); toast('Non salvato: serve la password di famiglia. Le modifiche sono ancora qui, premi 💾 Salva per riprovare','err'); return; }
       remoteUpdatedAt=saved.at; ownSave(saved.at);
       if(saved.added) render();
       if(saved.later){ setS('Modifiche non salvate'); toast('Salvato, ma hai cambiato ancora qualcosa: premi 💾 Salva'); return; }
@@ -61,7 +72,8 @@ async function saveTreeNow(){
       dismissUpdateBanner();
     }catch(e){
       if(reloads!==before) render();                                            // already merged with the others' changes
-      if(Object.hasOwn(REFUSED,e.code)){ sayRefused(e.code); return; }
+      if(Object.hasOwn(REFUSED,e.code)){ sayRefused(e.code,kept); return; }
+      if(!kept){ sayOnlyHere('Errore nel salvataggio cloud.'); return; }
       setS('Errore cloud');
       toast('Errore nel salvataggio cloud — copia locale conservata','err');
     }
