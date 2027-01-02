@@ -49,7 +49,7 @@ define. Inside functions that run later anything goes: the app starts in `js/boo
 If any of these files does not load, the app does not start and the lock screen says to reload
 (the small script at the top of `index.html`).
 
-**Version number.** Every `css` and `js` address ends in `?v=1`. At each release raise the
+**Version number.** Every `css` and `js` address ends in `?v=2`. At each release raise the
 number on all of them together, or a phone may mix old and new files.
 
 ## Adding a section
@@ -108,13 +108,13 @@ already calls.
 
 ## Inviting a family
 
-Before the first invitation:
+Only whoever runs the database can invite, one person per tree: that person creates it, chooses its
+password and shares the link with the relatives. `INVITES` in `js/config.js` turns the links on and
+off. `CONTACT`, beside it, is optional and public: left empty, the privacy notice sends people to
+whoever sent the invitation, so invite only people who know you. The notice is still to be checked
+by someone who knows privacy law (see "Privacy").
 
-1. Fill in `CONTACT` in `js/config.js` (name and email, both public). Until then `?invito=` links
-   only say that invitations are not active.
-2. Have the privacy notice checked (see "Privacy").
-
-Then, in the SQL Editor:
+In the SQL Editor:
 
 ```sql
 select family_private.new_invite('cugini di giugno');
@@ -244,7 +244,7 @@ side.
 For anyone who may still be living the app keeps only the year of birth (`hideExactBirths()`).
 
 The notice shown to new families (`js/family/notice.js`) is a **draft**: someone who knows
-privacy law must check it before the first invitation. It may only say what the app really does,
+privacy law must still check it. It may only say what the app really does,
 so it changes with it. A new text needs a new `NOTICE_VERSION`, stored with each family that
 accepts it.
 

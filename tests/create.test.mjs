@@ -14,7 +14,7 @@ const PASSWORD = 'minestra di prova';
 const CONTACT = { name: 'Gestore <i>Prova</i>', email: 'prova@example.org' };
 const CODE = /^([A-HJ-NP-Z2-9]{4}-){4}[A-HJ-NP-Z2-9]{4}$/;
 
-let db, site, closed, browser, override = null, calls = [];
+let db, site, closed, unnamed, browser, override = null, calls = [];
 const rpc = async (name, args) => {
   calls.push({ name, args });
   return await override?.(name, args) ?? db.rpc(name, args);
@@ -22,10 +22,11 @@ const rpc = async (name, args) => {
 before(async () => {
   db = await startDb();
   site = await serve({ root, rpc, config: url => ({ SITE_URL: url + '/', CONTACT }) });
-  closed = await serve({ root, rpc });
+  closed = await serve({ root, rpc, config: () => ({ INVITES: false }) });
+  unnamed = await serve({ root, rpc, config: url => ({ SITE_URL: url + '/' }) });
   browser = await chromium.launch();
 });
-after(async () => { await browser?.close(); await site?.close(); await closed?.close(); await db?.stop(); });
+after(async () => { await browser?.close(); await site?.close(); await closed?.close(); await unnamed?.close(); await db?.stop(); });
 
 const sent = name => calls.filter(c => c.name === name);
 const families = async () => +(await db.sql('select count(*) from family_private.families'))[0].count;
@@ -183,10 +184,18 @@ test('without a connection the invitation can be tried again', () => device({}, 
   await page.click('#create-retry'); await screen(page, 'family');
 }));
 
-test('without a contact invitations are off', () => device({ at: closed }, async page => {
+test('invitations can be turned off', () => device({ at: closed }, async page => {
   await goto(page, '?invito=' + await invite(), closed); await screen(page, 'message');
   assert.equal(await say(page), 'Gli inviti non sono ancora attivi.');
   assert.deepEqual(calls, []);
+}));
+
+test('without a contact the notice sends people to whoever invited them', () => device({ at: unnamed }, async page => {
+  await goto(page, '?invito=' + await invite(), unnamed); await screen(page, 'family');
+  const text = await page.evaluate(() => { openNotice(); return document.getElementById('notice').textContent; });
+  assert.match(text, /gestiti da chi ha mandato l’invito a creare l’albero\. A questa persona/);
+  assert.match(text, /i tuoi dati a chi ha mandato l’invito a creare l’albero\./);
+  assert.doesNotMatch(text, /@|undefined/);
 }));
 
 test('problems of the first step are told beside their field', () => device({}, async page => {

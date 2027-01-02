@@ -9,8 +9,10 @@ const SUPABASE_URL = "https://czvjsuhsubhffostxhwm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_YmM2LwI6NLv8uCNHzgs38Q_ViAqSH7O";
 const SITE_URL     = "https://teocara.github.io/Family-tree/"; // where the links people share lead
 
-// Who answers for the families' data, named in the privacy notice: both will be public.
-// Until they are filled in, invitations are off.
+// Do invitation links work? Trees can only be created from one, made by hand in the database.
+const INVITES=true;
+// Who answers for the families' data, named in the privacy notice: both would be public.
+// Left empty, the notice sends people to whoever sent the invitation.
 const CONTACT={name:'',email:''};
 
 // ── Which family this page is for ───────────────────────────────

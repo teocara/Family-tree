@@ -1,13 +1,13 @@
 // ════════════════════════════════════════════════════════════════
 //  HOW THE FAMILIES' DATA IS TREATED
 // ════════════════════════════════════════════════════════════════
-// DRAFT: to be checked by someone who knows privacy law before the first invitation
+// DRAFT: still to be checked by someone who knows privacy law
 // (legal basis, processors, transfers outside the EU). It may only say what this app
 // and its database really do: when one of them changes, so does this text. A new text
 // needs a new NOTICE_VERSION, which is stored with the family that accepted it.
 const NOTICE_VERSION='2027-01';
 const noticeContact=()=>{
-  if(!CONTACT.name||!CONTACT.email) return ['chi ti ha mandato l’invito'];
+  if(!CONTACT.name||!CONTACT.email) return ['chi ha mandato l’invito a creare l’albero'];
   const a=bk('a','',CONTACT.email); a.href='mailto:'+CONTACT.email;
   return [CONTACT.name+', ',a];
 };
@@ -16,7 +16,7 @@ const noticeText=()=>[
   ['Quali dati','Quello che la famiglia scrive nell’albero: nomi, anni e date, parentele, note, foto e ricordi scritti, con il nome di chi li racconta.',
     'Conserviamo anche il nome della famiglia, la data di creazione e la versione di questa pagina che hai letto. Della password e del codice di recupero teniamo solo un’impronta, da cui non si possono rileggere.'],
   ['A che cosa servono','Solo a far costruire e vedere l’albero alla tua famiglia. L’app non ha pubblicità e non conta le visite.'],
-  ['Chi li gestisce',['L’app e i dati sono gestiti da ',...noticeContact(),'. Scrivi qui per ogni domanda o richiesta.']],
+  ['Chi li gestisce',['L’app e i dati sono gestiti da ',...noticeContact(),'. A questa persona puoi fare ogni domanda o richiesta.']],
   ['Chi può vederli','Chi ha il link e la password della famiglia: può leggere l’albero e anche modificarlo. Chi ha il link e il codice di recupero può scegliere una password nuova, e quindi entrare, cambiare il nome della famiglia o cancellare tutto.','Chi gestisce il database può tecnicamente leggere gli alberi.'],
   ['Dove sono','L’albero è in un archivio di Supabase, in Irlanda. Le pagine dell’app, senza i dati della famiglia, sono su GitHub; i caratteri di scrittura arrivano da Google.',
     'Come succede con ogni sito, questi servizi ricevono l’indirizzo internet (IP) del tuo dispositivo, e possono trattarlo anche fuori dall’Europa.',

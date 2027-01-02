@@ -392,7 +392,7 @@ test('without a connection the page says so', () => device({}, async page => {
   assert.equal(await exists(id), true);
 }));
 
-for (const [which, says] of [['site', /Gestore <i>Prova<\/i>, prova@example\.org/], ['closed', /chi ti ha mandato l’invito/]]) {
+for (const [which, says] of [['site', /Gestore <i>Prova<\/i>, prova@example\.org/], ['closed', /chi ha mandato l’invito a creare l’albero/]]) {
   test(`a tree with films says whom to write to (${which})`, () => device({ where: which }, async page => {
     const at = { site, closed }[which], id = await newFamily();
     await enter(page, id, PASSWORD, at); await manage(page, 'delete');

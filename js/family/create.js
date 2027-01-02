@@ -347,7 +347,7 @@ async function startCreate(invite){
   document.title='Crea il vostro albero di famiglia';
   lock.classList.remove('waiting'); lock.classList.add('making');
   lock.replaceChildren(bk('div','create'));
-  if(!cloudOn()||!CONTACT.name||!CONTACT.email){ messageScreen('Gli inviti non sono ancora attivi.'); return; }
+  if(!cloudOn()||!INVITES){ messageScreen('Gli inviti non sono ancora attivi.'); return; }
   if(!invite){ messageScreen('Il link non è completo. Chiedi a chi te l’ha mandato di inviarlo di nuovo.'); return; }
   if(resume()) return;
   messageScreen('Controllo l’invito…'); lock.querySelector('.create').dataset.screen='wait';
