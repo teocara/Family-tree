@@ -124,3 +124,12 @@
 .notice h2{font:600 2.1rem/1.15 'Cormorant Garamond',serif;} .notice h3{font:600 1.45rem/1.2 'Cormorant Garamond',serif;margin:1.3rem 0 .3rem;}
 .notice p{font-size:1.14rem;line-height:1.5;margin-bottom:.5rem;} .notice a{color:#76580d;} .notice .version{margin:1.2rem 0;color:var(--text-dim);font-size:1rem;}
 @media (min-width:700px){.notice{height:auto;max-height:86vh;margin:auto;border-radius:16px;}}
+/* Gestisci l'albero: the fields of .create, inside the shared window */
+.manage{max-width:30rem;margin:0;} .manage>h3:first-child{margin-top:0;padding-top:0;border:0;}
+.manage p{font-size:1.14rem;line-height:1.45;margin-bottom:.7rem;} .manage .say{text-align:left;margin:0 0 .9rem;} .manage .tip{font-size:1.02rem;} .manage .link{text-align:left;padding:0;color:var(--text);}
+.manage details{margin-top:1.4rem;border-top:1px solid var(--line);} .manage details+h3{margin-top:0;} .manage details[open]{padding-bottom:1.4rem;}
+.manage summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:60px;cursor:pointer;list-style:none;} .manage summary::-webkit-details-marker{display:none;}
+.manage summary h3{margin:0;padding:0;border:0;} .manage summary::after{content:'+';flex:none;color:#76580d;font:1.9rem/1 'EB Garamond',serif;} .manage details[open] summary::after{content:'−';}
+.manage details+details{margin-top:0;} .manage summary:focus-visible{outline:3px solid #35708a;outline-offset:2px;}
+.manage form .mb{margin-top:.5rem;} .manage .mb.danger{background:#9a2f1c;border-color:#9a2f1c;} .manage input[id$=-code]{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05rem;text-transform:uppercase;}
+.manage #delete-copy+.tip{margin:.7rem 0 1.1rem;}

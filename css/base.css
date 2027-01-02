@@ -18,7 +18,7 @@ h1{font-family:'Cinzel',serif;font-size:clamp(1.2rem,2.6vw,1.9rem);font-weight:6
 .ctrl-group{display:flex;gap:.45rem;align-items:center;}
 .ctrl-divider{width:1px;height:1.4rem;background:var(--line);margin:0 .2rem;}
 /* a button for something this family does not have */
-[data-feature][hidden]{display:none!important;}
+[data-feature][hidden],#manage-open[hidden]{display:none!important;}
 .btn{font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.06em;padding:.5rem 1.1rem;border:1px solid var(--card-b);background:#fff;color:var(--gold);cursor:pointer;transition:all .18s;border-radius:5px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.06);}
 .btn:hover{background:rgba(139,105,20,.07);border-color:var(--gold-dim);transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.1);}
 .btn:active{transform:translateY(0);}
@@ -269,11 +269,11 @@ header h1,.lock h1{overflow-wrap:anywhere;}
 .lock .say{font-size:1.18rem;line-height:1.45;margin:.8rem 0 1.5rem;}
 .lock form{text-align:left;}
 .lock label.pw{display:block;font-size:1.05rem;margin-bottom:.35rem;}
-.lock input[type=password],.lock input[type=text]{width:100%;min-height:52px;padding:.5rem .85rem;font:1.2rem 'EB Garamond',serif;color:var(--text);background:#fffdf8;border:1px solid var(--gold-dim);border-radius:9px;}
+.lock input[type=password],.lock input[type=text],.manage input[type=password],.manage input[type=text]{width:100%;min-height:52px;padding:.5rem .85rem;font:1.2rem 'EB Garamond',serif;color:var(--text);background:#fffdf8;border:1px solid var(--gold-dim);border-radius:9px;}
 .lock input:focus-visible,.lock button:focus-visible{outline:3px solid rgba(139,105,20,.45);outline-offset:2px;}
 .lock .show{display:flex;align-items:center;gap:.55rem;min-height:44px;font-size:1.08rem;cursor:pointer;}
 .lock .show input{width:20px;height:20px;accent-color:var(--gold);}
-.lock .err{color:#9a2f1c;font-size:1.08rem;line-height:1.35;min-height:1.4em;margin:.1rem 0 .6rem;}
+.lock .err,.manage .err{color:#9a2f1c;font-size:1.08rem;line-height:1.35;min-height:1.4em;margin:.1rem 0 .6rem;}
 .lock .go{width:100%;min-height:52px;border:0;border-radius:9px;background:var(--gold);color:#fff;font:600 1.15rem 'EB Garamond',serif;cursor:pointer;}
 .lock .go:disabled{opacity:.6;cursor:default;}
 .lock .foot{margin-top:1.3rem;color:var(--text-dim);font-size:1.02rem;line-height:1.4;text-align:center;}

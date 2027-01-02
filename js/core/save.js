@@ -44,11 +44,21 @@ function sayRefused(code,kept=true){
   if(code==='too_new'&&dirty) toastAction(REFUSED[code],'Scarica una copia di sicurezza',exportJSON,'err',30000);
   else toastAction(REFUSED[code],null,null,'err',8000);
 }
-let saving=false;
+let saving=false, holding=null;
+// Runs `work`, which changes the password or deletes the tree, when no save is under way;
+// a save asked meanwhile waits for it. Otherwise it would find its password refused.
+async function withoutSaving(work){
+  while(saving) await new Promise(ok=>setTimeout(ok,50));
+  holding=work();
+  try{ return await holding; } finally{ holding=null; }
+}
 async function saveTree(){
   if(saving||document.body.classList.contains('locked')) return;           // e.g. Ctrl+S while the password box is open
   saving=true;
-  try{ await saveTreeNow(); } finally{ saving=false; }
+  try{
+    await holding?.catch(()=>{});
+    if(!document.body.classList.contains('locked')) await saveTreeNow();
+  } finally{ saving=false; }
 }
 async function saveTreeNow(){
   setS('Salvataggio…');
@@ -94,6 +104,7 @@ async function refreshTree(){
   setS('Aggiornamento…');
   try{
     const remote=await cloudLoad();
+    if(document.body.classList.contains('locked')) return;                       // deleted meanwhile
     if(remote){ useRemote(remote); markSaved(); render(); if(!famOn) setTimeout(startView,60); setS('Aggiornato ✓'); toast('Albero aggiornato','ok'); dismissUpdateBanner(); }
     else toast('Nessun dato nel cloud');
   }catch(e){ setS('Errore'); toast('Aggiornamento fallito','err'); }

@@ -82,6 +82,7 @@
     <button class="btn ghost" onclick="zoomFit(true)" title="Riporta tutto l’albero sullo schermo">⊡ Tutto l’albero</button>
     <button class="btn ghost" onclick="exportJSON()" title="Scarica una copia di sicurezza">↓ Backup</button>
     <button class="btn ghost" onclick="importJSON()" title="Carica un file salvato">↑ Importa</button>
+    <button class="btn ghost" id="manage-open" onclick="openPage('gestisci')" title="Il link, il nome, la password, la cancellazione" hidden>⚙ Gestisci l’albero</button>
   </div>
   <span class="status" id="status">Caricamento…</span>
 </div>
@@ -336,6 +337,7 @@
 <script src="js/sections/places.js?v=1"></script>
 <script src="js/sections/video.js?v=1"></script>
 <script src="js/sections/pdf.js?v=1"></script>
+<script src="js/family/manage.js?v=1"></script>
 <script src="js/core/keyboard.js?v=1"></script>
 <script src="js/boot.js?v=1"></script>
 </body>

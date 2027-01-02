@@ -1,9 +1,10 @@
 // ── The name of the family ──────────────────────────────────────
 // Always written as text: it is whatever the family typed.
 const cleanFamilyName=s=>String(s??'').trim().replace(/^famiglia\s+/i,'');
-let familyTitle='';
+let familyTitle='', givenName='';   // the name as it was given, for who has to write it again
 function setFamily(name){
-  const n=cleanFamilyName(name).replace(/^famiglia$/i,'');   // named just "Famiglia": not twice
+  givenName=cleanFamilyName(name);
+  const n=givenName.replace(/^famiglia$/i,'');   // named just "Famiglia": not twice
   familyTitle=n?'Albero della Famiglia '+n:'Albero di famiglia';
   document.title=n?'Albero Genealogico – Famiglia '+n:familyTitle;
   document.querySelectorAll('.lock h1,header h1').forEach(h=>{ h.textContent=familyTitle; });
@@ -13,6 +14,8 @@ function setFamily(name){
 // connection. Nobody sees the name before the password has been accepted here.
 const FAMILY_KEY=deviceKey('albero_famiglia');
 function knownFamily(){ try{ return JSON.parse(localStorage.getItem(FAMILY_KEY))||{}; }catch(_){ return {}; } }
+// Set while the family asks to delete the tree (js/family/manage.js), until the answer is known
+const ENDING_KEY=deviceKey('albero_cancellazione');
 const hideFamily=()=>setFamily(TREE_ID===HOME_TREE&&INVITE===null?HOME_NAME:'');
 hideFamily();
 
@@ -61,7 +64,7 @@ function forgetDevice(){
   if(!confirm(code+(dirty?'Hai modifiche non salvate, che andranno perse.\n\n':'')+'Vuoi dimenticare la password su questo dispositivo? Per rivedere l’albero dovrai scriverla di nuovo.')) return;
   dirty=false; wipeDevice(); location.reload();
 }
-function wipeDevice(){ rememberPw(null); pendingOf(TREE_ID).forEach(p=>keep(p.key,null)); try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(SKIP_KEY); localStorage.removeItem(SEEN_KEY); localStorage.removeItem(FAMILY_KEY); }catch(_){} }
+function wipeDevice(){ rememberPw(null); pendingOf(TREE_ID).forEach(p=>keep(p.key,null)); try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(SKIP_KEY); localStorage.removeItem(SEEN_KEY); localStorage.removeItem(FAMILY_KEY); localStorage.removeItem(ENDING_KEY); }catch(_){} }
 
 async function loadTree(){
   if(TREE_ID===null){                // still "waiting": there is nothing to type
@@ -76,9 +79,13 @@ async function loadTree(){
   }
   if(familyPw===null){ showLock(); return; }
   if(TREE_ID!==HOME_TREE) setFamily(knownFamily().name);     // this device was let in before
-  try{ useRemote(await cloudLoad()); setS('Caricato dal cloud ✓'); }
+  try{ useRemote(await cloudLoad()); keep(ENDING_KEY,null); setS('Caricato dal cloud ✓'); }
   catch(e){
-    if(e.wrongPassword){ wipeDevice(); showLock('La password è cambiata. Scrivi quella nuova.'); return; }
+    if(e.wrongPassword){
+      let ending=null; try{ ending=localStorage.getItem(ENDING_KEY); }catch(_){}
+      wipeDevice();
+      showLock(ending?'Avevi chiesto di cancellare questo albero, e ora non si apre più: quasi certamente è stato cancellato, e puoi chiudere la pagina. Se invece qualcuno ha cambiato la password, scrivi quella nuova.':'La password è cambiata. Scrivi quella nuova.'); return;
+    }
     // offline: this device was let in before, so its own copy may be shown
     if(!saved){ showLock('Non riesco a collegarmi. Controlla la connessione e riprova.'); return; }
     try{ useRemote({...knownFamily(),data:JSON.parse(saved),updated_at:null}); }

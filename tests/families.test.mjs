@@ -232,7 +232,7 @@ for (const query of ['?f%3Df-0123456789abcdef', '?F=f-0123456789abcdef', '?f-012
   }));
 }
 
-const TABS = ['Aggiungi una persona', 'Cerca una persona', 'Vedi tutto l’albero', 'Che parentela abbiamo?', 'Crea il PDF', 'Condividi il link',
+const TABS = ['Aggiungi una persona', 'Cerca una persona', 'Vedi tutto l’albero', 'Che parentela abbiamo?', 'Gestisci l’albero', 'Crea il PDF', 'Condividi il link',
   'Aggiorna l’albero', 'Cambia persona', 'Scarica una copia di sicurezza', 'Dimentica la password'];
 for (const size of [PHONE, DESKTOP]) {
   test(`a basic family sees no voice, film, video, story or map (${size.width})`, () => device({ size }, async page => {

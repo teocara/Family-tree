@@ -379,6 +379,18 @@ test('a second tab of the same invitation does not lose the code of the first', 
   assert.equal(await code(other), await code(page));
 }));
 
+test('led to a tree already made in another tab, the page says whose name and password count', () => device({}, async page => {
+  const c = await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  const other = await page.context().newPage(); await toPeople(other, { name: 'Verdi' }, c); await other.fill('#person-me', 'Bice Verdi');
+  await page.click('#create-go'); await screen(page, 'code');
+  assert.ok(!(await page.innerText('.create')).includes('altra scheda'));
+  await other.click('#create-go'); await screen(other, 'code');
+  const ELSEWHERE = 'L’albero era già stato creato in un’altra scheda: valgono il nome e la password scritti lì.';
+  assert.ok((await other.innerText('.create')).includes(ELSEWHERE));
+  const third = await page.context().newPage(); await goto(third, '?invito=' + c); await screen(third, 'code');
+  assert.ok(!(await third.innerText('.create')).includes(ELSEWHERE), 'nothing was typed in this one');
+}));
+
 const entry = (page, c) => page.evaluate(k => JSON.parse(localStorage.getItem(k)), 'albero_creazione:' + c);
 const another = async (page, c) => { const p = await page.context().newPage(); await goto(p, '?invito=' + c); return p; };
 async function findAndSave(page) {

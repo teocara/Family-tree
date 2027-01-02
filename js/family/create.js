@@ -43,15 +43,15 @@ function pendingOf(tree){
   });
 }
 // Goes on from what was left here, also by another tab. True if the tree is known.
-function resume(){
+function resume(note=''){
   const {code,id}=readPending();
   if(code){ making.code=code; making.unsure=true; }
   if(!id) return false;
   making.id=id;
-  if(!code) showReady();
+  if(!code) showReady(note);
   else{
     let pw=null; try{ pw=localStorage.getItem(deviceKey('albero_password',id)); }catch(_){}
-    if(pw) showCode(); else showAgain();
+    if(pw) showCode(note); else showAgain(note);
   }
   return true;
 }
@@ -70,6 +70,13 @@ function passwordProblem(pw){
   if(new TextEncoder().encode(p).length>72) return 'La password è troppo lunga: usane una più corta. Accenti ed emoji occupano più spazio.';
   return '';
 }
+function nameProblem(name){
+  const n=cleanFamilyName(name);
+  return !n?'Scrivi il nome della famiglia.':[...n].length>60?'Il nome può avere al massimo 60 caratteri.':'';
+}
+// when the database refuses them all the same
+const BAD_PASSWORD='Questa password non va bene. Scegline un’altra, di almeno 10 caratteri.';
+const BAD_NAME='Questo nome contiene qualcosa che non posso salvare. Riscrivilo a mano, senza incollarlo.';
 // Only who has a name. Grandparents: mother's mother and father, father's mother and father.
 function firstTree({me:self,mother,father,grandparents=[]}){
   const tree={format:FORMAT,persons:{},unions:[],nextP:1,nextU:1};
@@ -139,8 +146,8 @@ function makeFamilyForm(){
   const form=bk('form','',name.box,pw.box,pw2.box,showPasswords(pw,pw2),read,bk('label','check',input,'Ho letto come trattiamo i dati'),err,goButton('Avanti','create-next'));
   form.noValidate=true;
   const check=()=>{
-    const n=cleanFamilyName(name.input.value), p=pw.input.value.trim(), wrong=passwordProblem(p);
-    return tell([[name,!n?'Scrivi il nome della famiglia.':[...n].length>60?'Il nome può avere al massimo 60 caratteri.':''],
+    const p=pw.input.value.trim(), wrong=passwordProblem(p);
+    return tell([[name,nameProblem(name.input.value)],
       [pw,wrong],[pw2,!wrong&&pw2.input.value.trim()!==p?'Le due password non sono uguali.':''],
       [notice,input.checked?'':'Leggi la pagina e metti la spunta per andare avanti.']]);
   };
@@ -221,7 +228,8 @@ async function working(button,text,work){
 }
 function makeTree(){
   if(making.busy||!checkPeople()) return;
-  if(resume()) return;                                                   // made meanwhile by another tab
+  // made meanwhile by another tab, unless an answer to this one was lost
+  if(resume(making.unsure?'':'L’albero era già stato creato in un’altra scheda: valgono il nome e la password scritti lì.')) return;
   const {err,go}=peopleForm, {name,pw}=familyForm;
   return working(go,'Creo l’albero…',async()=>{
     err.textContent='';
@@ -241,8 +249,8 @@ function makeTree(){
 }
 async function refused(code){
   const {err}=peopleForm, back=(field,text)=>backToFamily(()=>tell([[field,text]]));
-  if(code==='invalid_password') back(familyForm.pw,'Questa password non va bene. Scegline un’altra, di almeno 10 caratteri.');
-  else if(code==='invalid_family') back(familyForm.name,'Questo nome contiene qualcosa che non posso salvare. Riscrivilo a mano, senza incollarlo.');
+  if(code==='invalid_password') back(familyForm.pw,BAD_PASSWORD);
+  else if(code==='invalid_family') back(familyForm.name,BAD_NAME);
   else if(code==='tree_too_big') err.textContent='L’albero è troppo pesante: accorcia i nomi e riprova.';
   else if(code==='invite_invalid'){
     let state; try{ state=await checkInvite(); }catch(e){ err.textContent=troubleOf(e); return; }
@@ -273,7 +281,7 @@ async function compareSaved(password){
 
 // The invitation was used, maybe from here with an answer that never arrived: only
 // the right password can tell
-function showAgain(){
+function showAgain(note=''){
   const pw=askField('create-again','Password',{type:'password',autocomplete:'current-password'}), err=alertP(), go=goButton('Continua','create-find');
   const form=bk('form','',pw.box,showPasswords(pw),err,go); form.noValidate=true;
   form.onsubmit=e=>{
@@ -289,7 +297,7 @@ function showAgain(){
       catch(x){ if(x.code==='invite_invalid') tell([[pw,'Con questa password non trovo l’albero. Contano anche maiuscole e minuscole.']]); else err.textContent=troubleOf(x); }
     });
   };
-  createScreen('again','Ritrova il tuo albero',sayP('Questo invito è già stato usato. Se l’hai usato tu, scrivi la password che avevi scelto: ritroverai l’albero e il codice di recupero.'),form,
+  createScreen('again','Ritrova il tuo albero',sayP('Questo invito è già stato usato. Se l’hai usato tu, scrivi la password che avevi scelto: ritroverai l’albero e il codice di recupero.'),note&&sayP(note),form,
     bk('p','foot','Non ricordi la password, o forse l’invito l’ha usato qualcun altro? Scrivi a ',...noticeContact(),'.'));
 }
 
@@ -302,8 +310,8 @@ async function copyHere(text,said,where){
   where.textContent=ok?said:'Non riesco a copiare: tieni premuto sul testo e copialo a mano.';
 }
 // The link is shared alone: with the code anybody could delete the tree
-function linkPart(){
-  const url=familyUrl('',making.id), sent=statusP();
+function linkPart(id=making.id){
+  const url=familyUrl('',id), sent=statusP();
   const share=mb('Condividi il link','wide',async()=>{
     if(navigator.share){ try{ await navigator.share({text:'Il nostro albero di famiglia: '+url}); return; }catch(e){ if(e.name==='AbortError') return; } }
     copyHere(url,'Link copiato: ora incollalo in un messaggio.',sent);
@@ -320,13 +328,13 @@ function showCode(note=''){
   saved.onchange=()=>{ making.saved=saved.checked; open.disabled=!saved.checked; keepPending(); };
   createScreen('code','L’albero è pronto',note&&sayP(note),
     bk('h2','','Il codice di recupero'),code,copyCode,done,
-    bk('p','tip','Serve per cambiare la password o cancellare l’albero: tienilo per te. Scrivilo su un foglio o salvalo in un posto sicuro. Dopo che l’hai salvato non lo vedrai più, e nessuno può ridartelo.'),
+    bk('p','tip','Serve per cambiare il nome o la password, o per cancellare l’albero, nella pagina «Gestisci l’albero». Da solo non basta per entrare: ci vuole anche la password. Tienilo per te. Scrivilo su un foglio o salvalo in un posto sicuro. Dopo che l’hai salvato non lo vedrai più, e nessuno può ridartelo.'),
     ...linkPart(),bk('label','check',saved,'Ho salvato il codice di recupero'),open);
 }
 // the code was saved, and the invitation opened again
-function showReady(){
+function showReady(note=''){
   making.saved=true;
-  createScreen('ready','L’albero è pronto',sayP('Hai già salvato il codice di recupero. Non resta che aprire l’albero.'),openButton(),...linkPart());
+  createScreen('ready','L’albero è pronto',note&&sayP(note),sayP('Hai già salvato il codice di recupero. Non resta che aprire l’albero.'),openButton(),...linkPart());
 }
 // only if this device could not remember the code
 window.addEventListener('beforeunload',e=>{ if(making.code&&!making.saved&&(making.busy||making.id)&&readPending().code!==making.code){ e.preventDefault(); e.returnValue=''; } });

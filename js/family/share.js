@@ -1,8 +1,10 @@
 // ════════════════════════════════════════════════════════════════
 //  SHARE
 // ════════════════════════════════════════════════════════════════
+// the page open now, but never the one to manage the tree
+const shareLink=()=>familyUrl(location.hash==='#gestisci'?'':location.hash);
 function openShare(){
-  document.getElementById('share-url').textContent=familyUrl(location.hash);
+  document.getElementById('share-url').textContent=shareLink();
   const cloud=cloudOn();
   document.getElementById('share-steps-cloud').style.display = cloud?'block':'none';
   document.getElementById('share-steps-local').style.display = cloud?'none':'block';
@@ -13,7 +15,7 @@ function openShare(){
 }
 function closeShare(){document.getElementById('ov-share').classList.remove('open');}
 function copyLink(){
-  const url=familyUrl(location.hash);
+  const url=shareLink();
   navigator.clipboard?.writeText(url).then(
     ()=>toast('Link copiato negli appunti','ok'),
     ()=>fallbackCopy(url)
