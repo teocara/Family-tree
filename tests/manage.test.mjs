@@ -14,6 +14,7 @@ const PHONE = { width: 390, height: 844 }, DESKTOP = { width: 1280, height: 800 
 const PASSWORD = 'minestra di prova', NEW = 'polenta di prova';
 const CODE = 'ABCDEFGHJKLMNPQRSTUV', TYPED = ' abcd-efgh jklm–npqr-STUV ', WRONG = 'ABCD-EFGH-JKLM-NPQR-STUW';
 const CONTACT = { name: 'Gestore <i>Prova</i>', email: 'prova@example.org' };
+const CHANGED = 'La password è cambiata, oppure l’albero è stato cancellato. Se hai la password nuova, scrivila qui.';
 const DELETED = 'L’albero è stato cancellato.';
 
 const tree = () => ({
@@ -150,7 +151,7 @@ test('a new password: this device goes on, another one is asked for it', () => d
   // and one that opens the tree later
   await other.evaluate(p => { localStorage['albero_password:' + TREE_ID] = p; }, PASSWORD);
   await goto(other, '?f=' + id); await locked(other);
-  assert.equal(await other.textContent('#lock-err'), 'La password è cambiata. Scrivi quella nuova.');
+  assert.equal(await other.textContent('#lock-err'), CHANGED);
   await other.fill('#lock-input', NEW); await other.click('#lock-go'); await opened(other);
 }));
 
@@ -294,70 +295,99 @@ test('deleting takes away the tree and the keys of that family only', () => devi
   await goto(page, '?f=' + other); await opened(page);           // no question on the way out
 }));
 
-test('the answer to the deletion was lost: the page finds out by itself', () => device({}, async page => {
+const alert = page => page.textContent('#manage-delete [role=alert]');
+test('a lost answer to the deletion: not known yet, and asking again is certain', () => device({}, async page => {
   const id = await newFamily(); await enter(page, id); await manage(page, 'delete');
-  await fillDelete(page); override = loseAnswer('delete_family');
-  await page.click('#delete-go'); await gone(page);
-  assert.equal(await exists(id), false);
-  assert.match(await page.textContent('#lock-say'), /conferma/);
-  assert.deepEqual(await stored(page), {});
+  const before = await stored(page);
+  await fillDelete(page); override = loseAnswer('delete_family'); await press(page, 'delete-go');
+  assert.match(await alert(page), /Non so ancora se l’albero è stato cancellato: premi di nuovo/);
+  assert.deepEqual([await stored(page), await exists(id)], [before, false]);
+  await page.fill('#delete-code', WRONG); await press(page, 'delete-go');
+  assert.match(await error(page, 'delete-code'), /^Il codice non è stato accettato/);
+  assert.deepEqual(await stored(page), before);
+  await page.fill('#delete-code', CODE); await page.click('#delete-go'); await gone(page);
+  assert.deepEqual(Object.keys(await stored(page)), []);
+  assert.equal(await page.locator('#gone-copy').count(), 0);
 }));
 
-// the deletion is done, and then there is no connection at all
-const thenOffline = async (name, args) => {
-  if (name !== 'delete_family') return null;
-  override = () => OFFLINE; await db.rpc(name, args); return OFFLINE;
-};
-test('lost, and no connection to find out: trying again leads to the end', () => device({}, async page => {
+test('a password changed after an uncertain deletion is not taken for one', () => device({}, async page => {
   const id = await newFamily(); await enter(page, id); await manage(page, 'delete');
-  await fillDelete(page); override = thenOffline; await press(page, 'delete-go');
-  const alert = () => page.textContent('#manage-delete [role=alert]');
-  assert.match(await alert(), /^Non so se l’albero è stato cancellato/);
-  await press(page, 'delete-go');
-  assert.match(await alert(), /collegarmi|funzionato/);
-  override = null;
-  await page.click('#delete-go'); await gone(page);
-  assert.deepEqual(await stored(page), {});
-}));
-
-test('lost, and the page opened again: it says what it knows', () => device({}, async page => {
-  const id = await newFamily(); await enter(page, id); await manage(page, 'delete');
-  await fillDelete(page); override = thenOffline; await press(page, 'delete-go');
-  override = null;
-  await goto(page, '?f=' + id); await locked(page);
-  assert.match(await page.textContent('#lock-err'), /Avevi chiesto di cancellare/);
-  assert.deepEqual(await stored(page), {});
-}));
-
-test('a deletion that never arrived is not taken for done', () => device({}, async page => {
-  const id = await newFamily(); await enter(page, id); await manage(page, 'delete');
-  await fillDelete(page); override = name => name === 'delete_family' ? OFFLINE : null;
-  await press(page, 'delete-go');
-  assert.match(await page.textContent('#manage-delete [role=alert]'), /c’è ancora/);
-  override = null;
-  await goto(page, '?f=' + id); await opened(page);
-  assert.equal(Object.keys(await stored(page)).some(k => k.startsWith('albero_cancellazione')), false);
-  // meanwhile someone changes the password: that is all this device may say
+  const before = await stored(page);
+  await fillDelete(page); override = name => name === 'delete_family' ? OFFLINE : null; await press(page, 'delete-go');
   await db.rpc('reset_password', { p_id: id, p_recovery: CODE, p_password: NEW });
+  override = null; await page.fill('#delete-code', WRONG); await press(page, 'delete-go');
+  assert.deepEqual([await page.evaluate(() => document.body.classList.contains('locked')), await stored(page), await exists(id)], [false, before, true]);
   await goto(page, '?f=' + id); await locked(page);
-  assert.equal(await page.textContent('#lock-err'), 'La password è cambiata. Scrivi quella nuova.');
+  assert.equal(await page.textContent('#lock-err'), CHANGED);
+  await page.fill('#lock-input', NEW); await page.click('#lock-go'); await opened(page);
 }));
 
-test('with an old password on the device a refused code is not taken for a deletion', () => device({}, async page => {
+test('a relative finds the tree deleted: on the lock screen, and with the code for certain', () => device({}, async page => {
+  const id = await newFamily(); await enter(page, id); await page.evaluate(() => saveTree());
+  await db.rpc('delete_family', { p_id: id, p_recovery: CODE });
+  await goto(page, '?f=' + id); await locked(page);
+  assert.equal(await page.textContent('#lock-err'), CHANGED);
+  assert.equal(await page.isVisible('#lock-forgot'), true);
+  await page.click('#lock-forgot'); await fillRecover(page); await page.click('#recover-go'); await gone(page);
+  assert.deepEqual([await page.isVisible('#recover-code'), await page.isVisible('#lock-input'), await hasCode(page), await page.locator('#gone-copy').count()], [false, false, false, 0]);
+}));
+
+test('deleted by others while this page has changes: they can still be taken away', () => device({}, async page => {
+  const id = await newFamily(); await enter(page, id);
+  await page.evaluate(() => { data.persons.p1.note = 'solo qui'; markDirty(); });
+  await db.rpc('delete_family', { p_id: id, p_recovery: CODE });
+  await manage(page, 'name'); await page.fill('#name-new', 'Verdi'); await page.fill('#name-code', CODE);
+  await page.click('#name-go'); await gone(page);
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#gone-copy')]);
+  assert.equal(JSON.parse(readFileSync(await file.path(), 'utf8')).persons.p1.note, 'solo qui');
+  assert.deepEqual([await stored(page), await page.evaluate(() => dirty)], [{}, false]);
+}));
+
+test('another form says to wait while the first is at work, and a save that hangs is told', () => device({}, async page => {
+  const id = await newFamily(); await enter(page, id); await manage(page, 'name');
+  let free; const wait = new Promise(ok => { free = ok; });
+  override = async (name, args) => { if (name !== 'rename_family') return null; override = null; await wait; return db.rpc(name, args); };
+  await page.fill('#name-new', 'Verdi'); await page.fill('#name-code', CODE); await page.click('#name-go');
+  await page.click('#manage-delete summary'); await fillDelete(page); await page.click('#delete-go');
+  assert.equal(await alert(page), 'Aspetta, sto finendo l’operazione di prima.');
+  free(); await idle(page);
+  assert.equal(sent('delete_family').length, 0);
+  let end; const hung = new Promise(ok => { end = ok; });
+  override = async (name, args) => { if (name !== 'save_tree') return null; await hung; return db.rpc(name, args); };
+  await page.evaluate(() => { markDirty(); window.last = saveTree(); });
+  await page.fill('#delete-name', 'verdi'); await page.click('#delete-go');
+  await page.waitForFunction(() => /ancora salvando/.test($id('manage-delete').querySelector('[role=alert]').textContent), null, { timeout: 15000 });
+  assert.equal(sent('delete_family').length, 0);
+  end(); await page.evaluate(() => window.last);
+  assert.equal(await exists(id), true);
+}));
+
+test('the outcome of a deletion stays long enough when the page was left', () => device({}, async page => {
   const id = await newFamily(); await enter(page, id); await manage(page, 'delete');
-  await db.rpc('reset_password', { p_id: id, p_recovery: CODE, p_password: NEW });
-  await fillDelete(page, { code: WRONG }); await press(page, 'delete-go');
-  assert.match(await error(page, 'delete-code'), /se è giusto, l’albero è già stato cancellato/);
-  assert.equal(await page.evaluate(() => familyPw), PASSWORD);
-  await page.fill('#delete-code', CODE); await page.click('#delete-go'); await gone(page);   // the code is enough
-  assert.equal(await exists(id), false);
+  let free; const wait = new Promise(ok => { free = ok; });
+  override = async name => { if (name !== 'delete_family') return null; await wait; return OFFLINE; };
+  await fillDelete(page); await page.click('#delete-go'); await page.click('#extra-close'); free(); await idle(page);
+  await page.waitForTimeout(4000);
+  assert.match(await page.textContent('#toast.show'), /Non so ancora/);
 }));
 
-test('without a connection nothing is sent, and the page says so', () => device({}, async page => {
+test('the words about deleting follow what the family uses', () => device({}, async page => {
+  const id = await newFamily(); await enter(page, id); await manage(page, 'delete');
+  assert.doesNotMatch(await page.innerText('#manage-delete'), /racconto|mappa|video|registrazioni|Non comprende/);
+  await db.sql(`update family_private.families set features = '{story,voice}' where tree_id = $1`, [id]);
+  await page.fill('#delete-name', 'ros'); await page.evaluate(() => refreshTree());
+  const text = await page.innerText('#manage-delete');
+  assert.match(text, /le Novità, il racconto e le registrazioni vocali\./);
+  assert.match(text, /Non comprende il racconto e le registrazioni vocali\./);
+  assert.doesNotMatch(text, /mappa|video/);
+  assert.equal(await page.inputValue('#delete-name'), 'ros');
+}));
+
+test('without a connection the page says so', () => device({}, async page => {
   const id = await newFamily(); await enter(page, id); await manage(page, 'delete');
   await page.route('**/rest/v1/rpc/**', r => r.abort());
   await fillDelete(page); await press(page, 'delete-go');
-  assert.match(await page.textContent('#manage-delete [role=alert]'), /^Non riesco a collegarmi/);
+  assert.match(await alert(page), /^Non riesco a collegarmi/);
   assert.equal(await exists(id), true);
 }));
 
@@ -369,7 +399,6 @@ for (const [which, says] of [['site', /Gestore <i>Prova<\/i>, prova@example\.org
     await fillDelete(page); await press(page, 'delete-go');
     assert.match(await page.innerText('#manage-delete [role=alert]'), says);
     assert.deepEqual([await hasCode(page), await page.evaluate(() => familyPw)], [false, PASSWORD]);
-    assert.equal(Object.keys(await stored(page)).some(k => k.startsWith('albero_cancellazione')), false);
   }));
 }
 
@@ -511,10 +540,51 @@ test('a tab left open does not bring the copy back once the device has forgotten
   const id = await newFamily(); await enter(page, id); await page.evaluate(() => saveTree());
   const other = await page.context().newPage(); await goto(other, '?f=' + id); await opened(other);
   await manage(page, 'delete'); await fillDelete(page); await page.click('#delete-go'); await gone(page);
+  await other.waitForFunction(() => !deviceKnows());
   await other.evaluate(() => { data.persons.p1.note = 'tardi'; markDirty(); window.last = saveTree(); });
   await other.waitForSelector('#ov-pw.open'); await other.evaluate(() => { closePw(null); return window.last; });
   await other.evaluate(() => { window.last = saveTree(); }); await other.waitForSelector('#ov-pw.open');
   assert.deepEqual(await stored(page), {});
   await other.evaluate(() => { closePw(null); dirty = false; return window.last; });
   assert.deepEqual(await stored(page), {});
+}));
+
+test('after "Dimentica la password" another tab does not write the name again', () => device({}, async page => {
+  const id = await newFamily(); await enter(page, id);
+  const other = await page.context().newPage(); await goto(other, '?f=' + id); await opened(other);
+  await page.evaluate(() => wipeDevice());
+  await other.waitForFunction(() => !deviceKnows());
+  await other.evaluate(() => refreshTree());
+  assert.deepEqual(await stored(page), {});
+}));
+
+for (const home of [true, false]) test(`the copy follows a password typed again (${home ? 'first family' : 'another'})`, () => device({}, async page => {
+  const id = home ? '' : await newFamily(), KEY = home ? 'albero_v4' : 'albero_v4:' + id, pw = home ? HOME_PASSWORD : PASSWORD;
+  await enter(page, id, pw); await page.evaluate(() => saveTree());
+  const note = async () => { const c = (await stored(page))[KEY]; return c && JSON.parse(c).persons.p1.note; };
+  const edit = t => page.evaluate(x => { data.persons.p1.note = x; markDirty(); window.last = saveTree(); }, t);
+  const giveUp = async t => {
+    override = name => name === 'get_tree_version' ? { status: 400, body: { message: 'wrong_password' } } : null;
+    await edit(t); await page.waitForSelector('#ov-pw.open'); await page.evaluate(() => { closePw(null); return window.last; }); override = null;
+  };
+  const answer = async () => { await page.waitForSelector('#ov-pw.open'); await page.fill('#pw-input', pw); await page.click('#ov-pw button[type=submit]'); await page.evaluate(() => window.last); };
+  await giveUp('uno');
+  override = name => name === 'get_tree_version' && !calls.at(-1).args.p_password ? { status: 400, body: { message: 'wrong_password' } } : null;
+  await edit('due'); await answer();
+  assert.deepEqual([await note(), await page.evaluate(() => dirty)], ['due', false]);
+  // and with the connection gone as soon as the password is typed
+  await giveUp('tre');
+  override = (name, args) => !args.p_password ? { status: 400, body: { message: 'wrong_password' } } : OFFLINE;
+  await edit('quattro'); await answer();
+  assert.equal(await note(), 'quattro');
+  assert.match(await page.textContent('#toast'), /copia locale conservata/);
+  // a password that is refused leaves no copy of another family behind
+  if (!home) {
+    await page.evaluate(() => wipeDevice());
+    override = () => ({ status: 400, body: { message: 'wrong_password' } });
+    await edit('cinque'); await page.waitForSelector('#ov-pw.open'); await page.fill('#pw-input', 'sbagliata'); await page.click('#ov-pw button[type=submit]');
+    await page.waitForFunction(() => $id('pw-err').textContent); await page.evaluate(() => { closePw(null); return window.last; });
+    assert.equal(await note(), undefined);
+  }
+  await page.evaluate(() => { dirty = false; });
 }));

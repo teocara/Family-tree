@@ -14,8 +14,6 @@ function setFamily(name){
 // connection. Nobody sees the name before the password has been accepted here.
 const FAMILY_KEY=deviceKey('albero_famiglia');
 function knownFamily(){ try{ return JSON.parse(localStorage.getItem(FAMILY_KEY))||{}; }catch(_){ return {}; } }
-// Set while the family asks to delete the tree (js/family/manage.js), until the answer is known
-const ENDING_KEY=deviceKey('albero_cancellazione');
 const hideFamily=()=>setFamily(TREE_ID===HOME_TREE&&INVITE===null?HOME_NAME:'');
 hideFamily();
 
@@ -38,19 +36,19 @@ async function submitLock(){
   const pw=lockEl('lock-input').value.trim();
   if(!pw){ lockEl('lock-err').textContent='Scrivi la password.'; return; }
   lockEl('lock-go').disabled=true; lockEl('lock-go').textContent='Controllo…'; lockEl('lock-err').textContent='';
-  try{ const remote=await cloudLoad(pw); useRemote(remote); rememberPw(pw); }
+  try{ const remote=await cloudLoad(pw); useRemote(remote,true); rememberPw(pw); }
   catch(e){
     showLock(e.wrongPassword?'Password errata. Contano anche maiuscole e minuscole.':'Non riesco a collegarmi. Controlla la connessione e riprova.');
     return;
   }
   setS('Caricato dal cloud ✓'); unlock();
 }
-function useRemote(remote){
+function useRemote(remote,entering){
   if(!remote) throw new Error('Nessun albero');
   data=migrate(remote.data); remoteUpdatedAt=remote.updated_at; base=remote.updated_at?clone(data):null; reloads++;
   const {name,features:see,adds:add}=remote;
   setFamily(name||(TREE_ID===HOME_TREE?HOME_NAME:'')); setPlan(see,add); applyFeatures();
-  if(TREE_ID!==HOME_TREE&&remote.updated_at) keep(FAMILY_KEY,JSON.stringify({name,features:see,adds:add}));
+  if(TREE_ID!==HOME_TREE&&remote.updated_at&&(entering||deviceKnows())) keep(FAMILY_KEY,JSON.stringify({name,features:see,adds:add}));
   places=Array.isArray(remote.places)?remote.places:null;
   newsAt=remote.news_at||null; newsDot();
   document.getElementById('story-body').innerHTML=remote.story||'<h2>La nostra storia</h2><p class="intro">La storia non è disponibile in questo momento.</p>';
@@ -67,7 +65,7 @@ function forgetDevice(){
   if(!confirm(code+(dirty?'Hai modifiche non salvate, che andranno perse.\n\n':'')+'Vuoi dimenticare la password su questo dispositivo? Per rivedere l’albero dovrai scriverla di nuovo.')) return;
   dirty=false; wipeDevice(); location.reload();
 }
-function wipeDevice(){ rememberPw(null); pendingOf(TREE_ID).forEach(p=>keep(p.key,null)); try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(SKIP_KEY); localStorage.removeItem(SEEN_KEY); localStorage.removeItem(FAMILY_KEY); localStorage.removeItem(ENDING_KEY); }catch(_){} }
+function wipeDevice(){ rememberPw(null); pendingOf(TREE_ID).forEach(p=>keep(p.key,null)); try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(SKIP_KEY); localStorage.removeItem(SEEN_KEY); localStorage.removeItem(FAMILY_KEY); }catch(_){} }
 
 async function loadTree(){
   if(TREE_ID===null){                // still "waiting": there is nothing to type
@@ -82,12 +80,10 @@ async function loadTree(){
   }
   if(familyPw===null){ showLock(); return; }
   if(TREE_ID!==HOME_TREE) setFamily(knownFamily().name);     // this device was let in before
-  try{ useRemote(await cloudLoad()); keep(ENDING_KEY,null); setS('Caricato dal cloud ✓'); }
+  try{ useRemote(await cloudLoad()); setS('Caricato dal cloud ✓'); }
   catch(e){
-    if(e.wrongPassword){
-      let ending=null; try{ ending=localStorage.getItem(ENDING_KEY); }catch(_){}
-      wipeDevice();
-      showLock(ending?'Avevi chiesto di cancellare questo albero, e ora non si apre più: quasi certamente è stato cancellato, e puoi chiudere la pagina. Se invece qualcuno ha cambiato la password, scrivi quella nuova.':'La password è cambiata. Scrivi quella nuova.'); return;
+    if(e.wrongPassword){                                                 // the database does not say which: a deleted tree answers the same
+      wipeDevice(); showLock(TREE_ID===HOME_TREE?'La password è cambiata. Scrivi quella nuova.':'La password è cambiata, oppure l’albero è stato cancellato. Se hai la password nuova, scrivila qui.'); return;
     }
     // offline: this device was let in before, so its own copy may be shown
     if(!saved){ showLock('Non riesco a collegarmi. Controlla la connessione e riprova.'); return; }

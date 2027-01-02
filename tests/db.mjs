@@ -167,7 +167,7 @@ export async function startDb({ migrated = true } = {}) {
     for (const { at, events } of sampleNews().reverse())
       await sql('insert into family_private.news (tree_id, at, events) values ($1, $2, $3)', [HOME, at, JSON.stringify(events)]);
     if (migrated) await sql(migration('002_many_families'));
-    return { rpc, sql, stop };
+    return { rpc, sql, stop, admin: text => admin.query(text) };   // admin: to arrange what the owner cannot
   } catch (e) {
     await stop();
     throw e;

@@ -10,7 +10,7 @@ const A = { p_name: 'Provetti', p_password: 'mulino-di-prova', p_recovery: 'AAAA
 const B = { p_name: 'D\'Esempio <b>', p_password: 'bottega-di-prova', p_recovery: 'ZZZZYYYYXXXXWWWW9999' };
 const AUDIO = Buffer.alloc(300, 1).toString('base64');
 const LIMIT = 3145728;
-const TABLES = ['plans', 'families', 'invites', 'story', 'places', 'video', 'voices', 'history', 'news'];
+const TABLES = ['plans', 'families', 'invites', 'deleted_families', 'story', 'places', 'video', 'voices', 'history', 'news'];
 
 let db;
 before(async () => { db = await startDb(); });
@@ -358,6 +358,49 @@ test('deleting a family removes all of it and nothing else', async () => {
   await refused('protected_tree', 'delete_family', { p_id: HOME, p_recovery: A.p_recovery });
   await db.sql(`update family_private.families set recovery_hash = null where tree_id = $1`, [HOME]);
   assert.deepEqual(await stored(HOME), beforeHome);
+});
+
+test('a deleted tree is remembered by its code alone', async () => {
+  const a = await family(A), b = await family(B), key = { p_id: a.id, p_recovery: A.p_recovery };
+  assert.equal(await ok('delete_family', key), true);
+  assert.equal(await ok('delete_family', key), true);
+  await refused('tree_deleted', 'reset_password', { ...key, p_password: 'parola-tutta-nuova' });
+  await refused('tree_deleted', 'rename_family', { ...key, p_name: 'Rubata' });
+  await Promise.all([B.p_recovery, '', null].flatMap(p_recovery => [['delete_family', {}], ['reset_password', { p_password: 'parola-tutta-nuova' }], ['rename_family', { p_name: 'X' }]]
+    .map(([name, more]) => refused('wrong_recovery', name, { p_id: a.id, p_recovery, ...more }))));
+  await refused('wrong_password', 'get_tree', a.key);
+  const rows = await db.sql('select * from family_private.deleted_families where tree_id = $1', [a.id]);
+  assert.deepEqual([rows.length, Object.keys(rows[0]).sort()], [1, ['deleted_at', 'recovery_hash', 'tree_id']]);
+  assert.ok(!JSON.stringify(rows).includes(A.p_recovery));
+  await ok('get_tree', b.key);
+});
+
+test('a change waiting for a deletion learns that the tree is gone', async () => {
+  for (const [name, more] of [['reset_password', { p_password: 'parola-tutta-nuova' }], ['rename_family', { p_name: 'Tardi' }], ['delete_family', {}]]) {
+    const a = await family(A), key = { p_id: a.id, p_recovery: A.p_recovery };
+    const [gone, late] = await together(`select 1 from family_private.families where tree_id = '${a.id}'`, () => db.rpc('delete_family', key), () => db.rpc(name, { ...key, ...more }));
+    assert.equal(gone.status, 200);
+    if (name === 'delete_family') assert.deepEqual(late, gone); else assert.equal(late.body.message, 'tree_deleted', name);
+  }
+});
+
+test('the id of a deleted tree is never given out again', async () => {
+  const other = await startDb();
+  try {
+    const make = async () => {
+      const [{ link }] = await other.sql(`select family_private.new_invite('prova') as link`);
+      return (await other.rpc('create_family', { p_invite: link.split('invito=')[1], ...A, p_data: sampleTree(), p_notice: 'x' })).body;
+    };
+    const id = await make();
+    assert.equal((await other.rpc('delete_family', { p_id: id, p_recovery: A.p_recovery })).status, 200);
+    // chance, arranged: the next id drawn is the same one
+    await other.admin(`create table public.draws (n serial, b bytea); insert into public.draws (b) values (decode('${id.slice(2)}', 'hex')), (decode('00000000000000aa', 'hex'));
+      create or replace function extensions.gen_random_bytes(p int) returns bytea language plpgsql security definer as $$
+      declare v bytea; begin
+        if p <> 8 then return decode(repeat('ab', p), 'hex'); end if;
+        delete from public.draws where n = (select min(n) from public.draws) returning b into v; return v; end $$`);
+    assert.equal(await make(), 'f-00000000000000aa');
+  } finally { await other.stop(); }
 });
 
 test('something saved while a family is deleted does not stay behind', async () => {

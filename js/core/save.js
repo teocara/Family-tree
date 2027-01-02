@@ -1,10 +1,14 @@
 let base=null, reloads=0;   // the tree as last loaded or saved; how often it was replaced (an older "Annulla" no longer fits)
 // Saves on top of whatever the others have saved. Returns null if the person gives up.
-async function cloudSaveMerged(){
-  let added=false;
+// keepCopy writes the copy on this device: again after a password was typed, unless it is refused.
+async function cloudSaveMerged(keepCopy){
+  let added=false, typed=false;
   for(;;){
     try{
-      const latest=await cloudUpdatedAt();
+      let latest, refused=false;
+      try{ latest=await cloudUpdatedAt(); }
+      catch(e){ refused=e.wrongPassword; throw e; }
+      finally{ if(typed&&!refused) keepCopy(); typed=false; }
       if(latest&&(!remoteUpdatedAt||new Date(latest)>new Date(remoteUpdatedAt))){
         const remote=await cloudLoad(); migrate(remote.data);
         if(treeTooNew(remote.data)) throw Object.assign(new Error('newer format'),{code:'too_new'});
@@ -22,7 +26,7 @@ async function cloudSaveMerged(){
       rememberPw(null);
       const pw=await askPw(again?'Password errata. Riprova: contano anche maiuscole e minuscole.':'');
       if(pw===null) return null;
-      rememberPw(pw);
+      rememberPw(pw); typed=true;
     }
   }
 }
@@ -47,8 +51,9 @@ function sayRefused(code,kept=true){
 let saving=false, holding=null;
 // Runs `work`, which changes the password or deletes the tree, when no save is under way;
 // a save asked meanwhile waits for it. Otherwise it would find its password refused.
-async function withoutSaving(work){
-  while(saving) await new Promise(ok=>setTimeout(ok,50));
+// A save that does not end is not waited for: then only `stuck` runs.
+async function withoutSaving(work,stuck){
+  for(const from=Date.now();saving;await new Promise(ok=>setTimeout(ok,50))) if(Date.now()-from>10000) return stuck();
   holding=work();
   try{ return await holding; } finally{ holding=null; }
 }
@@ -64,17 +69,17 @@ async function saveTreeNow(){
   setS('Salvataggio…');
   const json=JSON.stringify(data);
   checkTreeSize(json);
-  // Always keep a local backup copy too
+  // Always keep a local backup copy too. But a device that has forgotten another family,
+  // maybe from another tab, could not open the copy, and nobody would take it away.
   let kept=false;
-  // but not on a device that has forgotten the password, maybe from another tab: the
-  // copy could not be opened, and nobody would take it away
-  try{ if(!cloudOn()||localStorage.getItem(PW_KEY)!==null){ localStorage.setItem(STORAGE_KEY,json); kept=true; } }catch(_){}
+  const keepCopy=()=>{ kept=false; if(TREE_ID===HOME_TREE||!cloudOn()||deviceKnows()) try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(data)); kept=true; }catch(_){} };
+  keepCopy();
 
   if(treeTooNew(data)){ sayRefused('too_new',kept); return; }
   if(cloudOn()){
     const before=reloads;
     try{
-      const saved=await cloudSaveMerged();
+      const saved=await cloudSaveMerged(keepCopy);
       if(saved?.cancelled){ if(!kept){ sayOnlyHere('Non salvato.'); return; } setS('Salvataggio annullato'); toast('Non salvato: le tue modifiche sono solo su questo dispositivo'); return; }
       if(saved===null){ if(reloads!==before) render(); setS('Non salvato'); toast('Non salvato: serve la password di famiglia. Le modifiche sono ancora qui, premi 💾 Salva per riprovare','err'); return; }
       remoteUpdatedAt=saved.at; ownSave(saved.at);

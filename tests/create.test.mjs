@@ -402,6 +402,7 @@ test('a code confirmed in another tab is not stored again', () => device({}, asy
   override = loseAnswer;
   await page.click('#create-go'); await failed(page);
   await findAndSave(await another(page, c));
+  await page.waitForFunction(k => JSON.parse(localStorage.getItem(k))?.id, 'albero_creazione:' + c);   // what one tab writes reaches the other a moment later
   const saved = await entry(page, c); assert.deepEqual(Object.keys(saved), ['id']);
   await page.click('#create-go'); await screen(page, 'ready');
   assert.deepEqual(await entry(page, c), saved);

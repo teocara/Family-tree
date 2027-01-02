@@ -82,6 +82,13 @@ $$;
 create view family_private.secret as
   select true as only_row, family_private.secret_moved() as hash;
 
+-- What stays of a deleted tree: enough to tell whoever has its code that it is gone, and
+-- never to give its id to another family.
+create table family_private.deleted_families (
+  tree_id text primary key,
+  recovery_hash bytea not null,
+  deleted_at timestamptz not null default now()
+);
 -- These three held one row, for the only family. Now each row says whose it is.
 alter table family_private.story  add column tree_id text not null default 'famiglia-principale' references public.trees (id);
 alter table family_private.places add column tree_id text not null default 'famiglia-principale' references public.trees (id);
@@ -100,6 +107,7 @@ revoke all on all tables in schema family_private from public, anon, authenticat
 alter table family_private.plans    enable row level security;
 alter table family_private.families enable row level security;
 alter table family_private.invites  enable row level security;
+alter table family_private.deleted_families enable row level security;
 alter table family_private.story    enable row level security;
 alter table family_private.places   enable row level security;
 alter table family_private.video    enable row level security;
@@ -130,6 +138,15 @@ begin
 end
 $$;
 
+-- Does this code belong to a tree that was deleted?
+create function family_private.is_deleted(p_id text, p_recovery text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select from family_private.deleted_families d where d.tree_id = p_id
+    and d.recovery_hash = pg_catalog.sha256(pg_catalog.convert_to(p_recovery, 'UTF8')));
+$$;
+
 create function family_private.check_recovery(p_id text, p_recovery text)
 returns void
 language plpgsql security definer set search_path = ''
@@ -138,6 +155,9 @@ begin
   if exists (select from family_private.families f where f.tree_id = p_id
       and f.recovery_hash = pg_catalog.sha256(pg_catalog.convert_to(p_recovery, 'UTF8'))) then
     return;
+  end if;
+  if family_private.is_deleted(p_id, p_recovery) then
+    raise exception 'tree_deleted' using errcode = '22023';
   end if;
   perform pg_catalog.pg_sleep(1);
   raise exception 'wrong_recovery' using errcode = '28P01';
@@ -479,7 +499,10 @@ begin
   end if;
   v_hash := family_private.password_hash(p_password);
 
-  v_id := 'f-' || pg_catalog.encode(extensions.gen_random_bytes(8), 'hex');
+  loop
+    v_id := 'f-' || pg_catalog.encode(extensions.gen_random_bytes(8), 'hex');
+    exit when not exists (select from family_private.deleted_families d where d.tree_id = v_id);
+  end loop;
   insert into public.trees (id, data, updated_at) values (v_id, p_data, pg_catalog.clock_timestamp());
   insert into family_private.families (tree_id, name, hash, recovery_hash, notice_version)
     values (v_id, v_name, v_hash, v_recovery, p_notice);
@@ -496,6 +519,9 @@ as $$
 begin
   perform family_private.check_recovery(p_id, p_recovery);
   update family_private.families set hash = family_private.password_hash(p_password) where tree_id = p_id;
+  if not found then  -- deleted while this call waited
+    raise exception 'tree_deleted' using errcode = '22023';
+  end if;
   return true;
 end
 $$;
@@ -510,10 +536,14 @@ begin
   perform family_private.check_recovery(p_id, p_recovery);
   v_name := family_private.family_name(p_name);
   update family_private.families set name = v_name where tree_id = p_id;
+  if not found then
+    raise exception 'tree_deleted' using errcode = '22023';
+  end if;
   return v_name;
 end
 $$;
 
+-- Sent again after a lost answer, it says yes again.
 create function public.delete_family(p_id text, p_recovery text)
 returns boolean
 language plpgsql security definer set search_path = ''
@@ -521,6 +551,9 @@ as $$
 begin
   if p_id = 'famiglia-principale' then
     raise exception 'protected_tree' using errcode = '22023';
+  end if;
+  if family_private.is_deleted(p_id, p_recovery) then
+    return true;
   end if;
   perform family_private.check_recovery(p_id, p_recovery);
   -- first stop whoever is saving, or a version could stay behind
@@ -537,6 +570,9 @@ begin
   delete from family_private.video where tree_id = p_id;
   delete from family_private.families where tree_id = p_id;
   update family_private.invites set note = '' where tree_id = p_id;
+  insert into family_private.deleted_families (tree_id, recovery_hash)
+    values (p_id, pg_catalog.sha256(pg_catalog.convert_to(p_recovery, 'UTF8')))
+    on conflict do nothing;  -- two calls at the same moment
   delete from public.trees where id = p_id;  -- the invite stays, used, without its note
   return true;
 end

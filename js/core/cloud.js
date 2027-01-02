@@ -28,6 +28,8 @@ function rememberPw(pw){
   familyPw=pw;
   try{ pw===null?localStorage.removeItem(PW_KEY):localStorage.setItem(PW_KEY,pw); }catch(_){}
 }
+// False once the family was forgotten here, also by another tab
+const deviceKnows=()=>{ try{ return localStorage.getItem(PW_KEY)!==null; }catch(_){ return false; } };
 // Most functions want the tree and its password. callDb sends only what it is given,
 // for those that do not: the database refuses arguments it does not know.
 const rpc=(name,args,pw=familyPw)=>callDb(name,{p_id:TREE_ID,p_password:pw||'',...args});
