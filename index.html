@@ -1182,9 +1182,10 @@ function sbHeaders(){
 // saving both go through functions that check it (supabase/family-password.sql).
 // The password is never in this file: each device remembers the one its owner
 // typed, and only after the database has accepted it.
-const PW_KEY='albero_password';
+// A new number in the name makes every device ask for the password once more.
+const PW_KEY='albero_password_2';
 let familyPw=null;
-try{ familyPw=localStorage.getItem(PW_KEY); }catch(_){}
+try{ localStorage.removeItem('albero_password'); familyPw=localStorage.getItem(PW_KEY); }catch(_){}
 function rememberPw(pw){
   familyPw=pw;
   try{ pw===null?localStorage.removeItem(PW_KEY):localStorage.setItem(PW_KEY,pw); }catch(_){}
