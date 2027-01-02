@@ -13,6 +13,12 @@ import { sampleNews, samplePlaces, sampleStory, sampleTree } from './fixtures.mj
 export const HOME = 'famiglia-principale';
 export const HOME_PASSWORD = 'parola-di-prova';
 export const migration = name => readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8');
+// 001 as the owner runs it: with a password in place of the placeholder
+export function firstMigration(password = HOME_PASSWORD) {
+  const parts = migration('001_one_family').split("'CHANGE-ME'");
+  if (parts.length !== 2) throw new Error('001 must have one placeholder for the password');
+  return parts.join(`'${password}'`);
+}
 
 const ROLES = `
   create role postgres login createdb createrole replication bypassrls;
@@ -67,8 +73,8 @@ function postgresPrograms() {
   return join(base, newest, 'bin');
 }
 
-// `migrated: false` stops before 002, to test the migration itself
-export async function startDb({ migrated = true } = {}) {
+// `migrated: false` stops before 002, to test the migration itself; `empty: true` stops before 001
+export async function startDb({ migrated = true, empty = false } = {}) {
   const bin = postgresPrograms(), dir = mkdtempSync(join(tmpdir(), 'ft-db-')), data = join(dir, 'data');
   const as = { cwd: dir, env: { PATH: process.env.PATH, LC_ALL: 'C' } };
   let server, log = '';
@@ -124,6 +130,17 @@ export async function startDb({ migrated = true } = {}) {
       } catch (e) { failed = e; throw e; } finally { c.release(failed); }
     }
 
+    // the same, one statement at a time on one connection, going on after an error like psql
+    async function each(text) {
+      const c = await owner.connect();
+      let first;
+      try {
+        for (const part of text.replace(/--.*$/gm, '').match(/(?:\$\$[\s\S]*?\$\$|[^;])+;/g))
+          await c.query(part).catch(e => { first ??= e; });
+      } finally { c.release(); }
+      if (first) throw first;
+    }
+
     // as the website: one transaction as `anon`, arguments matched by name
     async function rpc(name, args = {}) {
       const c = await web.connect();
@@ -158,7 +175,8 @@ export async function startDb({ migrated = true } = {}) {
 
     await sql(TREES);
     await sql('insert into public.trees (id, data) values ($1, $2)', [HOME, sampleTree()]);
-    await sql(migration('001_one_family').replace("'CHANGE-ME'", `'${HOME_PASSWORD}'`));
+    if (empty) return { rpc, sql, each, stop, admin: text => admin.query(text) };
+    await sql(firstMigration());
     await sql('insert into family_private.story (html) values ($1)', [sampleStory()]);
     await sql('insert into family_private.places (list) values ($1)', [JSON.stringify(samplePlaces())]);
     await sql(`insert into family_private.video (file, key) values ('video-di-prova.bin', 'chiave-di-prova')`);
@@ -167,7 +185,7 @@ export async function startDb({ migrated = true } = {}) {
     for (const { at, events } of sampleNews().reverse())
       await sql('insert into family_private.news (tree_id, at, events) values ($1, $2, $3)', [HOME, at, JSON.stringify(events)]);
     if (migrated) await sql(migration('002_many_families'));
-    return { rpc, sql, stop, admin: text => admin.query(text) };   // admin: to arrange what the owner cannot
+    return { rpc, sql, each, stop, admin: text => admin.query(text) };   // admin: to arrange what the owner cannot
   } catch (e) {
     await stop();
     throw e;

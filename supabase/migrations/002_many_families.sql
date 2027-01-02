@@ -5,8 +5,9 @@
 -- By hand, in the SQL Editor:
 --   invite a family     select family_private.new_invite('a note for me');
 --   give a plan         select family_private.set_plan('f-...', 'premium', '2028-01-01');
---   first family's password (it has no recovery code; never commit the real one):
---     update family_private.families set hash = family_private.password_hash('NEW PASSWORD')
+--   first family's password (it has no recovery code; never commit the real one; double an
+--   apostrophe; left as it is, this is refused because it is too short):
+--     update family_private.families set hash = family_private.password_hash('CHANGE-ME')
 --      where tree_id = 'famiglia-principale';
 begin;
 set local lock_timeout = '10s';  -- give up rather than keep the page waiting

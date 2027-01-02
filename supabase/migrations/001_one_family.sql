@@ -1,31 +1,41 @@
--- Family password: only people who know it can see or save the tree. Run once in Supabase → SQL Editor.
--- Put the real password in place of CHANGE-ME below. Never commit it here.
--- NEVER run this file again after 002_many_families.sql: it would bring back one
--- password for every tree, so it refuses. 002 says how to change the password.
+-- Family password: only people who know it can see or save the tree.
+-- ONLY for a brand-new project, once, in Supabase → SQL Editor, then 002_many_families.sql.
+-- A database that already has a password runs only 002: this file stops there, changing nothing.
+-- First make public.trees and its first row (README, "Database changes"). Then, in the editor
+-- and never in the repository, put the real password in place of CHANGE-ME below; an
+-- apostrophe in it must be doubled. To change the password later, see 002.
 begin;
+-- One statement checks and writes the password, so nothing can be written without the check.
 do $$
+declare
+  v_password text := 'CHANGE-ME';
 begin
   if pg_catalog.to_regclass('family_private.families') is not null then
     raise exception 'refused: 002_many_families.sql has already run, and this file would undo it';
   end if;
+  if pg_catalog.btrim(v_password) in ('', 'CHANGE' || '-ME') then  -- in two parts, or replacing it everywhere would change this too
+    raise exception 'refused: first put the real password in this file, here in the editor';
+  end if;
+  if pg_catalog.to_regclass('family_private.secret') is not null then
+    if exists (select from family_private.secret) then
+      raise exception 'refused: this database already has a password, run only 002_many_families.sql';
+    end if;
+  end if;
+
+  create schema if not exists extensions;
+  create extension if not exists pgcrypto with schema extensions;
+  -- Only a bcrypt hash is stored, in a schema the web API does not expose.
+  create schema if not exists family_private;
+  revoke all on schema family_private from public, anon, authenticated;
+  create table if not exists family_private.secret (
+    only_row boolean primary key default true check (only_row),
+    hash text not null
+  );
+  revoke all on family_private.secret from public, anon, authenticated;
+  insert into family_private.secret (hash)
+  values (extensions.crypt(v_password, extensions.gen_salt('bf', 10)));
 end
 $$;
-
-create schema if not exists extensions;
-create extension if not exists pgcrypto with schema extensions;
-
--- Only a bcrypt hash is stored, in a schema the web API does not expose.
-create schema if not exists family_private;
-revoke all on schema family_private from public, anon, authenticated;
-create table if not exists family_private.secret (
-  only_row boolean primary key default true check (only_row),
-  hash text not null
-);
-revoke all on family_private.secret from public, anon, authenticated;
-
-insert into family_private.secret (hash)
-values (extensions.crypt('CHANGE-ME', extensions.gen_salt('bf', 10)))
-on conflict (only_row) do update set hash = excluded.hash;
 
 -- The family story: page text shown only after the password.
 create table if not exists family_private.story (

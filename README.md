@@ -66,7 +66,8 @@ Add the file to `index.html` among the sections: their order is the order of the
 - `menu`: `'altro'` lists it in "Altro"; `'bar'` means it has its own button in `#mnav`, written
   by hand; without it there is only the link. Buttons of the computer's toolbar are written by hand too.
 - `feature`: shown only to families that have it. Put `data-feature="…"` on buttons written by hand.
-- `close()` cleans up; `draw(box)` redraws when the tree changes (without it, `open` runs again).
+- `close()` cleans up. `draw(box)` redraws when the tree changes: without it a section in the
+  shared window is opened again, and one with its own window does nothing.
 - `overlay: true` opens it on top of another section. `isOpen()` is only for a section with a
   window of its own in `index.html`, which it shows and hides by itself.
 
@@ -76,11 +77,25 @@ Hiding a button protects nothing: a new feature also needs its name in `ALL_FEAT
 
 ## Database changes
 
-Run in Supabase → SQL Editor, in order: `001_one_family.sql`, `002_many_families.sql`; then
-deploy the `film` function (without JWT verification) and last push the page. **Never run
-`001` again after `002`**: it would bring back one password for every tree, and it refuses. A
-change to a database in use is a new numbered file, and never changes the arguments of a
-function the page already calls.
+**The database in use already has `001`: run only `002_many_families.sql`**, once, in Supabase →
+SQL Editor. Then deploy the `film` function (without JWT verification), and push the page last.
+
+Only a brand-new project starts from the beginning. First the table and the first tree:
+
+```sql
+create table public.trees (id text primary key, data jsonb not null, updated_at timestamptz default now());
+alter table public.trees enable row level security;
+insert into public.trees (id, data) values ('famiglia-principale',
+  '{"persons":{"p1":{"id":"p1","name":"Prima persona"}},"unions":[],"nextP":2,"nextU":1}');
+```
+
+Then `001_one_family.sql`, with the password put in place of `CHANGE-ME` in the editor, never in the
+repository; then `002` and the rest as above. `001` refuses to run, and changes nothing, if the
+placeholder is still there, if there is already a password, or after `002`. Copies of it saved in
+the editor before this version do not: delete them.
+
+Every later change is a new numbered file, and never changes the arguments of a function the page
+already calls.
 
 ## Inviting a family
 
@@ -97,7 +112,12 @@ select family_private.new_invite('cugini di giugno');
 ```
 
 It returns the link to send: one use, 30 days. Only a hash of it is kept, so it cannot be shown
-again. Write no personal data in the note: it stays in the database until that tree is deleted.
+again. Write no personal data in the note: it stays in the database until that tree is deleted, or,
+if the invitation was never used, until you remove it by hand (this also cancels the invitation):
+
+```sql
+delete from family_private.invites where used_at is null and note = 'cugini di giugno';
+```
 
 Whoever opens the link chooses the name and a password (at least 10 characters, at most 72
 bytes), and gets a **recovery code**, shown until they say they have saved it. With the code,
@@ -167,8 +187,8 @@ changeable without a password, a code or an invitation. It also keeps the free S
 project awake.
 
 To check also that one family cannot open another's tree, invite a test family of invented people
-and save its code (`f-…`) and password as the repository secrets `CHECK_FAMILY_ID` and
-`CHECK_FAMILY_PASSWORD`. Without them the check gives a warning and does not fail.
+and save two secrets in GitHub → Settings → Secrets and variables → Actions: `CHECK_FAMILY_ID`, the
+part after `?f=` in its link, and `CHECK_FAMILY_PASSWORD`. Without them the check gives a warning and does not fail.
 
 ## Tests
 
@@ -223,10 +243,11 @@ accepts it.
 answered like a wrong password.
 
 The first family has no recovery code and no "Gestisci l’albero". Its password is changed in the
-SQL Editor, and every device then asks for the new one:
+SQL Editor, and every device then asks for the new one. Put it in place of `CHANGE-ME`, which is
+refused because it is too short; an apostrophe in it must be doubled (`''`):
 
 ```sql
-update family_private.families set hash = family_private.password_hash('NEW PASSWORD')
+update family_private.families set hash = family_private.password_hash('CHANGE-ME')
  where tree_id = 'famiglia-principale';
 ```
 
@@ -264,6 +285,11 @@ They have a slightly green card (`findLiving()`). `alive: true/false` on a perso
 Up to 640 px wide the site opens on one family at a time ("Chi sei?"), with a bottom bar
 and one question at a time to complete the tree. The chosen person is kept only on that
 device. Answers are saved at once, on top of the latest saved tree.
+
+The switch at the top goes between "La mia famiglia" and "Tutto l’albero", where a tap on a person
+opens the menu to add relatives or edit. The computer's top bar is hidden: its other commands are
+in "Altro". **💾 Salva** floats above the bottom bar only while there are changes to save. A phone
+held sideways (up to 500 px high) shows the whole tree with a few round buttons, and no bottom bar.
 
 ## Video
 
@@ -319,12 +345,6 @@ didn't have children with someone from a known family. Someone who did is
 still listed when descendants carry their surname. A family takes the surname most of its
 descendants carry. Generations are aligned by
 relationship (partners equal, children one below), unlike the auto-layout rows.
-
-## Mobile
-
-On phones the top bar, hint chips and help button are hidden — the tree fills
-the screen. A single floating **💾 Salva** button (bottom-right) saves changes
-to the shared cloud. Pinch to zoom, drag to pan, tap a person to add relatives.
 
 ## Editing / deploying
 

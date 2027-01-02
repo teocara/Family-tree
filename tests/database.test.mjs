@@ -3,7 +3,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { HOME, HOME_PASSWORD, migration, startDb } from './db.mjs';
+import { firstMigration, HOME, HOME_PASSWORD, migration, startDb } from './db.mjs';
 import { samplePlaces, sampleStory, sampleTree } from './fixtures.mjs';
 
 const A = { p_name: 'Provetti', p_password: 'mulino-di-prova', p_recovery: 'AAAABBBBCCCCDDDDEEEE' };
@@ -79,6 +79,53 @@ test('running 002 twice changes nothing', async () => {
   await assert.rejects(db.sql(migration('002_many_families')));
   assert.deepEqual(await stored(HOME), before);
   await ok('get_tree', home);
+});
+
+// Everything 001 makes or could change
+const madeBy001 = async d => JSON.stringify([
+  await d.sql(`select nspname from pg_namespace where nspname !~ '^pg_(temp|toast)' order by 1`),
+  await d.sql(`select c.oid::regclass::text as name, c.relacl::text from pg_class c where relnamespace::regnamespace::text in ('public', 'family_private') order by 1`),
+  await d.sql(`select oid::regprocedure::text as name, prosrc, proacl::text from pg_proc where pronamespace::regnamespace::text in ('public', 'family_private') order by 1`),
+  await d.sql('select extname from pg_extension order by 1'), await d.sql('select * from storage.buckets'), await d.sql('select * from public.trees')]);
+// the two ways an editor may send a file: whole, or one statement after another even after an error
+const WAYS = {
+  'in one go': (d, text) => d.sql(text),
+  'statement by statement': (d, text) => d.each(text),
+};
+for (const [way, run] of Object.entries(WAYS)) {
+  test(`001 with its placeholder changes nothing (${way})`, async () => {
+    const fresh = await startDb({ empty: true });
+    try {
+      const before = await madeBy001(fresh);
+      for (const text of [migration('001_one_family'), migration('001_one_family').replaceAll('CHANGE-ME', ' ')])
+        await assert.rejects(run(fresh, text), /refused: first put the real password/);
+      assert.equal(await madeBy001(fresh), before);
+      await run(fresh, migration('001_one_family').replaceAll('CHANGE-ME', HOME_PASSWORD));   // also where it is only mentioned
+      await ok001(fresh);
+    } finally { await fresh.stop(); }
+  });
+  test(`001 again before 002 leaves the password as it is (${way})`, async () => {
+    const old = await startDb({ migrated: false });
+    try {
+      const before = await madeBy001(old), hash = await old.sql('select hash from family_private.secret');
+      await assert.rejects(run(old, migration('001_one_family')), /refused: first put the real password/);
+      await assert.rejects(run(old, firstMigration('un-altra-di-prova')), /refused: this database already has a password/);
+      assert.equal(await madeBy001(old), before);
+      assert.deepEqual(await old.sql('select hash from family_private.secret'), hash);
+      await ok001(old);
+      await old.sql(migration('002_many_families'));
+      await ok001(old);
+    } finally { await old.stop(); }
+  });
+}
+async function ok001(d) {
+  const open = async p_password => (await d.rpc('get_tree', { p_id: HOME, p_password })).status;
+  assert.deepEqual([await open(HOME_PASSWORD), await open('CHANGE-ME'), await open('un-altra-di-prova')], [200, 403, 403]);
+}
+
+test('the placeholder in the command for the first password is refused', async () => {
+  const line = migration('002_many_families').match(/family_private\.password_hash\('[^']*'\)/)[0];
+  await assert.rejects(db.sql('select ' + line), /invalid_password/);
 });
 
 // 001 as it is now, and the copy that may still be saved in the SQL editor

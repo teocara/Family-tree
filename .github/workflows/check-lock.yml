@@ -25,7 +25,8 @@ jobs:
           url=$(grep -oP 'SUPABASE_URL = "\K[^"]+' js/config.js)
           key=$(grep -oP 'SUPABASE_KEY = "\K[^"]+' js/config.js)
           call() { curl -sS --max-time 60 -o out.json -w '%{http_code}' -H "apikey: $key" -H 'Content-Type: application/json' "$@"; }
-          post() { call -X POST "$url/rest/v1/rpc/$1" -d "$2"; }
+          send() { call -X POST "$url/$1" -d @- <<<"$2"; }  # on stdin: arguments can be seen by other programs
+          post() { send "rest/v1/rpc/$1" "$2"; }
           refused() {  # what, HTTP status, message, and the status if it is not 401 or 403
             echo "$1: HTTP $2 (expected $3)"
             [[ "$2" =~ ^${4:-40[13]}$ ]] && grep -q "$3" out.json || { echo "::error::$1 was not refused as expected"; exit 1; }
@@ -74,6 +75,13 @@ jobs:
           refused 'A new name without the recovery code' "$code" 'wrong_recovery'
           code=$(post delete_family '{"p_id":"f-0000000000000000","p_recovery":""}')  # never try this on a real tree
           refused 'Deleting a tree without the recovery code' "$code" 'wrong_recovery'
+          code=$(post get_tree_version '{"p_id":"famiglia-principale","p_password":""}')
+          refused 'The date of the last save without a password' "$code" 'wrong_password'
+          # {} is not a tree: if the password were not asked, the answer would be invalid_tree and nothing would be saved
+          code=$(post save_tree '{"p_id":"famiglia-principale","p_password":"","p_data":{}}')
+          refused 'Saving without a password' "$code" 'wrong_password'
+          code=$(post get_tree '{"p_id":"famiglia-principale","p_password":"CHANGE-ME"}')
+          refused 'Opening with the public placeholder of migration 001' "$code" 'wrong_password'
           code=$(post film_access '{"p_id":"famiglia-principale","p_password":""}')
           refused 'The right to films without a password' "$code" 'wrong_password'
 
@@ -93,5 +101,5 @@ jobs:
           done
           code=$(post save_tree "$(as_test famiglia-principale '{"p_data":{}}')")  # not a tree: it can never be saved
           refused "Saving the first family's tree with another family's password" "$code" 'wrong_password'
-          code=$(call -X POST "$url/functions/v1/film" -d "$(as_test famiglia-principale '{"action":"upload"}')")
+          code=$(send functions/v1/film "$(as_test famiglia-principale '{"action":"upload"}')")
           refused "The first family's films with another family's password" "$code" 'wrong_password'
