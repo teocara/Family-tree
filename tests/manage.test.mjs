@@ -296,11 +296,12 @@ test('deleting takes away the tree and the keys of that family only', () => devi
 }));
 
 const alert = page => page.textContent('#manage-delete [role=alert]');
+const UNSURE = 'Non so ancora se l’albero è stato cancellato: premi di nuovo «Cancella per sempre» e lo sapremo.';
 test('a lost answer to the deletion: not known yet, and asking again is certain', () => device({}, async page => {
   const id = await newFamily(); await enter(page, id); await manage(page, 'delete');
   const before = await stored(page);
   await fillDelete(page); override = loseAnswer('delete_family'); await press(page, 'delete-go');
-  assert.match(await alert(page), /Non so ancora se l’albero è stato cancellato: premi di nuovo/);
+  assert.equal(await alert(page), UNSURE);
   assert.deepEqual([await stored(page), await exists(id)], [before, false]);
   await page.fill('#delete-code', WRONG); await press(page, 'delete-go');
   assert.match(await error(page, 'delete-code'), /^Il codice non è stato accettato/);
@@ -387,7 +388,7 @@ test('without a connection the page says so', () => device({}, async page => {
   const id = await newFamily(); await enter(page, id); await manage(page, 'delete');
   await page.route('**/rest/v1/rpc/**', r => r.abort());
   await fillDelete(page); await press(page, 'delete-go');
-  assert.match(await alert(page), /^Non riesco a collegarmi/);
+  assert.equal(await alert(page), 'Controlla la connessione. ' + UNSURE);
   assert.equal(await exists(id), true);
 }));
 

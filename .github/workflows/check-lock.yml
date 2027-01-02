@@ -17,14 +17,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Nothing may be readable or writable without the password
+        env:  # a family of invented people, see README; without it that part is skipped
+          CHECK_FAMILY_ID: ${{ secrets.CHECK_FAMILY_ID }}
+          CHECK_FAMILY_PASSWORD: ${{ secrets.CHECK_FAMILY_PASSWORD }}
         run: |
           set -euo pipefail
           url=$(grep -oP 'SUPABASE_URL = "\K[^"]+' js/config.js)
           key=$(grep -oP 'SUPABASE_KEY = "\K[^"]+' js/config.js)
           call() { curl -sS --max-time 60 -o out.json -w '%{http_code}' -H "apikey: $key" -H 'Content-Type: application/json' "$@"; }
-          refused() {
+          post() { call -X POST "$url/rest/v1/rpc/$1" -d "$2"; }
+          refused() {  # what, HTTP status, message, and the status if it is not 401 or 403
             echo "$1: HTTP $2 (expected $3)"
-            [[ "$2" =~ ^40[13]$ ]] && grep -q "$3" out.json || { echo "::error::$1 was not refused as expected"; exit 1; }
+            [[ "$2" =~ ^${4:-40[13]}$ ]] && grep -q "$3" out.json || { echo "::error::$1 was not refused as expected"; exit 1; }
+          }
+          closed() {  # what, HTTP status, the only pairs of status and error code accepted
+            local answer="$2 $(jq -r '.code? // empty' out.json 2>/dev/null || true)"
+            echo "$1: HTTP $answer"
+            [[ "$answer" =~ ^($3)$ ]] || { echo "::error::$1 was not refused as expected"; exit 1; }
           }
           code=$(call "$url/rest/v1/trees?select=id")
           refused 'Reading the table' "$code" 'permission denied'
@@ -45,3 +54,44 @@ jobs:
           code=$(curl -sS --max-time 60 -o out.json -w '%{http_code}' -X POST "$url/storage/v1/object/ricordi/check.mp4" -H "apikey: $key" -H "Authorization: Bearer $key" -H 'Content-Type: video/mp4' -d x)
           echo "Writing a film directly: HTTP $code (expected row-level security)"
           grep -q 'row-level security' out.json || { echo "::error::Films can be written directly"; exit 1; }
+
+          # The private tables: not in the public schema, and the private one is not served.
+          # An empty list would mean that a table can be reached: it is not a refusal.
+          for t in families invites plans deleted_families story places video voices history news; do
+            code=$(call "$url/rest/v1/$t?limit=1")
+            closed "Reading $t" "$code" '404 (PGRST205|42P01)|40[13] 42501'
+            code=$(call -H 'Accept-Profile: family_private' "$url/rest/v1/$t?limit=1")
+            closed "Reading $t in the private schema" "$code" '406 PGRST106|40[13] 42501'
+          done
+
+          # Where a check could be missing, the rest of the request is not valid either:
+          # it would fail with another message, and change nothing.
+          code=$(post create_family '{"p_invite":"00000000000000000000000000000000","p_name":"","p_password":"","p_recovery":"","p_data":{},"p_notice":""}')
+          refused 'A new family with an invented invitation' "$code" 'invite_invalid' 400
+          code=$(post reset_password '{"p_id":"famiglia-principale","p_recovery":"","p_password":""}')
+          refused 'A new password without the recovery code' "$code" 'wrong_recovery'
+          code=$(post rename_family '{"p_id":"famiglia-principale","p_recovery":"","p_name":""}')
+          refused 'A new name without the recovery code' "$code" 'wrong_recovery'
+          code=$(post delete_family '{"p_id":"f-0000000000000000","p_recovery":""}')  # never try this on a real tree
+          refused 'Deleting a tree without the recovery code' "$code" 'wrong_recovery'
+          code=$(post film_access '{"p_id":"famiglia-principale","p_password":""}')
+          refused 'The right to films without a password' "$code" 'wrong_password'
+
+          # One family's password must not open another family's tree.
+          if [[ -z "$CHECK_FAMILY_ID" || -z "$CHECK_FAMILY_PASSWORD" ]]; then
+            echo '::warning::The separation between families was not checked: add the secrets CHECK_FAMILY_ID and CHECK_FAMILY_PASSWORD (see README)'
+            exit 0
+          fi
+          [[ "$CHECK_FAMILY_ID" =~ ^f-[0-9a-f]{16}$ ]] || { echo '::error::CHECK_FAMILY_ID is not the code of an invited family'; exit 1; }
+          as_test() { jq -nc --arg id "$1" --argjson more "${2:-null}" '{p_id: $id, p_password: env.CHECK_FAMILY_PASSWORD} + $more'; }
+          code=$(post get_tree "$(as_test "$CHECK_FAMILY_ID")")
+          echo "The test family opens its own tree: HTTP $code"
+          [[ "$code" == 200 ]] && jq -e '.data.persons | length > 0' out.json >/dev/null || { echo '::error::The test family cannot open its own tree'; exit 1; }
+          for f in get_tree get_tree_version get_news get_video film_access; do
+            code=$(post "$f" "$(as_test famiglia-principale)")
+            refused "$f on the first family with another family's password" "$code" 'wrong_password'
+          done
+          code=$(post save_tree "$(as_test famiglia-principale '{"p_data":{}}')")  # not a tree: it can never be saved
+          refused "Saving the first family's tree with another family's password" "$code" 'wrong_password'
+          code=$(call -X POST "$url/functions/v1/film" -d "$(as_test famiglia-principale '{"action":"upload"}')")
+          refused "The first family's films with another family's password" "$code" 'wrong_password'

@@ -169,7 +169,7 @@ function deletePart(){
             empty(code);
             fail('In questo albero ci sono dei video, che da qui non si possono cancellare. L’albero c’è ancora: per cancellare tutto scrivi a ',...noticeContact(),'.');
           }
-          else fail(troubleOf(e)+' Non so ancora se l’albero è stato cancellato: premi di nuovo «Cancella per sempre» e lo sapremo.');
+          else fail((e.status?'':'Controlla la connessione. ')+'Non so ancora se l’albero è stato cancellato: premi di nuovo «Cancella per sempre» e lo sapremo.');
           return;
         }
         treeGone();

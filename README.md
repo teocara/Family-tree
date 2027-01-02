@@ -1,45 +1,188 @@
-# Albero Genealogico – Famiglia Caramaschi
+# Albero Genealogico
 
-Interactive family tree web app for the Caramaschi family. Single self-contained
-HTML file (vanilla JS, no build step). Everyone opens the same link and edits one
-shared tree stored in the cloud.
+Interactive family tree web app, first made for the Caramaschi family and open to other
+families by invitation. Static site (vanilla JS, no build step). Everyone in a family opens
+the same link and edits one shared tree stored in the cloud.
+
+One app, many families: same pages, same database, but every tree has its own password,
+plan and limits. The **first family** (`famiglia-principale`) keeps its plain link and its
+story, map, video and recordings.
 
 ## Live site
 
-- GitHub Pages: https://teocara.github.io/Family-tree/
+- GitHub Pages: https://teocara.github.io/Family-tree/ — deploys on every push to `main`.
 
-It serves `index.html` and deploys on every push to `main`.
+| Link | Opens |
+|---|---|
+| `…/Family-tree/` | the first family's tree |
+| `…/Family-tree/?f=f-…` | another family's tree, with its own password |
+| `…/Family-tree/?invito=…` | the making of a new tree |
+
+A link that was cut short says so; it never opens somebody else's tree.
 
 ## How the pieces fit together
 
-- **Supabase** stores the tree: table `trees` (`id text PK`, `data jsonb`,
-  `updated_at`), row `famiglia-principale`. The web key cannot touch the table;
-  it can only call functions that check the family password. The
-  **publishable** key is safe to ship in the HTML; the secret/service key must
-  never be committed.
-- **GitHub Pages** hosts the static site. This repository is public: code only.
+- **Supabase** stores the trees: table `trees` (`id`, `data jsonb`, `updated_at`), and the
+  private schema `family_private` for everything else. The web key cannot touch any table;
+  it can only call functions that check the password, the recovery code or the invitation.
+  The **publishable** key is safe to ship in the page; the secret/service key must never be
+  committed.
+- **GitHub Pages** hosts the static site. This repository is public: code only. Passwords,
+  recovery codes, invitations and family data must never be committed.
 
 ## Files
 
-- `index.html` — the entire app (UI, layout engine, Supabase sync).
-- `supabase/migrations/` — the database, in numbered steps: password, reading, saving and
-  backups (`001`), then separate families, plans and invites (`002`).
-- `.github/workflows/check-lock.yml` — daily check that nothing is readable
-  without the password; it also keeps the free Supabase project awake.
+- `index.html` — the markup, then the style sheets and scripts in order.
+- `css/` — `base`, `print`, `phone`, `sections`.
+- `js/config.js` — addresses, the contact for the privacy notice, which family the link is for.
+- `js/core/` (data, layout, cloud, merge, save, sections), `js/tree/` (the tree itself),
+  `js/family/` (lock, sharing, creating, managing, notice), `js/sections/` (one page per file).
+- `supabase/migrations/` — the database, in numbered steps.
+- `supabase/functions/film/` — links to upload and watch films.
+- `.github/workflows/check-lock.yml` — see "Daily check".
+- `tests/` — see "Tests". `docs/superpowers/` — design and plan (Italian).
+
+**Order of the scripts.** They are plain scripts, not modules: they share one global scope, so
+a top-level name can be used only once in the whole site. Functions are not hoisted across
+files: code that runs while a file loads can use only what the files above it in `index.html`
+define. Inside functions that run later anything goes: the app starts in `js/boot.js`, the last one.
+
+**Version number.** Every `css` and `js` address ends in `?v=1`. At each release raise the
+number on all of them together, or a phone may mix old and new files.
+
+## Adding a section
+
+A section is a page over the tree with its own link (`#id`). It presents itself once, in its
+own file; link, menu, opening, closing and the back button follow:
+
+```js
+addSection({id:'esempio', title:'Esempio', hint:'Una riga sotto il titolo', menu:'altro',
+  open(box){ box.replaceChildren(bk('h2','','Esempio')); }});
+```
+
+Add the file to `index.html` among the sections: their order is the order of the menu.
+
+- `id`, `title`, `open(box)` are required. `box` is the shared window, to be filled.
+- `menu`: `'altro'` lists it in "Altro"; `'bar'` means it has its own button in `#mnav`, written
+  by hand; without it there is only the link. Buttons of the computer's toolbar are written by hand too.
+- `feature`: shown only to families that have it. Put `data-feature="…"` on buttons written by hand.
+- `close()` cleans up; `draw(box)` redraws when the tree changes (without it, `open` runs again).
+- `overlay: true` opens it on top of another section. `isOpen()` is only for a section with a
+  window of its own in `index.html`, which it shows and hides by itself.
+
+Hiding a button protects nothing: a new feature also needs its name in `ALL_FEATURES`
+(`js/core/sections.js`) and, in a new migration, in the checks on `plans.features` and
+`families.features` and in the functions that hand out its data (`can_see`, `can_add`).
+
+## Database changes
+
+Run in Supabase → SQL Editor, in order: `001_one_family.sql`, `002_many_families.sql`; then
+deploy the `film` function (without JWT verification) and last push the page. **Never run
+`001` again after `002`**: it would bring back one password for every tree, and it refuses. A
+change to a database in use is a new numbered file, and never changes the arguments of a
+function the page already calls.
+
+## Inviting a family
+
+Before the first invitation:
+
+1. Fill in `CONTACT` in `js/config.js` (name and email, both public). Until then `?invito=` links
+   only say that invitations are not active.
+2. Have the privacy notice checked (see "Privacy").
+
+Then, in the SQL Editor:
+
+```sql
+select family_private.new_invite('cugini di giugno');
+```
+
+It returns the link to send: one use, 30 days. Only a hash of it is kept, so it cannot be shown
+again. Write no personal data in the note: it stays in the database until that tree is deleted.
+
+Whoever opens the link chooses the name and a password (at least 10 characters, at most 72
+bytes), and gets a **recovery code**, shown until they say they have saved it. With the code,
+"Gestisci l’albero" changes the name or the password or deletes the tree, and "Password
+dimenticata?" on the lock screen sets a new password. Only its hash is stored: nobody can read
+it back.
+
+**Deleting** removes the tree, its copies, news, recordings, story, map and video for good. What stays
+is a tombstone (`family_private.deleted_families`: id, hash of the code, date), so that who has the
+code can be told that the tree is gone and its id is never given to another family. The invitation
+stays too, used and without its note. A family with films is refused (`has_films`): first delete its
+folder `<tree id>/` from the bucket `ricordi`.
+
+## Plans
+
+| Plan | For | What it gives |
+|---|---|---|
+| `base` | invited families | tree up to 3 MB, 30 earlier versions |
+| `premium` | nobody yet | same as `base`, until it is filled in |
+| `fondatori` | the first family | everything, 300 versions, 300 MB of recordings, 900 MB of films |
+
+```sql
+-- give a plan; the date is optional, without it there is no end
+select family_private.set_plan('f-...', 'premium', '2028-01-01');
+-- give one feature on its own, whatever the plan (this replaces the whole list)
+update family_private.families set features = '{story,places}' where tree_id = 'f-...';
+```
+
+Features: `story`, `places`, `video`, `voice`, `film`. The space for `voice` and `film` comes from the
+plan, and is zero in `base`: granted on their own there, nothing can be added.
+
+When a plan expires nothing is deleted. What it gave can still be seen, but not added to, and the
+limits of `base` apply, except that the earlier versions are kept. A tree over its limit can still be
+saved if it does not grow. Features given on their own do not expire.
+
+**Before giving films to an invited family:** the limit is checked against the size the page
+declares, not against what is really uploaded (only the 50 MB per file is enforced, by the
+bucket). Settle that first.
+
+**Story, map and video** are added by hand, and each row needs its `tree_id`:
+
+```sql
+insert into family_private.story  (tree_id, html) values ('f-...', '...');
+insert into family_private.places (tree_id, list) values ('f-...', '[...]');
+insert into family_private.video  (tree_id, file, key) values ('f-...', '...', '...');
+```
+
+**Payments are not built.** They would change the plan only after the payment service confirms.
+GitHub Pages may not host a paid service: move the site first (`SITE_URL` in `js/config.js`).
 
 ## Backups
 
-Every save first keeps the version it replaces in `family_private.history`
-(last 300). To see them: `select n, updated_at from family_private.history
-order by n desc`. `↓ Backup` in the app downloads a copy.
+Every save first keeps the version it replaces in `family_private.history`, counted for each
+family: the last 300 for the first, 30 for `base`. To see them:
 
-## Config (in `index.html`)
-
-```js
-const SUPABASE_URL = "https://czvjsuhsubhffostxhwm.supabase.co";
-const SUPABASE_KEY = "sb_publishable_...";   // publishable key — safe in client
-const TREE_ID      = "famiglia-principale";
+```sql
+select n, updated_at from family_private.history
+ where tree_id = 'famiglia-principale' order by n desc;
 ```
+
+`↓ Backup` in the app downloads a copy.
+
+## Daily check
+
+`check-lock.yml` runs every night on `main` against the real database: nothing may be readable or
+changeable without a password, a code or an invitation. It also keeps the free Supabase
+project awake.
+
+To check also that one family cannot open another's tree, invite a test family of invented people
+and save its code (`f-…`) and password as the repository secrets `CHECK_FAMILY_ID` and
+`CHECK_FAMILY_PASSWORD`. Without them the check gives a warning and does not fail.
+
+## Tests
+
+They use invented families and a throwaway local Postgres, never the real database.
+
+```sh
+npm ci --prefix tests             # once
+node --test tests/*.test.mjs
+```
+
+They need Node 22.18 or later, the Postgres programs (from `/usr/lib/postgresql`, or the folder
+in `PG_BIN`; production is version 17) and Playwright with Chromium, installed globally and named in
+`NODE_PATH`. `visual.test.mjs` compares the page with the old single file, so it needs the full git
+history.
 
 ## Layout engine (auto-layout rules)
 
@@ -66,23 +209,32 @@ side.
 
 ## Privacy
 
-For anyone who may still be living the app
-keeps only the year of birth (`hideExactBirths()`).
+For anyone who may still be living the app keeps only the year of birth (`hideExactBirths()`).
 
-## Family password
+The notice shown to new families (`js/family/notice.js`) is a **draft**: someone who knows
+privacy law must check it before the first invitation. It may only say what the app really does,
+so it changes with it. A new text needs a new `NOTICE_VERSION`, stored with each family that
+accepts it.
 
-Seeing and saving the tree both need the family password. The page contains no
-family data: it calls `get_tree()`, `get_tree_version()` and `save_tree()`, which
-check the password in the database (`supabase/migrations/`). A bcrypt
-hash and the text of the story page live in the private schema
-`family_private`; the `trees` table is closed to the web key. The password and
-family data must never be committed to a public repository.
+## Passwords
+
+`get_tree()`, `save_tree()` and the others check the password of that tree in the database
+(`family_private.check_password`); only a bcrypt hash is stored. A tree that does not exist is
+answered like a wrong password.
+
+The first family has no recovery code and no "Gestisci l’albero". Its password is changed in the
+SQL Editor, and every device then asks for the new one:
+
+```sql
+update family_private.families set hash = family_private.password_hash('NEW PASSWORD')
+ where tree_id = 'famiglia-principale';
+```
 
 ## La mia linea and La nostra storia
 
 `★ La mia linea` in a card's menu highlights that person and all recorded
 ancestors (`showLine()`); it is a view only and is never saved. The story page
-(`#storia`) is stored in `family_private.story`; its names link to people by id.
+(`#storia`) is stored in `family_private.story`, one row per family; its names link to people by id.
 
 ## Moving around the tree
 
@@ -118,7 +270,7 @@ device. Answers are saved at once, on top of the latest saved tree.
 `🎬` plays the family video. This repository is public, so the video file (`video-3.bin`) is encrypted
 (AES-256-GCM); `get_video` hands out the key only with the family password. To replace the
 video, encrypt the new one with a **new** key, add it under a **new** file name, and once it is
-online update `file` and `key` in `family_private.video`.
+online update `file` and `key` in `family_private.video`, in the row with that family's `tree_id`.
 
 ## Saving at the same time
 
@@ -139,7 +291,7 @@ bucket `ricordi`; the memory holds the file name in `a.s`. `supabase/functions/f
 password and the plan, and hands out a link to upload one film, or to watch one for six hours.
 Each family reaches only its own films: `<tree id>/<file>`, without a folder for the first.
 
-New recordings are transcribed with `tools/transcribe.py` (see the notes in the file).
+New recordings of the first family are transcribed with `tools/transcribe.py` (see the notes in the file).
 
 The first recording is a file instead: `a: {f, k}` holds the file name and its key. The file
 (`voce-1.bin`) is encrypted like the video, and the key is stored only in the tree.
@@ -176,9 +328,5 @@ to the shared cloud. Pinch to zoom, drag to pan, tap a person to add relatives.
 
 ## Editing / deploying
 
-Edit `index.html`, commit, and push to `main`. Both live sites redeploy
-automatically. No build step. Validate the inline JS parses before pushing:
-
-```sh
-node -e "const fs=require('fs');new Function(fs.readFileSync('index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1]);console.log('OK')"
-```
+Edit, run the tests, raise every `?v=` in `index.html`, and push to `main`: the site redeploys by
+itself. Database changes go first (see "Database changes").
