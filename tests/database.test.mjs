@@ -348,7 +348,8 @@ test('deleting a family removes all of it and nothing else', async () => {
   assert.equal(beforeB.voices.length, 1);
   assert.deepEqual(await stored(b.id), beforeB);
   await refused('wrong_password', 'get_tree', a);
-  // the spent invite does not come back to life
+  // the spent invite does not come back to life, and its note goes away
+  assert.deepEqual(await db.sql(`select note, used_at is not null as used from family_private.invites where hash = sha256(convert_to($1, 'UTF8'))`, [code]), [{ note: '', used: true }]);
   assert.equal(await ok('check_invite', { p_invite: code }), 'used');
   assert.equal((await create(code, A)).body.message, 'invite_invalid');
 

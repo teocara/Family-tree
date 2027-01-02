@@ -115,9 +115,9 @@
 .create fieldset{border:0;border-top:1px solid var(--card-b);margin-top:.5rem;min-width:0;} .create legend{padding:.9rem .6rem .5rem 0;font:600 1.5rem/1.15 'Cormorant Garamond',serif;}
 .create .code{padding:.9rem .7rem;margin-bottom:.6rem;border:2px solid #76580d;border-radius:12px;background:#fffdf8;font:600 1.3rem/1.6 ui-monospace,Menlo,Consolas,monospace;text-align:center;-webkit-user-select:all;user-select:all;} .create .code span{white-space:nowrap;}
 .create .link{margin-bottom:.6rem;font-size:1.08rem;-webkit-user-select:all;user-select:all;}
-.create .done{margin-top:.5rem;color:#2a6a2a;font-size:1.08rem;}
+.create .done{margin-top:.5rem;color:#2a6a2a;font-size:1.08rem;} .create .done.bad{color:#9a2f1c;}
 .create #create-saved{margin:0;} .create .code~.check{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--card-b);} .create #create-open{margin-top:.5rem;}
-.create .foot{margin-top:1.1rem;}
+.create .foot{margin-top:1.1rem;} .create .foot a{color:#76580d;}
 .notice{position:fixed;inset:0;z-index:600;width:min(38rem,100vw);max-width:none;max-height:none;height:100vh;height:100dvh;margin:0 auto;border:0;background:var(--paper);color:var(--text);overflow:auto;overflow-wrap:anywhere;}
 .notice::backdrop{background:rgba(44,36,22,.55);}
 .notice>div{padding:calc(1.6rem + env(safe-area-inset-top,0px)) 22px calc(1.6rem + env(safe-area-inset-bottom,0px));}

@@ -536,7 +536,8 @@ begin
   delete from family_private.places where tree_id = p_id;
   delete from family_private.video where tree_id = p_id;
   delete from family_private.families where tree_id = p_id;
-  delete from public.trees where id = p_id;  -- the invite stays, used
+  update family_private.invites set note = '' where tree_id = p_id;
+  delete from public.trees where id = p_id;  -- the invite stays, used, without its note
   return true;
 end
 $$;

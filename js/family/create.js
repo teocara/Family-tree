@@ -3,11 +3,11 @@
 // ════════════════════════════════════════════════════════════════
 // The recovery code is made here and sent with the rest. Sending the same invitation,
 // password and code again gives the same tree, so an answer lost on the way never
-// makes a second one. Until the family says it has saved the code, this tab remembers
-// it, and after a reload the same password leads back to it.
+// makes a second one. Until the family says it has saved the code, this device remembers
+// it: opening the invitation again leads back to it.
 const making={invite:'',code:'',id:null,saved:false,busy:false,
   unsure:false,       // an earlier call may have made the tree without telling us
-  asked:''};          // what that call asked for
+  typed:null};        // the name and tree last sent, to compare with what was saved
 const askAgain='Chiedine uno nuovo a chi te l’ha mandato.';
 const INVITE_SAYS={
   used:'Questo invito è già stato usato. Se la tua famiglia ha già il suo albero, aprilo dal link della famiglia. Altrimenti chiedi un nuovo invito a chi te l’ha mandato.',
@@ -18,14 +18,32 @@ const OFFLINE='Non riesco a collegarmi. Controlla la connessione e riprova.';
 const TROUBLE='Qualcosa non ha funzionato. Riprova tra qualche minuto.';
 const troubleOf=e=>e.status?TROUBLE:OFFLINE;
 
-// ── What this tab remembers ─────────────────────────────────────
-const pendingKey=()=>'albero_creazione:'+making.invite;
-function readPending(){ try{ return JSON.parse(sessionStorage.getItem(pendingKey()))||{}; }catch(_){ return {}; } }
+// ── What this device remembers ──────────────────────────────────
+// For each invitation the code, until it is confirmed as saved, and the tree once known
+const PENDING='albero_creazione:';
+function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING+making.invite))||{}; }catch(_){ return {}; } }
 function keepPending(){
-  const {code,id,saved}=making;
-  try{ sessionStorage.setItem(pendingKey(),JSON.stringify({...(!saved&&{code}),...(id&&{id})})); }catch(_){}
+  const {code,id,saved}=making, key=PENDING+making.invite;
+  if(saved) keep(key,null);                                              // the code must go even if writing fails
+  keep(key,JSON.stringify({...(!saved&&{code}),...(id&&{id})}));
 }
-function dropPending(){ try{ sessionStorage.removeItem(pendingKey()); }catch(_){} }
+const dropPending=()=>{ keep(PENDING+making.invite,null); making.unsure=false; };
+function forgetPending(id){
+  try{ Object.keys(localStorage).filter(k=>k.startsWith(PENDING)&&JSON.parse(localStorage.getItem(k))?.id===id).forEach(k=>localStorage.removeItem(k)); }catch(_){}
+}
+// Goes on from what was left here, also by another tab. True if the tree is known.
+function resume(){
+  const {code,id}=readPending();
+  if(code){ making.code=code; making.unsure=true; }
+  if(!id) return false;
+  making.id=id;
+  if(!code) showReady();
+  else{
+    let pw=null; try{ pw=localStorage.getItem(deviceKey('albero_password',id)); }catch(_){}
+    if(pw) showCode(); else showAgain();
+  }
+  return true;
+}
 
 // 32 letters and digits that cannot be mistaken for one another: 5 bits of each random
 // byte choose one, all equally likely
@@ -109,14 +127,14 @@ function makeFamilyForm(){
   input.onchange=()=>notice.say('');
   const form=bk('form','',name.box,pw.box,pw2.box,showPasswords(pw,pw2),read,bk('label','check',input,'Ho letto come trattiamo i dati'),err,goButton('Avanti','create-next'));
   form.noValidate=true;
-  form.onsubmit=e=>{
-    e.preventDefault();
+  const check=()=>{
     const n=cleanFamilyName(name.input.value), p=pw.input.value.trim(), wrong=passwordProblem(p);
-    if(tell([[name,!n?'Scrivi il nome della famiglia.':[...n].length>60?'Il nome può avere al massimo 60 caratteri.':''],
+    return tell([[name,!n?'Scrivi il nome della famiglia.':[...n].length>60?'Il nome può avere al massimo 60 caratteri.':''],
       [pw,wrong],[pw2,!wrong&&pw2.input.value.trim()!==p?'Le due password non sono uguali.':''],
-      [notice,input.checked?'':'Leggi la pagina e metti la spunta per andare avanti.']])) showPeople();
+      [notice,input.checked?'':'Leggi la pagina e metti la spunta per andare avanti.']]);
   };
-  return {form,name,pw,pw2};
+  form.onsubmit=e=>{ e.preventDefault(); if(check()) showPeople(); };
+  return {form,name,pw,check};
 }
 function showFamily(){
   familyForm??=makeFamilyForm();
@@ -134,7 +152,7 @@ function makePeopleForm(){
     who[k]={name,birth}; rows[k]=bk('div','person',name.box,birth.box);
   }
   who.me.name.input.placeholder='Nome e cognome';
-  const err=alertP(), go=goButton('Crea l’albero','create-go'), back=mb('Indietro','plain',()=>{ if(!making.busy) showFamily(); }); back.id='create-back';
+  const err=alertP(), go=goButton('Crea l’albero','create-go'), back=mb('Indietro','plain',()=>{ if(!making.busy) backToFamily(); }); back.id='create-back';
   const nonni=bk('fieldset','',bk('legend','','Nonni, se vuoi'),rows.gm1,rows.gf1,rows.gm2,rows.gf2);
   const form=bk('form','',rows.me,rows.mother,rows.father,nonni,err,go,back);
   form.noValidate=true;
@@ -147,7 +165,20 @@ function makePeopleForm(){
   form.onsubmit=e=>{ e.preventDefault(); makeTree(); };
   return {form,who,err,go};
 }
+// The second step is an entry in the history, so the browser's Back leads to the first
+const atPeople=()=>history.state?.create==='people';
+let goingBack=null;
+function backToFamily(then=()=>{}){
+  if(goingBack) return;
+  if(atPeople()){ goingBack=then; history.back(); } else{ showFamily(); then(); }
+}
+window.addEventListener('popstate',()=>{
+  const then=goingBack; goingBack=null;
+  if(!familyForm||making.busy&&!then||!['family','people'].includes($id('lock').querySelector('.create')?.dataset.screen)) return;
+  if(atPeople()){ showFamily(); if(familyForm.check()) showPeople(); } else{ showFamily(); then?.(); }
+});
 function showPeople(){
+  if(!atPeople()) history.pushState({create:'people'},'');
   peopleForm??=makePeopleForm();
   peopleForm.err.textContent='';
   createScreen('people','Chi c’è nell’albero?',bk('p','step','Passo 2 di 2'),sayP('Basta il tuo nome. Gli altri, e tutti quelli che mancano, si possono aggiungere anche dopo.'),peopleForm.form);
@@ -179,25 +210,26 @@ async function working(button,text,work){
 }
 function makeTree(){
   if(making.busy||!checkPeople()) return;
+  if(!making.code&&resume()) return;                                     // made meanwhile by another tab
   const {err,go}=peopleForm, {name,pw}=familyForm;
   return working(go,'Creo l’albero…',async()=>{
     err.textContent='';
     const password=pw.input.value.trim(), p_name=cleanFamilyName(name.input.value);
     const p_data=firstTree({me:readPerson('me'),mother:readPerson('mother'),father:readPerson('father'),grandparents:['gm1','gf1','gm2','gf2'].map(readPerson)});
-    const asked=JSON.stringify([p_name,p_data]);
+    making.typed={name:p_name,data:p_data};
     making.code||=newRecoveryCode(); keepPending();                      // before the call: its answer may be lost
     let id;
     try{ id=await callSoon('create_family',{p_invite:making.invite,p_name,p_password:password,p_recovery:making.code,p_data,p_notice:NOTICE_VERSION}); }
     catch(e){
-      if(!DB_REFUSED.includes(e.code)){ making.unsure=true; making.asked||=asked; err.textContent=troubleOf(e); return; }
+      if(!DB_REFUSED.includes(e.code)){ making.unsure=true; err.textContent=troubleOf(e); return; }
       if(!making.unsure) dropPending();
       await refused(e.code); return;
     }
-    made(id,password,making.asked&&making.asked!==asked);
+    await made(id,password);
   });
 }
 async function refused(code){
-  const {err}=peopleForm, back=(field,text)=>{ showFamily(); tell([[field,text]]); };
+  const {err}=peopleForm, back=(field,text)=>backToFamily(()=>tell([[field,text]]));
   if(code==='invalid_password') back(familyForm.pw,'Questa password non va bene. Scegline un’altra, di almeno 10 caratteri.');
   else if(code==='invalid_family') back(familyForm.name,'Questo nome contiene qualcosa che non posso salvare. Riscrivilo a mano, senza incollarlo.');
   else if(code==='tree_too_big') err.textContent='L’albero è troppo pesante: accorcia i nomi e riprova.';
@@ -207,14 +239,27 @@ async function refused(code){
   }
   else err.textContent=TROUBLE;
 }
-function made(id,password,changed=false){
+async function made(id,password){
   making.id=id; keepPending();
   keep(deviceKey('albero_password',id),password); keep(deviceKey('albero_io',id),'p1');   // whoever made the tree is its first person
+  const note=await compareSaved(password);
   familyForm=peopleForm=null;                                            // the passwords typed go with them
-  showCode(changed);
+  showCode(note);
+}
+// After an uncertain call nobody here knows which attempt made the tree: ask the
+// database, and say so only if it is not what was typed last.
+async function compareSaved(password){
+  const {unsure,typed,id}=making;
+  if(!unsure||!typed) return '';
+  const sorted=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
+  try{
+    const {name,data}=await callSoon('get_tree',{p_id:id,p_password:password});
+    return sorted({name,data})===sorted(typed)?'':'Nell’albero c’è quello che avevi scritto in un tentativo precedente. Correggi le differenze quando lo apri.';
+  }catch(_){ return 'Se tra un tentativo e l’altro hai cambiato qualcosa, controlla l’albero quando lo apri: potrebbe contenere quello che avevi scritto prima.'; }
 }
 
-// The tree was made, but its answer never arrived here: the same password finds it
+// The invitation was used, maybe from here with an answer that never arrived: only
+// the right password can tell
 function showAgain(){
   const pw=askField('create-again','Password',{type:'password',autocomplete:'current-password'}), err=alertP(), go=goButton('Continua','create-find');
   const form=bk('form','',pw.box,showPasswords(pw),err,go); form.noValidate=true;
@@ -224,45 +269,51 @@ function showAgain(){
     if(!tell([[pw,password?'':'Scrivi la password.']])) return;
     working(go,'Cerco l’albero…',async()=>{
       // without a name and a tree, this can only find the one already made
-      try{ made(await callSoon('create_family',{p_invite:making.invite,p_name:'',p_password:password,p_recovery:making.code,p_data:{},p_notice:NOTICE_VERSION}),password); }
-      catch(x){ if(x.code==='invite_invalid') tell([[pw,'Non è la password scelta per questo albero. Contano anche maiuscole e minuscole.']]); else err.textContent=troubleOf(x); }
+      try{ await made(await callSoon('create_family',{p_invite:making.invite,p_name:'',p_password:password,p_recovery:making.code,p_data:{},p_notice:NOTICE_VERSION}),password); }
+      catch(x){ if(x.code==='invite_invalid') tell([[pw,'Con questa password non trovo l’albero. Contano anche maiuscole e minuscole.']]); else err.textContent=troubleOf(x); }
     });
   };
-  createScreen('again','Il tuo albero è già stato creato',sayP('Manca solo il codice di recupero. Scrivi di nuovo la password che avevi scelto per crearlo.'),form,
-    bk('p','foot','Non la ricordi? Chiedi un nuovo invito a chi te l’ha mandato.'));
+  createScreen('again','Ritrova il tuo albero',sayP('Questo invito è già stato usato. Se l’hai usato tu, scrivi la password che avevi scelto: ritroverai l’albero e il codice di recupero.'),form,
+    bk('p','foot','Non ricordi la password, o forse l’invito l’ha usato qualcun altro? Scrivi a ',...noticeContact(),'.'));
 }
 
 // ── The recovery code, and the way in ───────────────────────────
 function openButton(){ const b=mb('Apri l’albero','go wide',()=>{ if(making.saved) location.replace(familyUrl('',making.id)); }); b.id='create-open'; return b; }
-function showCode(changed){
-  const url=familyUrl('',making.id), code=withId(bk('p','code'),'create-code'), done=withId(bk('p','done'),'create-done'), sent=bk('p','done'), open=openButton();
-  inGroups(making.code).split('-').forEach((g,i)=>code.append(...(i?['-',bk('wbr','')]:[]),bk('span','',g)));
-  [done,sent].forEach(e=>e.setAttribute('role','status')); open.disabled=true;
-  const copy=async(text,said,where)=>{
-    let ok=false; try{ await navigator.clipboard.writeText(text); ok=true; }catch(_){ const at=document.activeElement; ok=oldCopy(text); at?.focus(); }
-    where.textContent=ok?said:'Non riesco a copiare: tieni premuto sul testo e copialo a mano.';
-  };
-  const copyCode=mb('Copia il codice','wide',()=>copy(code.textContent,'Codice copiato: ora incollalo dove lo ritroverai.',done)); copyCode.id='create-copy';
-  // never the code: with it anybody could delete the tree
+const statusP=()=>{ const e=bk('p','done'); e.setAttribute('role','status'); return e; };
+async function copyHere(text,said,where){
+  let ok=false; try{ await navigator.clipboard.writeText(text); ok=true; }catch(_){ const at=document.activeElement; ok=oldCopy(text); at?.focus(); }
+  where.classList.toggle('bad',!ok);
+  where.textContent=ok?said:'Non riesco a copiare: tieni premuto sul testo e copialo a mano.';
+}
+// The link is shared alone: with the code anybody could delete the tree
+function linkPart(){
+  const url=familyUrl('',making.id), sent=statusP();
   const share=mb('Condividi il link','wide',async()=>{
     if(navigator.share){ try{ await navigator.share({text:'Il nostro albero di famiglia: '+url}); return; }catch(e){ if(e.name==='AbortError') return; } }
-    copy(url,'Link copiato: ora incollalo in un messaggio.',sent);
+    copyHere(url,'Link copiato: ora incollalo in un messaggio.',sent);
   }); share.id='create-share';
+  return [bk('h2','','Il link della famiglia'),bk('p','link',url),share,sent,
+    bk('p','tip','È l’unico indirizzo del vostro albero: conservalo anche tu. Mandalo ai parenti, e dai la password a voce o in un altro messaggio.')];
+}
+function showCode(note=''){
+  const code=withId(bk('p','code'),'create-code'), done=withId(statusP(),'create-done'), open=openButton();
+  inGroups(making.code).split('-').forEach((g,i)=>code.append(...(i?['-',bk('wbr','')]:[]),bk('span','',g)));
+  open.disabled=true;
+  const copyCode=mb('Copia il codice','wide',()=>copyHere(code.textContent,'Codice copiato: ora incollalo dove lo ritroverai.',done)); copyCode.id='create-copy';
   const saved=withId(bk('input',''),'create-saved'); saved.type='checkbox';
   saved.onchange=()=>{ making.saved=saved.checked; open.disabled=!saved.checked; keepPending(); };
-  createScreen('code','L’albero è pronto',
-    changed?sayP('L’albero era già stato creato al primo tentativo. Se dopo hai cambiato qualcosa, correggilo quando lo apri.'):null,
+  createScreen('code','L’albero è pronto',note&&sayP(note),
     bk('h2','','Il codice di recupero'),code,copyCode,done,
-    bk('p','tip','Serve per cambiare la password o cancellare l’albero. Lo vedi solo adesso e nessuno può ridartelo: scrivilo su un foglio o salvalo in un posto sicuro.'),
-    bk('h2','','Il link della famiglia'),bk('p','link',url),share,sent,bk('p','tip','Mandalo ai parenti, e dai la password a voce o in un altro messaggio. Il codice di recupero tienilo tu.'),
-    bk('label','check',saved,'Ho salvato il codice di recupero'),open);
+    bk('p','tip','Serve per cambiare la password o cancellare l’albero: tienilo per te. Scrivilo su un foglio o salvalo in un posto sicuro. Dopo che l’hai salvato non lo vedrai più, e nessuno può ridartelo.'),
+    ...linkPart(),bk('label','check',saved,'Ho salvato il codice di recupero'),open);
 }
-// the code was saved, but the tree not opened yet
+// the code was saved, and the invitation opened again
 function showReady(){
   making.saved=true;
-  createScreen('ready','L’albero è pronto',sayP('Hai già salvato il codice di recupero. Non resta che aprire l’albero.'),openButton());
+  createScreen('ready','L’albero è pronto',sayP('Hai già salvato il codice di recupero. Non resta che aprire l’albero.'),openButton(),...linkPart());
 }
-window.addEventListener('beforeunload',e=>{ if(making.busy&&making.code||making.id&&!making.saved){ e.preventDefault(); e.returnValue=''; } });
+// only if this device could not remember the code
+window.addEventListener('beforeunload',e=>{ if(making.code&&!making.saved&&(making.busy||making.id)&&readPending().code!==making.code){ e.preventDefault(); e.returnValue=''; } });
 
 // ── Start ───────────────────────────────────────────────────────
 // `invite` is the code of the link, or '' if the link was cut short. No tree is loaded.
@@ -274,14 +325,15 @@ async function startCreate(invite){
   lock.replaceChildren(bk('div','create'));
   if(!cloudOn()||!CONTACT.name||!CONTACT.email){ messageScreen('Gli inviti non sono ancora attivi.'); return; }
   if(!invite){ messageScreen('Il link non è completo. Chiedi a chi te l’ha mandato di inviarlo di nuovo.'); return; }
-  const {code,id}=readPending();
-  if(id){ making.id=id; if(code){ making.code=code; showCode(); } else showReady(); return; }
-  if(code){ making.code=code; making.unsure=true; }
+  if(resume()) return;
   messageScreen('Controllo l’invito…'); lock.querySelector('.create').dataset.screen='wait';
   let state;
   try{ state=await checkInvite(); }
   catch(e){ const again=mb('Riprova','go wide',()=>startCreate(invite)); again.id='create-retry'; messageScreen(troubleOf(e),again); return; }
   if(state==='ok') showFamily();
-  else if(state==='used'&&code) showAgain();
-  else messageScreen(INVITE_SAYS[state]||TROUBLE);
+  else if(state==='used'&&making.code) showAgain();
+  else{
+    if(state==='expired'||state==='unknown') dropPending();                // nothing can come of it
+    messageScreen(INVITE_SAYS[state]||TROUBLE);
+  }
 }

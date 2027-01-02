@@ -98,14 +98,14 @@ test('with only my name: the whole way, on a phone', () => device({}, async page
   const [{ tree_id: id }] = await db.sql('select tree_id from family_private.families where name = $1', ['Rossi']);
   assert.ok((await page.innerText('.create')).includes(`${site.url}/?f=${id}`));
   await page.check('#create-saved');
-  assert.ok(!(await stored(page))[0].includes(shown.replaceAll('-', '')), 'the code goes away once saved');
+  assert.ok(!(await stored(page)).join().includes(shown.replaceAll('-', '')), 'the code goes away once saved');
   await page.uncheck('#create-saved');
   assert.equal(await page.isDisabled('#create-open'), true);
   assert.equal(await open(page), id);
   assert.deepEqual(await treeIn(id), { format: 1, persons: { p1: { id: 'p1', name: 'Anna Rossi' } }, unions: [], nextP: 2, nextU: 1 });
   assert.deepEqual(await page.evaluate(() => [me, familyPw, document.querySelector('header h1').textContent]), ['p1', PASSWORD, 'Albero della Famiglia Rossi']);
   assert.ok(!(await stored(page)).join().includes(shown.replaceAll('-', '')));
-  assert.deepEqual(Object.keys(JSON.parse((await stored(page))[1])).filter(k => !k.endsWith(':' + id)), []);
+  assert.deepEqual(Object.keys(JSON.parse((await stored(page))[1])).filter(k => !k.endsWith(':' + id)), ['albero_creazione:' + c]);
   assert.ok(!sent('get_tree').some(x => x.args.p_id !== id), 'no other tree is ever asked for');
 }));
 
@@ -253,19 +253,159 @@ const loseAnswer = async (name, args) => {
   override = null; await db.rpc(name, args);
   return { status: 504, body: { message: 'timeout' } };
 };
-test('a lost answer: trying again gives the same tree', () => device({}, async page => {
+const failed = page => page.waitForFunction(() => document.querySelector('.create [role=alert]').textContent);
+// the call never reaches the database
+async function neverArrives(page) {
+  await page.route('**/rpc/create_family', r => r.abort(), { times: 1 });
+  await page.click('#create-go'); await failed(page);
+}
+const DIFFERS = /quello che avevi scritto in un tentativo precedente/, MAYBE = /potrebbe/;
+const spoken = page => page.innerText('.create');
+test('a lost answer: trying again gives the same tree, and says if it is not what was typed', () => device({}, async page => {
   await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
   const before = await families();
   override = loseAnswer;
-  await page.click('#create-go');
-  await page.waitForFunction(() => document.querySelector('.create [role=alert]').textContent);
+  await page.click('#create-go'); await failed(page);
   assert.equal(await page.inputValue('#person-me'), 'Anna Rossi');
   await page.fill('#person-me', 'Anna Maria Rossi');
   await page.click('#create-go'); await screen(page, 'code');
-  assert.match(await page.innerText('.create'), /primo tentativo/);   // what was changed later is not in the tree
+  assert.match(await spoken(page), DIFFERS);
   assert.equal(new Set(sent('create_family').map(c => c.args.p_recovery)).size, 1);
+  assert.equal(await page.evaluate(() => familyUrl('', making.id)), await page.textContent('.create .link'));
   await open(page);
   assert.equal(await families() - before, 1);
+}));
+
+test('a lost answer and nothing changed: nothing is said about it', () => device({}, async page => {
+  await toPeople(page); await page.fill('#person-me', 'Anna Rossi'); await page.fill('#person-mother', 'Carla Verdi'); await page.fill('#person-me-year', '1985');
+  override = loseAnswer;
+  await page.click('#create-go'); await failed(page);
+  await page.click('#create-go'); await screen(page, 'code');
+  assert.doesNotMatch(await spoken(page), /tentativo/);
+}));
+
+test('another family name after a lost answer is noticed too', () => device({}, async page => {
+  await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  override = loseAnswer;
+  await page.click('#create-go'); await failed(page);
+  await page.click('#create-back'); await screen(page, 'family'); await fillFamily(page, { name: 'Rossi Verdi' }); await screen(page, 'people');
+  await page.click('#create-go'); await screen(page, 'code');
+  assert.match(await spoken(page), DIFFERS);
+}));
+
+for (const edited of [false, true]) test(`a first call that never arrived${edited ? ', then a change' : ''}: the tree is what is on screen, and nothing is said`, () => device({}, async page => {
+  await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  await neverArrives(page);
+  if (edited) await page.fill('#person-me', 'Anna Maria Rossi');
+  await page.click('#create-go'); await screen(page, 'code');
+  assert.doesNotMatch(await spoken(page), /tentativo/);
+  assert.equal((await treeIn(await open(page))).persons.p1.name, edited ? 'Anna Maria Rossi' : 'Anna Rossi');
+}));
+
+test('the first never arrived, the second was made, the third asks for the first again', () => device({}, async page => {
+  await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  await neverArrives(page);
+  await page.fill('#person-me', 'Bice Rossi'); override = loseAnswer;
+  await page.click('#create-go'); await page.waitForFunction(() => !making.busy); await failed(page);
+  await page.fill('#person-me', 'Anna Rossi');
+  await page.click('#create-go'); await screen(page, 'code');
+  assert.match(await spoken(page), DIFFERS);
+}));
+
+test('when the saved tree cannot be read, the words are conditional', () => device({}, async page => {
+  await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  await neverArrives(page);
+  override = name => name === 'get_tree' ? { status: 503, body: { message: 'x' } } : null;
+  await page.click('#create-go'); await screen(page, 'code');
+  assert.match(await spoken(page), MAYBE); assert.doesNotMatch(await spoken(page), DIFFERS);
+}));
+
+test('never arrived, and meanwhile another device used the invitation', () => device({}, async page => {
+  const c = await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  await neverArrives(page);
+  const { status } = await db.rpc('create_family', { p_invite: c, p_name: 'Altri', p_password: 'quella degli altri', p_recovery: 'A'.repeat(20), p_data: { persons: { p1: { id: 'p1', name: 'Zeno' } }, unions: [] }, p_notice: 'prova' });
+  assert.equal(status, 200);
+  await page.click('#create-go'); await screen(page, 'again');
+  const text = await spoken(page);
+  assert.match(text, /Se l’hai usato tu/); assert.match(text, /qualcun altro/); assert.ok(text.includes(CONTACT.name) && text.includes(CONTACT.email));
+  await page.fill('#create-again', PASSWORD); await page.click('#create-find');
+  await page.waitForFunction(() => document.getElementById('create-again').getAttribute('aria-invalid') === 'true');
+  assert.match(await error(page, 'create-again'), /non trovo/);
+}));
+
+test('a call without an answer gives up after 30 seconds, and can be tried again', () => device({}, async page => {
+  await page.clock.install();
+  await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  const before = await families();
+  let answer; const wait = new Promise(ok => { answer = ok; });
+  override = async name => { if (name === 'create_family') await wait; };
+  await page.click('#create-go');
+  await page.clock.runFor(29000);
+  assert.equal(await general(page), ''); assert.equal(await page.getAttribute('#create-go', 'aria-disabled'), 'true');
+  await page.clock.runFor(1500); await failed(page);
+  assert.match(await general(page), /collegarmi/);
+  assert.equal(await page.inputValue('#person-me'), 'Anna Rossi');
+  override = null; answer();
+  await page.click('#create-go'); await screen(page, 'code');
+  assert.equal(await families() - before, 1);
+}));
+
+test('the code screen comes back in a new tab until the code is saved, then only the tree', () => device({}, async page => {
+  const c = await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  await page.click('#create-go'); await screen(page, 'code');
+  const shown = await code(page), link = await page.textContent('.create .link'), context = page.context();
+  const reopen = async old => { const p = await context.newPage(); await old.close(); await goto(p, '?invito=' + c); return p; };
+  let tab = await reopen(page); await screen(tab, 'code');
+  assert.deepEqual([await code(tab), await tab.textContent('.create .link')], [shown, link]);
+  // without the password on the device it is asked
+  await tab.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('albero_password')); localStorage.removeItem(k); });
+  tab = await reopen(tab); await screen(tab, 'again');
+  await tab.fill('#create-again', PASSWORD); await tab.click('#create-find'); await screen(tab, 'code');
+  await tab.check('#create-saved');
+  tab = await reopen(tab); await screen(tab, 'ready');
+  assert.equal(await tab.textContent('.create .link'), link);
+  assert.ok(!(await stored(tab)).join().includes(shown.replaceAll('-', '')));
+  await tab.click('#create-open'); await tab.waitForSelector('body:not(.locked) #inner > *', { state: 'attached' });
+  // "Dimentica la password" takes this family's entry away, and no other
+  await tab.evaluate(() => { localStorage['albero_creazione:altra'] = '{"id":"f-0000000000000000"}'; wipeDevice(); });
+  assert.deepEqual(Object.keys(JSON.parse((await stored(tab))[1])), ['albero_creazione:altra']);
+}));
+
+test('a second tab of the same invitation does not lose the code of the first', () => device({}, async page => {
+  const c = await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  const other = await page.context().newPage(); await toPeople(other, {}, c); await other.fill('#person-me', 'Bice Rossi');
+  await page.click('#create-go'); await screen(page, 'code');
+  await other.click('#create-go'); await screen(other, 'code');
+  assert.equal(await code(other), await code(page));
+}));
+
+test('the Back button of the browser goes between the steps and keeps everything', () => device({}, async page => {
+  await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  await page.goBack(); await screen(page, 'family');
+  assert.deepEqual([await page.inputValue('#create-name'), await page.inputValue('#create-pw'), await page.isChecked('#create-notice')], ['Rossi', PASSWORD, true]);
+  await page.goForward(); await screen(page, 'people');
+  assert.equal(await page.inputValue('#person-me'), 'Anna Rossi');
+  // what became wrong meanwhile is not skipped by going forward
+  await page.click('#create-back'); await screen(page, 'family');
+  await page.fill('#create-pw', 'corta'); await page.goForward();
+  await page.waitForFunction(() => document.getElementById('create-pw').getAttribute('aria-invalid') === 'true');
+  await fillFamily(page); await screen(page, 'people');
+  await page.evaluate(() => { const b = document.getElementById('create-back'); b.click(); b.click(); }); await screen(page, 'family');
+  await page.click('#create-next'); await screen(page, 'people');
+  // once the tree is made, Back does not lead to the forms
+  await page.click('#create-go'); await screen(page, 'code'); const shown = await code(page);
+  await page.goBack(); await page.waitForTimeout(100);
+  assert.equal(await code(page), shown);
+}));
+
+test('a copy that fails is not shown as a success', () => device({ init: () => {
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('no'); } } });
+  document.execCommand = () => false;
+} }, async page => {
+  await toPeople(page); await page.fill('#person-me', 'Anna Rossi'); await page.click('#create-go'); await screen(page, 'code');
+  await page.click('#create-copy');
+  await page.waitForFunction(() => /Non riesco a copiare/.test(document.getElementById('create-done').textContent));
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('create-done')).color), 'rgb(154, 47, 28)');
 }));
 
 test('a lost answer and another password: the first one is asked', () => device({}, async page => {
@@ -273,7 +413,7 @@ test('a lost answer and another password: the first one is asked', () => device(
   override = loseAnswer;
   await page.click('#create-go');
   await page.waitForFunction(() => document.querySelector('.create [role=alert]').textContent);
-  await page.click('#create-back'); await fillFamily(page, { password: 'tutta un’altra' });
+  await page.click('#create-back'); await screen(page, 'family'); await fillFamily(page, { password: 'tutta un’altra' });
   await page.click('#create-go'); await screen(page, 'again');
   await page.fill('#create-again', PASSWORD); await page.click('#create-find'); await screen(page, 'code');
 }));
@@ -291,7 +431,7 @@ test('a lost answer and a reload: the same password leads to the same tree and c
   assert.match(await error(page, 'create-again'), /password/);
   await page.fill('#create-again', 'sbagliata-di-certo'); await page.click('#create-find');
   await page.waitForFunction(() => document.getElementById('create-again').getAttribute('aria-invalid') === 'true');
-  assert.match(await error(page, 'create-again'), /Non è la password/);
+  assert.match(await error(page, 'create-again'), /non trovo/);
   await page.fill('#create-again', ` ${PASSWORD} `); await page.click('#create-find'); await screen(page, 'code');
   assert.equal((await code(page)).replaceAll('-', ''), made);
   // the code stays until it is saved, and not after
@@ -304,13 +444,13 @@ test('a lost answer and a reload: the same password leads to the same tree and c
   await page.waitForSelector('body:not(.locked) #inner > *', { state: 'attached' });
   assert.deepEqual([await families() - before, await page.evaluate(() => me)], [1, 'p1']);
   // somebody else opens the same invitation
-  await page.evaluate(() => sessionStorage.clear());
+  await page.evaluate(() => localStorage.clear());
   await goto(page, '?invito=' + c); await screen(page, 'message');
   assert.match(await say(page), /già stato usato/);
 }));
 
-test('without sessionStorage a tree can still be made, and a retry finds it', () => device({ init: () => {
-  Object.defineProperty(window, 'sessionStorage', { get() { throw new Error('denied'); } });
+test('without any storage a tree can still be made, and a retry finds it', () => device({ init: () => {
+  for (const s of ['sessionStorage', 'localStorage']) Object.defineProperty(window, s, { get() { throw new Error('denied'); } });
 } }, async page => {
   await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
   const before = await families();
@@ -318,7 +458,8 @@ test('without sessionStorage a tree can still be made, and a retry finds it', ()
   await page.click('#create-go');
   await page.waitForFunction(() => document.querySelector('.create [role=alert]').textContent);
   await page.click('#create-go'); await screen(page, 'code');
-  await open(page);
+  await page.check('#create-saved'); await page.click('#create-open');
+  await page.waitForSelector('#lock:not(.waiting) #lock-input');   // nothing could be kept: the password is asked
   assert.equal(await families() - before, 1);
 }));
 
@@ -337,7 +478,7 @@ test('each refusal is told plainly and keeps what was typed', () => device({}, a
   await page.click('#create-next'); await screen(page, 'people');
   assert.equal(await page.inputValue('#person-me'), 'Anna Rossi');
   // a name that only the database refuses
-  await page.click('#create-back'); await fillFamily(page, { name: 'Ros\u200bsi' }); await screen(page, 'people');
+  await page.click('#create-back'); await screen(page, 'family'); await fillFamily(page, { name: 'Ros\u200bsi' }); await screen(page, 'people');
   override = null; await page.click('#create-go'); await screen(page, 'family');
   assert.match(await error(page, 'create-name'), /nome/);
   await fillFamily(page); await screen(page, 'people');
@@ -350,7 +491,7 @@ test('the names are shown letter by letter, and the contact too', () => device({
   await goto(page, '?invito=' + await invite()); await screen(page, 'family');
   await page.click('#create-read');
   const text = await page.innerText('#notice');
-  for (const said of [CONTACT.name, CONTACT.email, 'Supabase', 'Irlanda', 'GitHub', 'Google', 'Garante', 'minorenni', '2027-01']) assert.ok(text.includes(said), said);
+  for (const said of [CONTACT.name, CONTACT.email, 'Supabase', 'Irlanda', 'GitHub', 'Google', 'Garante', 'minorenni', '2027-01', '30 salvataggi', '300 modifiche', 'domande che hai saltato', 'codice di recupero finché']) assert.ok(text.includes(said), said);
   assert.doesNotMatch(text, /voce|video|registrazion|bozza/i);
   assert.equal(await page.evaluate(() => document.querySelectorAll('#notice i').length), 0);
   await page.keyboard.press('Escape');
