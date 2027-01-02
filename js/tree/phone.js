@@ -140,7 +140,11 @@ function renderFam(){
   famTrail=famTrail.filter(i=>data.persons[i]);
   const back=famTrail.length?bk('div','fam-back',mb('← '+data.persons[famTrail.at(-1)].name,'',()=>{ famPid=famTrail.pop(); renderFam(); box.scrollTop=0; }),
     data.persons[me]&&famPid!==me&&famTrail.at(-1)!==me?mb('Torna a me','',()=>{ famPid=me; famTrail=[]; renderFam(); box.scrollTop=0; }):null):null;
-  box.replaceChildren(...[back,
+  // one row for each couple, in the order of the people below them
+  const couples=ids=>ids.map(i=>kin(i).parents).filter((c,n,all)=>c.length&&all.findIndex(o=>o.join()===c.join())===n);
+  const grand=couples(k.parents), great=couples(grand.flat());
+  const elders=bk('div','elders',...[['Bisnonni',great],['Nonni',grand]].flatMap(([title,rows])=>rows.length?[bk('h3','',title),...rows.map(c=>bk('div','row',...c.map(tile))),bk('div','stem')]:[]));
+  box.replaceChildren(...[back,grand.length?elders:null,
     bk('h3','','Genitori'),
     bk('div','row',...k.parents.map(tile),k.parents.length<2?add('Genitore','parent'):null), bk('div','stem'),
     bk('div','hero'+lit(p.id),avatar(p),bk('h2','',p.name),lifeSpan(p)&&bk('p','',lifeSpan(p)),p.note&&bk('p','',p.note),

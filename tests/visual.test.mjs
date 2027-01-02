@@ -91,12 +91,15 @@ async function shoot(site, size, scene) {
   }
 }
 
+// grandparents and great-grandparents came after the old page: everything else must still match
+const withoutElders = () => document.querySelector('.elders')?.remove();
+
 const SCENES = [
   { name: 'blocco', locked: true, shows: '#lock-input' },
   { name: 'albero', shows: '#inner > *' },
   { name: 'chi-sei', me: null, shows: '.pick', phone: true, scrolls: '#pick-list', height: 560 },
-  { name: 'la-mia-famiglia', me: 'p7', shows: 'body.fam-on', phone: true, scrolls: '#fam' },
-  { name: 'striscia-in-basso', me: 'p7', strip: 34, shows: 'body.fam-on', phone: true, scrolls: '#fam' },
+  { name: 'la-mia-famiglia', me: 'p7', act: withoutElders, shows: 'body.fam-on', phone: true, scrolls: '#fam' },
+  { name: 'striscia-in-basso', me: 'p7', strip: 34, act: withoutElders, shows: 'body.fam-on', phone: true, scrolls: '#fam' },
   { name: 'statistiche', hash: '#statistiche', shows: '#stats.open', scrolls: '#stats' },
   { name: 'parentela', hash: '#parentela', shows: '#bond.open' },
   { name: 'parentela-trovata', hash: '#parentela', act: () => { bond.a = 'p12'; bond.b = 'p9'; renderBond(); }, shows: '#bond .answer', scrolls: '#bond' },
@@ -104,7 +107,7 @@ const SCENES = [
   { name: 'ricordi', hash: '#ricordi', shows: '#extra.open', scrolls: '#extra' },
   { name: 'mappa', hash: '#mappa', shows: '#extra.open svg.map', scrolls: '#extra' },
   { name: 'storia', hash: '#storia', shows: '#story.open', scrolls: '#story' },
-  { name: 'altro', me: 'p7', act: () => navTo('altro'), shows: '#sheet.open', phone: true, scrolls: '#sheet>div' },
+  { name: 'altro', me: 'p7', act: () => { document.querySelector('.elders')?.remove(); navTo('altro'); }, shows: '#sheet.open', phone: true, scrolls: '#sheet>div' },
   { name: 'aggiungi', act: () => openAddRoot(), shows: '#ov-add.open' },
   { name: 'pdf', act: () => buildBook(), shows: '#book > *', print: true },
 ];
@@ -128,3 +131,31 @@ for (const size of SIZES) {
     });
   }
 }
+
+test('above the parents stand the grandparents and the great-grandparents, a row for each couple', async () => {
+  problems.length = 0;
+  const context = await browser.newContext({ viewport: SIZES[0], reducedMotion: 'reduce', locale: 'it-IT', serviceWorkers: 'block' });
+  try {
+    await context.route(u => u.origin !== sites[1].url, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    await context.addInitScript(p => { localStorage.setItem('albero_password_2', p); localStorage.setItem('albero_io', 'p12'); }, PASSWORD);
+    const page = await context.newPage();
+    page.on('pageerror', e => problems.push(e.message));
+    await page.goto(sites[1].url + '/index.html');
+    await page.waitForSelector('body.fam-on #fam .hero');
+    const shown = pid => page.evaluate(p => { famGo(p); return [...document.querySelectorAll('.elders h3,.elders .row')].map(e => e.matches('h3') ? e.textContent : [...e.querySelectorAll('b')].map(b => b.textContent)); }, pid);
+    assert.deepEqual(await shown('p12'), ['Bisnonni', ['Ettore Provetti', 'Adele Campioni'], 'Nonni', ['Bruno Provetti', 'Dina Esempi']]);
+    assert.deepEqual(await shown('p7'), ['Nonni', ['Ettore Provetti', 'Adele Campioni']]);
+    assert.deepEqual(await shown('p3'), []);
+    // both sides, one half known: nobody is put beside someone else's partner
+    await page.evaluate(() => {
+      Object.assign(data.persons, { q1: { id: 'q1', name: 'Sara Saggi' }, q2: { id: 'q2', name: 'Tito Esempi' }, q3: { id: 'q3', name: 'Ugo Esempi' } });
+      data.unions.push({ id: 'v1', partners: ['q1'], children: ['p10'] }, { id: 'v2', partners: ['q2', 'q3'], children: ['p5'] });
+    });
+    assert.deepEqual(await shown('p12'), ['Bisnonni', ['Ettore Provetti', 'Adele Campioni'], ['Tito Esempi', 'Ugo Esempi'], 'Nonni', ['Bruno Provetti', 'Dina Esempi'], ['Sara Saggi']]);
+    assert.ok(await page.evaluate(() => document.querySelector('.elders').getBoundingClientRect().bottom <= document.querySelector('.hero').getBoundingClientRect().top && document.getElementById('fam').scrollWidth <= innerWidth));
+    if (out) writeFileSync(join(out, 'nonni.png'), await page.screenshot());
+    await page.click('.elders .tile');
+    assert.equal(await page.textContent('.hero h2'), 'Ettore Provetti');
+    assert.deepEqual(problems, []);
+  } finally { await context.close(); }
+});
