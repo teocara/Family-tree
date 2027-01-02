@@ -1,6 +1,7 @@
 // A local copy of the site for the tests: static files, plus the database
 // functions answered by `rpc(name, args) → {status, body}`. The page is pointed
-// here instead of at Supabase.
+// here instead of at Supabase. `config(url)` gives other values to constants of
+// js/config.js, such as the contact that the repository leaves empty.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
@@ -11,7 +12,7 @@ const ADDRESS = /\bSUPABASE_URL\s*=\s*"[^"]*"/g;
 const pointsElsewhere = (name, text, url) => /https?:\/\/[\w.-]+\.supabase\.(?:co|in)\b/.test(text)
   || (name === 'js/config.js' || /\bSUPABASE_URL\s*=(?!=)/.test(text)) && !text.includes('SUPABASE_URL = ' + JSON.stringify(url));
 
-export async function serve({ root, rpc = () => ({ status: 404, body: { message: 'not_found' } }) }) {
+export async function serve({ root, rpc = () => ({ status: 404, body: { message: 'not_found' } }), config = () => ({}) }) {
   let url = '';
   const server = createServer(async (req, res) => {
     const send = (status, type, body) => { res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(body); };
@@ -29,6 +30,11 @@ export async function serve({ root, rpc = () => ({ status: 404, body: { message:
       if (['.js', '.html'].includes(extname(name))) {
         const file = name.split(sep).join('/');
         body = body.toString().replace(ADDRESS, () => 'SUPABASE_URL = ' + JSON.stringify(url));
+        if (file === 'js/config.js') for (const [name, value] of Object.entries(config(url))) {
+          const line = new RegExp(`^const ${name}\\s*=.*$`, 'gm');
+          if (body.match(line)?.length !== 1) throw new Error(`js/config.js does not say ${name} once`);
+          body = body.replace(line, () => `const ${name} = ${JSON.stringify(value)};`);
+        }
         if (pointsElsewhere(file, body, url)) {
           const problem = `test server: the address of the database was not rewritten in ${file}`;
           console.error(problem);

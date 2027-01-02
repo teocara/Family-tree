@@ -9,21 +9,36 @@ const SUPABASE_URL = "https://czvjsuhsubhffostxhwm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_YmM2LwI6NLv8uCNHzgs38Q_ViAqSH7O";
 const SITE_URL     = "https://teocara.github.io/Family-tree/"; // where the links people share lead
 
+// Who answers for the families' data, named in the privacy notice: both will be public.
+// Until they are filled in, invitations are off.
+const CONTACT={name:'',email:''};
+
 // ── Which family this page is for ───────────────────────────────
 // The plain address is the first family's. Every other family has its own link,
 // "?f=" and a random code. A code that was cut short gives null, and so does a link
 // mangled on its way (?F=f-…, ?f%3Df-…, ?amp;f=f-…): never somebody else's tree.
 const HOME_TREE='famiglia-principale', HOME_NAME='Caramaschi';
+// Links get changed on their way: undoes %XX, also when encoded twice, and never throws.
+function plainQuery(q){
+  for(let i=0;i<3;i++) q=q.replace(/%([0-9a-f]{2})/gi,(_,x)=>String.fromCharCode(parseInt(x,16)));
+  return q;
+}
 function treeOfLink(search){
   const f=new URLSearchParams(search).get('f');
   if(f!==null) return /^f-[0-9a-f]{16}$/.test(f)?f:null;
-  let q=search;
-  for(let i=0;i<3;i++) q=q.replace(/%([0-9a-f]{2})/gi,(_,x)=>String.fromCharCode(parseInt(x,16)));   // never throws, and undoes double encoding
-  // f and then a code (never the next parameter), a code in place of a name, or a long code anywhere. Codes of
-  // other kinds (fbclid, utm_…) have letters or dashes before "f-".
-  return /(^|[^\w-])f[^\w&]+f-[0-9a-f]|(^|[?&;])f-[0-9a-f]|(^|[^\w-])f-[0-9a-f]{6}/i.test(q)?null:HOME_TREE;
+  // f and then a code (never the next parameter), a code in place of a name, or a long
+  // code anywhere. Codes of other kinds (fbclid, utm_…) have letters or dashes before "f-".
+  return /(^|[^\w-])f[^\w&]+f-[0-9a-f]|(^|[?&;])f-[0-9a-f]|(^|[^\w-])f-[0-9a-f]{6}/i.test(plainQuery(search))?null:HOME_TREE;
 }
 const TREE_ID=treeOfLink(location.search);
+// "?invito=" and a code open the making of a new tree. Gives the code, '' if the link
+// was cut short, null if it is not an invitation.
+function inviteOfLink(search){
+  const q=plainQuery(search).toLowerCase(), m=q.match(/(?:^|[?&;])\s*invito(?![\w-])(?:\W+(\w*))?/);
+  if(!m) return q.length>1&&'?invito'.startsWith(q)?'':null;
+  return /^[0-9a-f]{32}$/.test(m[1])?m[1]:'';
+}
+const INVITE=inviteOfLink(location.search);
 const familyUrl=(hash='',id=TREE_ID)=>SITE_URL+(id===HOME_TREE?'':'?f='+id)+hash;
 // What a family keeps on this device. The first family's names never change, so
 // the devices already let in stay in.

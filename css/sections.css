@@ -94,3 +94,33 @@
 .msg-two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
 #msg-mic.on{background:#b03030;border-color:#b03030;color:#fff;}
 .btn:disabled{opacity:.5;cursor:default;}
+/* ════ A new family makes its tree ════ in the place of the lock screen */
+.lock.making{padding:max(1.6rem,env(safe-area-inset-top,0px)) 20px 2.5rem;}
+.create{max-width:27rem;margin:0 auto;overflow-wrap:anywhere;}
+.create h1{margin:0;text-align:center;} .create h1:focus,.notice h2:focus{outline:none;}
+.create .step{margin-top:.5rem;text-align:center;color:var(--text-dim);font-size:1.02rem;}
+.create .say{margin:.6rem 0 1.1rem;text-align:center;}
+.create h2{font:600 1.6rem/1.15 'Cormorant Garamond',serif;margin:1.3rem 0 .4rem;}
+.create .ask-field{margin-bottom:.8rem;min-width:0;} .create .ask-field label{display:block;font-size:1.08rem;margin-bottom:.25rem;}
+.create .ask-field input[aria-invalid]{border-color:#9a2f1c;box-shadow:0 0 0 1px #9a2f1c;}
+.create .ask-field input::placeholder{color:#7a6c50;opacity:1;}
+.create .tip{color:var(--text-dim);font-size:1.02rem;line-height:1.4;margin-top:.35rem;}
+.create .err{min-height:0;margin:.3rem 0 0;} .create .err:empty,.create .done:empty{display:none;} .create form>.err{margin:.2rem 0 .8rem;}
+.create .check{display:flex;align-items:center;gap:.65rem;min-height:46px;font-size:1.1rem;line-height:1.25;cursor:pointer;} .create .check input{flex:none;width:22px;height:22px;accent-color:#76580d;}
+.create .mb{min-height:50px;} .create .mb.plain{padding-left:0;text-align:left;} .create .mb:disabled,.create .mb[aria-disabled=true]{opacity:.55;cursor:default;}
+.create #create-next{margin-top:.6rem;} .create #create-back{display:block;margin:.4rem auto 0;padding:.45rem .95rem;}
+.create .mb:focus-visible,.create input:focus-visible,.notice :is(a,.mb):focus-visible{outline:3px solid #35708a;outline-offset:2px;}
+/* the year goes under the name when the text is large */
+.create .person{display:flex;flex-wrap:wrap;column-gap:10px;} .create .person>:first-child{flex:1 1 11.5rem;} .create .person>.year{flex:0 1 6.2rem;}
+.create fieldset{border:0;border-top:1px solid var(--card-b);margin-top:.5rem;min-width:0;} .create legend{padding:.9rem .6rem .5rem 0;font:600 1.5rem/1.15 'Cormorant Garamond',serif;}
+.create .code{padding:.9rem .7rem;margin-bottom:.6rem;border:2px solid #76580d;border-radius:12px;background:#fffdf8;font:600 1.3rem/1.6 ui-monospace,Menlo,Consolas,monospace;text-align:center;-webkit-user-select:all;user-select:all;} .create .code span{white-space:nowrap;}
+.create .link{margin-bottom:.6rem;font-size:1.08rem;-webkit-user-select:all;user-select:all;}
+.create .done{margin-top:.5rem;color:#2a6a2a;font-size:1.08rem;}
+.create #create-saved{margin:0;} .create .code~.check{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--card-b);} .create #create-open{margin-top:.5rem;}
+.create .foot{margin-top:1.1rem;}
+.notice{position:fixed;inset:0;z-index:600;width:min(38rem,100vw);max-width:none;max-height:none;height:100vh;height:100dvh;margin:0 auto;border:0;background:var(--paper);color:var(--text);overflow:auto;overflow-wrap:anywhere;}
+.notice::backdrop{background:rgba(44,36,22,.55);}
+.notice>div{padding:calc(1.6rem + env(safe-area-inset-top,0px)) 22px calc(1.6rem + env(safe-area-inset-bottom,0px));}
+.notice h2{font:600 2.1rem/1.15 'Cormorant Garamond',serif;} .notice h3{font:600 1.45rem/1.2 'Cormorant Garamond',serif;margin:1.3rem 0 .3rem;}
+.notice p{font-size:1.14rem;line-height:1.5;margin-bottom:.5rem;} .notice a{color:#76580d;} .notice .version{margin:1.2rem 0;color:var(--text-dim);font-size:1rem;}
+@media (min-width:700px){.notice{height:auto;max-height:86vh;margin:auto;border-radius:16px;}}

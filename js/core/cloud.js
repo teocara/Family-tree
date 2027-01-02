@@ -28,14 +28,16 @@ function rememberPw(pw){
   familyPw=pw;
   try{ pw===null?localStorage.removeItem(PW_KEY):localStorage.setItem(PW_KEY,pw); }catch(_){}
 }
-async function rpc(name,args,pw=familyPw){
-  const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`,{method:'POST',headers:sbHeaders(),
-    body:JSON.stringify({p_id:TREE_ID,p_password:pw||'',...args})});
+// Most functions want the tree and its password. callDb sends only what it is given,
+// for those that do not: the database refuses arguments it does not know.
+const rpc=(name,args,pw=familyPw)=>callDb(name,{p_id:TREE_ID,p_password:pw||'',...args});
+async function callDb(name,args){
+  const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`,{method:'POST',headers:sbHeaders(),body:JSON.stringify(args)});
   if(r.ok) return await r.json();
   const t=await r.text();
   if(t.includes('wrong_password')) throw Object.assign(new Error('Password errata'),{wrongPassword:true});
   let code; try{ code=JSON.parse(t).message; }catch(_){}
-  throw Object.assign(new Error('HTTP '+r.status+' '+t),{code});
+  throw Object.assign(new Error('HTTP '+r.status+' '+t),{code,status:r.status});
 }
 const cloudLoad=pw=>rpc('get_tree',{},pw);            // {data, updated_at, name, features, adds, story…}
 const cloudUpdatedAt=()=>rpc('get_tree_version',{});

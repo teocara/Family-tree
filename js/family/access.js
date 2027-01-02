@@ -13,7 +13,7 @@ function setFamily(name){
 // connection. Nobody sees the name before the password has been accepted here.
 const FAMILY_KEY=deviceKey('albero_famiglia');
 function knownFamily(){ try{ return JSON.parse(localStorage.getItem(FAMILY_KEY))||{}; }catch(_){ return {}; } }
-const hideFamily=()=>setFamily(TREE_ID===HOME_TREE?HOME_NAME:'');
+const hideFamily=()=>setFamily(TREE_ID===HOME_TREE&&INVITE===null?HOME_NAME:'');
 hideFamily();
 
 // ── Lock screen ─────────────────────────────────────────────────

@@ -8,4 +8,4 @@ if(!cloudOn()){ const rb=document.getElementById('refresh-btn'); if(rb) rb.style
 if(window.matchMedia('(max-width:640px), (max-height:500px) and (orientation:landscape)').matches){
   document.body.classList.add('bar-hidden');
 }
-loadTree();
+if(INVITE===null) loadTree(); else startCreate(INVITE);

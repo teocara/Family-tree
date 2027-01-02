@@ -20,9 +20,13 @@ function copyLink(){
   );
   if(!navigator.clipboard) fallbackCopy(url);
 }
-function fallbackCopy(text){
+// for browsers without the clipboard, or that refuse it
+function oldCopy(text){
   const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();
-  try{document.execCommand('copy');toast('Link copiato','ok');}catch(e){toast('Copia manualmente il link',true);}
-  document.body.removeChild(t);
+  let ok=false; try{ok=document.execCommand('copy');}catch(_){}
+  t.remove(); return ok;
+}
+function fallbackCopy(text){
+  if(oldCopy(text)) toast('Link copiato','ok'); else toast('Copia manualmente il link','err');
 }
 
