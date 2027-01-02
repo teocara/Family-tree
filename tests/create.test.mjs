@@ -379,6 +379,64 @@ test('a second tab of the same invitation does not lose the code of the first', 
   assert.equal(await code(other), await code(page));
 }));
 
+const entry = (page, c) => page.evaluate(k => JSON.parse(localStorage.getItem(k)), 'albero_creazione:' + c);
+const another = async (page, c) => { const p = await page.context().newPage(); await goto(p, '?invito=' + c); return p; };
+async function findAndSave(page) {
+  await screen(page, 'again'); await page.fill('#create-again', PASSWORD); await page.click('#create-find');
+  await screen(page, 'code'); await page.check('#create-saved');
+}
+test('a code confirmed in another tab is not stored again', () => device({}, async page => {
+  const c = await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  override = loseAnswer;
+  await page.click('#create-go'); await failed(page);
+  await findAndSave(await another(page, c));
+  const saved = await entry(page, c); assert.deepEqual(Object.keys(saved), ['id']);
+  await page.click('#create-go'); await screen(page, 'ready');
+  assert.deepEqual(await entry(page, c), saved);
+}));
+
+test('nor when it is confirmed while this tab waits for its answer', () => device({}, async page => {
+  const c = await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  let answer; const wait = new Promise(ok => { answer = ok; });
+  override = async (name, args) => { if (name !== 'create_family') return null; override = null; const r = await db.rpc(name, args); await wait; return r; };
+  await page.click('#create-go');
+  while (await db.rpc('check_invite', { p_invite: c }).then(r => r.body) !== 'used') await new Promise(ok => setTimeout(ok, 20));
+  await findAndSave(await another(page, c));
+  const saved = await entry(page, c);
+  answer(); await screen(page, 'ready');
+  assert.deepEqual(await entry(page, c), saved);
+}));
+
+test('a tab refused earlier does not take away the code of the tab that made the tree', () => device({}, async page => {
+  const c = await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  override = name => name === 'create_family' ? { status: 400, body: { message: 'tree_too_big' } } : null;
+  await page.click('#create-go'); await failed(page);
+  assert.equal(await entry(page, c), null);
+  override = null;
+  const other = await page.context().newPage(); await toPeople(other, {}, c); await other.fill('#person-me', 'Bice Rossi');
+  await other.click('#create-go'); await screen(other, 'code');
+  const shown = await code(other), saved = await entry(other, c);
+  await page.click('#create-go'); await screen(page, 'code');
+  assert.equal(await code(page), shown);
+  assert.deepEqual(await entry(page, c), saved);
+  await other.close();
+  const again = await another(page, c); await screen(again, 'code'); assert.equal(await code(again), shown);
+}));
+
+test('"Dimentica la password" warns about a code not yet confirmed, and only then', () => device({}, async page => {
+  const c = await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
+  await page.click('#create-go'); await screen(page, 'code');
+  const asked = id => page.evaluate(i => { let t; window.confirm = m => { t = m; return false; }; forgetDevice(); return t; }, id);
+  const made = await entry(page, c);
+  await goto(page, '?f=' + made.id); await page.waitForSelector('body:not(.locked) #inner > *', { state: 'attached' });
+  assert.match(await asked(), /codice di recupero/);
+  assert.deepEqual(await entry(page, c), made);
+  await page.evaluate(([k, id]) => { localStorage[k] = JSON.stringify({ id }); localStorage['albero_creazione:altra'] = '{"id":"f-0000000000000000","code":"x"}'; localStorage['albero_creazione:rotta'] = '{'; }, ['albero_creazione:' + c, made.id]);
+  assert.doesNotMatch(await asked(), /codice di recupero/);
+  await page.evaluate(() => wipeDevice());
+  assert.deepEqual([await entry(page, c), await page.evaluate(() => localStorage['albero_creazione:altra'] !== undefined)], [null, true]);
+}));
+
 test('the Back button of the browser goes between the steps and keeps everything', () => device({}, async page => {
   await toPeople(page); await page.fill('#person-me', 'Anna Rossi');
   await page.goBack(); await screen(page, 'family');
@@ -491,7 +549,7 @@ test('the names are shown letter by letter, and the contact too', () => device({
   await goto(page, '?invito=' + await invite()); await screen(page, 'family');
   await page.click('#create-read');
   const text = await page.innerText('#notice');
-  for (const said of [CONTACT.name, CONTACT.email, 'Supabase', 'Irlanda', 'GitHub', 'Google', 'Garante', 'minorenni', '2027-01', '30 salvataggi', '300 modifiche', 'domande che hai saltato', 'codice di recupero finché']) assert.ok(text.includes(said), said);
+  for (const said of [CONTACT.name, CONTACT.email, 'Supabase', 'Irlanda', 'GitHub', 'Google', 'Garante', 'minorenni', '2027-01', '30 salvataggi', '300 modifiche', 'domande che hai saltato', 'codice di recupero finché', 'funzioni attive', 'creazione non finita']) assert.ok(text.includes(said), said);
   assert.doesNotMatch(text, /voce|video|registrazion|bozza/i);
   assert.equal(await page.evaluate(() => document.querySelectorAll('#notice i').length), 0);
   await page.keyboard.press('Escape');

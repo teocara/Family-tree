@@ -19,7 +19,9 @@ const TROUBLE='Qualcosa non ha funzionato. Riprova tra qualche minuto.';
 const troubleOf=e=>e.status?TROUBLE:OFFLINE;
 
 // ── What this device remembers ──────────────────────────────────
-// For each invitation the code, until it is confirmed as saved, and the tree once known
+// For each invitation the code, until it is confirmed as saved, and the tree once known.
+// Every tab of this device shares it, so it is read again before each call and it wins
+// over what this tab remembers.
 const PENDING='albero_creazione:';
 function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING+making.invite))||{}; }catch(_){ return {}; } }
 function keepPending(){
@@ -27,9 +29,18 @@ function keepPending(){
   if(saved) keep(key,null);                                              // the code must go even if writing fails
   keep(key,JSON.stringify({...(!saved&&{code}),...(id&&{id})}));
 }
-const dropPending=()=>{ keep(PENDING+making.invite,null); making.unsure=false; };
-function forgetPending(id){
-  try{ Object.keys(localStorage).filter(k=>k.startsWith(PENDING)&&JSON.parse(localStorage.getItem(k))?.id===id).forEach(k=>localStorage.removeItem(k)); }catch(_){}
+// Nothing was made with this tab's code. What another tab has stored stays.
+function dropPending(){
+  const {code,id}=readPending();
+  if(code===making.code&&!id) keep(PENDING+making.invite,null);
+  making.code=''; making.unsure=false;
+}
+// the entries of one family, whatever the invitation
+function pendingOf(tree){
+  let keys=[]; try{ keys=Object.keys(localStorage); }catch(_){}
+  return keys.filter(k=>k.startsWith(PENDING)).flatMap(key=>{
+    try{ const {id,code}=JSON.parse(localStorage.getItem(key)); return id===tree?[{key,code}]:[]; }catch(_){ return []; }
+  });
 }
 // Goes on from what was left here, also by another tab. True if the tree is known.
 function resume(){
@@ -210,7 +221,7 @@ async function working(button,text,work){
 }
 function makeTree(){
   if(making.busy||!checkPeople()) return;
-  if(!making.code&&resume()) return;                                     // made meanwhile by another tab
+  if(resume()) return;                                                   // made meanwhile by another tab
   const {err,go}=peopleForm, {name,pw}=familyForm;
   return working(go,'Creo l’albero…',async()=>{
     err.textContent='';
@@ -240,8 +251,10 @@ async function refused(code){
   else err.textContent=TROUBLE;
 }
 async function made(id,password){
-  making.id=id; keepPending();
+  const stored=readPending(), confirmed=stored.id&&!stored.code;          // in another tab, while this one waited
+  making.id=id; if(!confirmed) keepPending();
   keep(deviceKey('albero_password',id),password); keep(deviceKey('albero_io',id),'p1');   // whoever made the tree is its first person
+  if(confirmed){ familyForm=peopleForm=null; showReady(); return; }
   const note=await compareSaved(password);
   familyForm=peopleForm=null;                                            // the passwords typed go with them
   showCode(note);
@@ -267,6 +280,9 @@ function showAgain(){
     e.preventDefault(); if(making.busy) return;
     const password=pw.input.value.trim(); err.textContent='';
     if(!tell([[pw,password?'':'Scrivi la password.']])) return;
+    const stored=readPending();
+    if(stored.id&&!stored.code){ resume(); return; }                     // confirmed meanwhile in another tab
+    making.code=stored.code||making.code;
     working(go,'Cerco l’albero…',async()=>{
       // without a name and a tree, this can only find the one already made
       try{ await made(await callSoon('create_family',{p_invite:making.invite,p_name:'',p_password:password,p_recovery:making.code,p_data:{},p_notice:NOTICE_VERSION}),password); }

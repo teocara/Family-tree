@@ -57,10 +57,11 @@ function unlock(){
 }
 // for a borrowed or shared device
 function forgetDevice(){
-  if(!confirm((dirty?'Hai modifiche non salvate, che andranno perse.\n\n':'')+'Vuoi dimenticare la password su questo dispositivo? Per rivedere l’albero dovrai scriverla di nuovo.')) return;
+  const code=pendingOf(TREE_ID).some(p=>p.code)?'Non hai ancora confermato di aver salvato il codice di recupero: da qui andrà perso, e nessuno può ridartelo. Per rivederlo, apri di nuovo l’invito prima di continuare.\n\n':'';
+  if(!confirm(code+(dirty?'Hai modifiche non salvate, che andranno perse.\n\n':'')+'Vuoi dimenticare la password su questo dispositivo? Per rivedere l’albero dovrai scriverla di nuovo.')) return;
   dirty=false; wipeDevice(); location.reload();
 }
-function wipeDevice(){ rememberPw(null); forgetPending(TREE_ID); try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(SKIP_KEY); localStorage.removeItem(SEEN_KEY); localStorage.removeItem(FAMILY_KEY); }catch(_){} }
+function wipeDevice(){ rememberPw(null); pendingOf(TREE_ID).forEach(p=>keep(p.key,null)); try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(SKIP_KEY); localStorage.removeItem(SEEN_KEY); localStorage.removeItem(FAMILY_KEY); }catch(_){} }
 
 async function loadTree(){
   if(TREE_ID===null){                // still "waiting": there is nothing to type
