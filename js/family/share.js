@@ -2,7 +2,7 @@
 //  SHARE
 // ════════════════════════════════════════════════════════════════
 function openShare(){
-  document.getElementById('share-url').textContent=window.location.href;
+  document.getElementById('share-url').textContent=familyUrl(location.hash);
   const cloud=cloudOn();
   document.getElementById('share-steps-cloud').style.display = cloud?'block':'none';
   document.getElementById('share-steps-local').style.display = cloud?'none':'block';
@@ -13,7 +13,7 @@ function openShare(){
 }
 function closeShare(){document.getElementById('ov-share').classList.remove('open');}
 function copyLink(){
-  const url=window.location.href;
+  const url=familyUrl(location.hash);
   navigator.clipboard?.writeText(url).then(
     ()=>toast('Link copiato negli appunti','ok'),
     ()=>fallbackCopy(url)

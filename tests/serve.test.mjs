@@ -13,7 +13,10 @@ const files = {
   'js/config.js': `const SUPABASE_URL = '${REAL}';\n`,                  // quotes the server does not expect
   'js/moved.js': `let SUPABASE_URL=new URL("${REAL}");\n`,                        // the address written in another file
   'js/renamed.js': `const DB = "${REAL}";\n`,                            // and under another name
+  'js/storage.js': `const FILES = "https://example-project.storage.supabase.co";\n`,
+  'js/old.js': `const DB = "https://example-project.supabase.in";\n`,
   'js/good.js': `const SUPABASE_URL = "${REAL}";\n`,
+  'js/links.js': '// https://www.supabase.com and https://supabase.com/docs\n',
   'js/uses.js': 'fetch(`${SUPABASE_URL}/rest/v1/`);\n',
 };
 
@@ -28,12 +31,12 @@ after(async () => { console.error = log; await site.close(); rmSync(root, { recu
 
 const get = async path => { const r = await fetch(site.url + path); return { status: r.status, text: await r.text() }; };
 
-for (const name of ['js/config.js', 'js/moved.js', 'js/renamed.js']) {
+for (const name of ['js/config.js', 'js/moved.js', 'js/renamed.js', 'js/storage.js', 'js/old.js']) {
   test(name + ' is refused when its address cannot be rewritten', async () => {
     const { status, text } = await get('/' + name);
     assert.equal(status, 500);
     assert.match(text, /address of the database was not rewritten/);
-    assert.ok(text.includes(name) && !text.includes(REAL));
+    assert.ok(text.includes(name) && !text.includes('example-project'));
   });
 }
 
@@ -43,6 +46,10 @@ test('the address is rewritten wherever it is written as expected', async () => 
 
 test('files that only use the address are served as they are', async () => {
   assert.deepEqual(await get('/js/uses.js'), { status: 200, text: files['js/uses.js'] });
+});
+
+test('a link to the Supabase website is not the address of a database', async () => {
+  assert.deepEqual(await get('/js/links.js'), { status: 200, text: files['js/links.js'] });
 });
 
 test('a config file without any address is refused too', async () => {

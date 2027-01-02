@@ -2,7 +2,11 @@
 //  STORAGE
 // ════════════════════════════════════════════════════════════════
 function clone(o){return JSON.parse(JSON.stringify(o));}
-function migrate(d){ if(d&&d.unions&&d.persons) return d; throw new Error('Albero non valido'); }
+// The format of the saved tree. A page that finds a newer one shows it but never
+// saves it: it would not know what it is changing.
+const FORMAT=1;
+function migrate(d){ if(!d||!d.unions||!d.persons) throw new Error('Albero non valido'); d.format??=1; return d; }
+const treeTooNew=d=>d.format>FORMAT;
 
 // ── Supabase REST helpers ──────────────────────────────────────
 function sbHeaders(){
@@ -17,7 +21,7 @@ function sbHeaders(){
 // saving both go through functions that check it (supabase/migrations).
 // The password is never in this file: each device remembers the one its owner
 // typed, and only after the database has accepted it.
-const PW_KEY='albero_password';
+const PW_KEY=deviceKey('albero_password');
 let familyPw=null;
 try{ familyPw=localStorage.getItem(PW_KEY); }catch(_){}
 function rememberPw(pw){
@@ -30,9 +34,10 @@ async function rpc(name,args,pw=familyPw){
   if(r.ok) return await r.json();
   const t=await r.text();
   if(t.includes('wrong_password')) throw Object.assign(new Error('Password errata'),{wrongPassword:true});
-  throw new Error('HTTP '+r.status+' '+t);
+  let code; try{ code=JSON.parse(t).message; }catch(_){}
+  throw Object.assign(new Error('HTTP '+r.status+' '+t),{code});
 }
-const cloudLoad=pw=>rpc('get_tree',{},pw);            // {data, updated_at, story}
+const cloudLoad=pw=>rpc('get_tree',{},pw);            // {data, updated_at, name, features, adds, story…}
 const cloudUpdatedAt=()=>rpc('get_tree_version',{});
 const cloudSave=obj=>rpc('save_tree',{p_data:obj});
 let pwDone=null;

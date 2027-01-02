@@ -10,7 +10,7 @@ const ROW=210;                         // vertical distance per generation
 // ════════════════════════════════════════════════════════════════
 let data=null, dirty=false, selId=null, editId=null, addCtx=null, pos={};
 let page=null, places=null, news=null, newsAt=null, seenAt=null; // Novità, Ricordi, Mappa
-const SEEN_KEY='albero_novita';
+const SEEN_KEY=deviceKey('albero_novita');
 try{ seenAt=localStorage.getItem(SEEN_KEY); }catch(_){}
 let remoteUpdatedAt=null; // updated_at of the version we last loaded/saved — used to detect conflicting saves
 let scale=.8, panX=80, panY=60, moved=false;

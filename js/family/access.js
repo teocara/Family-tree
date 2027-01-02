@@ -1,7 +1,25 @@
+// ── The name of the family ──────────────────────────────────────
+// Always written as text: it is whatever the family typed.
+const cleanFamilyName=s=>String(s??'').trim().replace(/^famiglia\s+/i,'');
+let familyTitle='';
+function setFamily(name){
+  const n=cleanFamilyName(name);
+  familyTitle=n?'Albero della Famiglia '+n:'Albero di famiglia';
+  document.title=n?'Albero Genealogico – Famiglia '+n:familyTitle;
+  document.querySelectorAll('.lock h1,header h1').forEach(h=>{ h.textContent=familyTitle; });
+  document.getElementById('video-save').download='Video-Famiglia'+(n&&'-'+n.replace(/[^\p{L}\p{M}\p{N}]+/gu,'-').replace(/^-|-$/g,''))+'.mp4';
+}
+// The other families' name and plan, kept with their copy for when there is no
+// connection. Nobody sees the name before the password has been accepted here.
+const FAMILY_KEY=deviceKey('albero_famiglia');
+function knownFamily(){ try{ return JSON.parse(localStorage.getItem(FAMILY_KEY))||{}; }catch(_){ return {}; } }
+const hideFamily=()=>setFamily(TREE_ID===HOME_TREE?HOME_NAME:'');
+hideFamily();
+
 // ── Lock screen ─────────────────────────────────────────────────
 const lockEl=id=>document.getElementById(id);
 function showLock(error=''){
-  document.body.classList.add('locked');
+  document.body.classList.add('locked'); hideFamily();
   lockEl('lock').classList.remove('waiting');
   lockEl('lock-say').textContent='Scrivi la password per vedere l’albero. Su questo dispositivo la chiederemo una volta sola.';
   lockEl('lock-err').textContent=error;
@@ -24,6 +42,9 @@ async function submitLock(){
 function useRemote(remote){
   if(!remote) throw new Error('Nessun albero');
   data=migrate(remote.data); remoteUpdatedAt=remote.updated_at; base=remote.updated_at?clone(data):null; reloads++;
+  const {name,features:see,adds:add}=remote;
+  setFamily(name||(TREE_ID===HOME_TREE?HOME_NAME:'')); setPlan(see,add); applyFeatures();
+  if(TREE_ID!==HOME_TREE&&remote.updated_at) keep(FAMILY_KEY,JSON.stringify({name,features:see,adds:add}));
   if(Array.isArray(remote.places)) places=remote.places;
   newsAt=remote.news_at||null; newsDot();
   document.getElementById('story-body').innerHTML=remote.story||'<h2>La nostra storia</h2><p class="intro">La storia non è disponibile in questo momento.</p>';
@@ -39,9 +60,12 @@ function forgetDevice(){
   if(!confirm((dirty?'Hai modifiche non salvate, che andranno perse.\n\n':'')+'Vuoi dimenticare la password su questo dispositivo? Per rivedere l’albero dovrai scriverla di nuovo.')) return;
   dirty=false; wipeDevice(); location.reload();
 }
-function wipeDevice(){ rememberPw(null); try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(SKIP_KEY); localStorage.removeItem(SEEN_KEY); }catch(_){} }
+function wipeDevice(){ rememberPw(null); try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ME_KEY); localStorage.removeItem(SKIP_KEY); localStorage.removeItem(SEEN_KEY); localStorage.removeItem(FAMILY_KEY); }catch(_){} }
 
 async function loadTree(){
+  if(TREE_ID===null){                // still "waiting": there is nothing to type
+    setInert(true); lockEl('lock-say').textContent="Il link non è completo. Chiedi a chi te l'ha mandato di inviarlo di nuovo."; return;
+  }
   setS('Caricamento…'); setInert(true);
   let saved=null; try{ saved=localStorage.getItem(STORAGE_KEY); }catch(_){}
   if(!cloudOn()){                 // local-only fallback
@@ -50,12 +74,13 @@ async function loadTree(){
     setS(saved?'Caricato (solo qui)':'Albero nuovo'); unlock(); return;
   }
   if(familyPw===null){ showLock(); return; }
+  if(TREE_ID!==HOME_TREE) setFamily(knownFamily().name);     // this device was let in before
   try{ useRemote(await cloudLoad()); setS('Caricato dal cloud ✓'); }
   catch(e){
     if(e.wrongPassword){ wipeDevice(); showLock('La password è cambiata. Scrivi quella nuova.'); return; }
     // offline: this device was let in before, so its own copy may be shown
     if(!saved){ showLock('Non riesco a collegarmi. Controlla la connessione e riprova.'); return; }
-    try{ useRemote({data:JSON.parse(saved),updated_at:null}); }
+    try{ useRemote({...knownFamily(),data:JSON.parse(saved),updated_at:null}); }
     catch(_){ showLock('Non riesco a collegarmi. Controlla la connessione e riprova.'); return; }
     setS('Cloud non raggiungibile – copia locale');
     toast('Cloud non raggiungibile, uso la copia salvata su questo dispositivo','err');

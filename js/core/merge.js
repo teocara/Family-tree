@@ -41,6 +41,11 @@ function mergeTree(base,mine,theirs){
     const b=base.persons[id], t=theirs.persons[id];
     if(!b) out.persons[id]=p; else if(t) out.persons[id]=record(b,p,t);         // gone on their side: stays gone
   }
+  // the rest of the tree, also what this page knows nothing about
+  for(const k of new Set([...Object.keys(base),...Object.keys(mine)])){
+    if(['persons','unions','nextP','nextU'].includes(k)||same(base[k],mine[k])) continue;
+    if(mine[k]===undefined) delete out[k]; else out[k]=mine[k];
+  }
   const mineU=byId(mine.unions);
   out.unions=[...out.unions.filter(u=>mineU[u.id]||!wasU[u.id]).map(u=>mineU[u.id]&&wasU[u.id]?record(wasU[u.id],mineU[u.id],u):u),
     ...mine.unions.filter(u=>!wasU[u.id])];

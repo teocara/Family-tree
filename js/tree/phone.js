@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════
 //  PHONE — "Chi sei?", one family at a time, one question at a time
 // ════════════════════════════════════════════════════════════════
-const ME_KEY='albero_io', SKIP_KEY='albero_non_so';      // both stay on this device
+const ME_KEY=deviceKey('albero_io'), SKIP_KEY=deviceKey('albero_non_so');      // both stay on this device
 const phone=matchMedia('(max-width:640px)');
 let me=null, famPid=null, famOn=false, famTrail=[], askNow=null, pickMode='me';
 let skipped=[];

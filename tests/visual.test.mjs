@@ -92,7 +92,7 @@ async function shoot(site, size, scene) {
 const SCENES = [
   { name: 'blocco', locked: true, shows: '#lock-input' },
   { name: 'albero', shows: '#inner > *' },
-  { name: 'chi-sei', me: null, shows: '.pick', phone: true },
+  { name: 'chi-sei', me: null, shows: '.pick', phone: true, scrolls: '#pick-list', height: 560 },
   { name: 'la-mia-famiglia', me: 'p7', shows: 'body.fam-on', phone: true, scrolls: '#fam' },
   { name: 'statistiche', hash: '#statistiche', shows: '#stats.open', scrolls: '#stats' },
   { name: 'parentela', hash: '#parentela', shows: '#bond.open' },
@@ -101,7 +101,7 @@ const SCENES = [
   { name: 'ricordi', hash: '#ricordi', shows: '#extra.open', scrolls: '#extra' },
   { name: 'mappa', hash: '#mappa', shows: '#extra.open svg.map', scrolls: '#extra' },
   { name: 'storia', hash: '#storia', shows: '#story.open', scrolls: '#story' },
-  { name: 'altro', me: 'p7', act: () => navTo('altro'), shows: '#sheet.open', phone: true },
+  { name: 'altro', me: 'p7', act: () => navTo('altro'), shows: '#sheet.open', phone: true, scrolls: '#sheet>div' },
   { name: 'aggiungi', act: () => openAddRoot(), shows: '#ov-add.open' },
   { name: 'pdf', act: () => buildBook(), shows: '#book > *', print: true },
 ];
@@ -112,7 +112,8 @@ for (const size of SIZES) {
     const label = `${scene.name} ${size.width}x${size.height}`;
     test(label + ' looks as before', async () => {
       problems.length = 0;
-      const [was, is] = [await shoot(sites[0], size, scene), await shoot(sites[1], size, scene)];
+      const view = { ...size, ...(scene.height && { height: scene.height }) };   // shorter when everything would fit
+      const [was, is] = [await shoot(sites[0], view, scene), await shoot(sites[1], view, scene)];
       if (out) for (const [v, shots] of [['old', was], ['new', is]]) for (const [end, png] of [['', shots[0]], ['-end', shots[2]]])
         if (png) writeFileSync(join(out, `${scene.name}-${size.width}${end}-${v}.png`), png);
       assert.deepEqual(problems, []);

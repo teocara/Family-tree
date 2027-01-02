@@ -14,7 +14,7 @@
   #book .part{break-before:page;}
   #book .cover{height:240mm;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:38mm;}
   #book .cover svg{width:42mm;height:42mm;color:#8b6914;}
-  #book .cover h1{font:600 30pt/1.2 'Cinzel',serif;color:#8b6914;margin:8mm 0 5mm;}
+  #book .cover h1{font:600 30pt/1.2 'Cinzel',serif;color:#8b6914;margin:8mm 0 5mm;max-width:100%;overflow-wrap:anywhere;}
   #book .cover p{font-size:14pt;}
   #book .cover ul{list-style:none;width:110mm;margin:18mm 0 0;padding:0;text-align:left;font-size:13pt;}
   #book .cover li{padding:2mm 0;border-bottom:1px solid #c4a55a;}

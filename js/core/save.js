@@ -7,6 +7,7 @@ async function cloudSaveMerged(){
       const latest=await cloudUpdatedAt();
       if(latest&&(!remoteUpdatedAt||new Date(latest)>new Date(remoteUpdatedAt))){
         const remote=await cloudLoad(); migrate(remote.data);
+        if(treeTooNew(remote.data)) throw Object.assign(new Error('newer format'),{code:'too_new'});
         if(base&&remoteUpdatedAt){
           const {tree,moved}=mergeTree(base,data,remote.data), nu=i=>moved[i]||i;
           data=tree; famPid=nu(famPid); famTrail=famTrail.map(nu); memo.pid=nu(memo.pid); memo.only=nu(memo.only); selId=nu(selId); added=true;
@@ -26,6 +27,12 @@ async function cloudSaveMerged(){
   }
 }
 
+// Why the database, or this page, refused a save
+const REFUSED={
+  tree_too_big:"L'albero è troppo pesante: togli qualche foto e salva di nuovo.",
+  too_new:"Ricarica la pagina: l'app è stata aggiornata.",
+};
+function sayRefused(code){ setS('Non salvato'); toastAction(REFUSED[code],null,null,'err',8000); }
 let saving=false;
 async function saveTree(){
   if(saving||document.body.classList.contains('locked')) return;           // e.g. Ctrl+S while the password box is open
@@ -39,7 +46,9 @@ async function saveTreeNow(){
   // Always keep a local backup copy too
   try{ localStorage.setItem(STORAGE_KEY,json); }catch(_){}
 
+  if(treeTooNew(data)){ sayRefused('too_new'); return; }
   if(cloudOn()){
+    const before=reloads;
     try{
       const saved=await cloudSaveMerged();
       if(saved?.cancelled){ setS('Salvataggio annullato'); toast('Non salvato: le tue modifiche sono solo su questo dispositivo'); return; }
@@ -51,6 +60,8 @@ async function saveTreeNow(){
       toast(saved.added?'Salvato, insieme alle ultime modifiche degli altri':'Salvato — ora lo vedono tutti','ok');
       dismissUpdateBanner();
     }catch(e){
+      if(reloads!==before) render();                                            // already merged with the others' changes
+      if(Object.hasOwn(REFUSED,e.code)){ sayRefused(e.code); return; }
       setS('Errore cloud');
       toast('Errore nel salvataggio cloud — copia locale conservata','err');
     }
@@ -84,7 +95,7 @@ function importJSON(){
       try{
         const imported=JSON.parse(ev.target.result);
         if(!imported.unions||!imported.persons) throw new Error('Formato non valido');
-        data=imported; markDirty();
+        data=migrate(imported); markDirty();
         render(); setTimeout(zoomFit,80);
         toast('Albero importato — premi 💾 Salva per conservarlo','ok');
         setS('Importato – non salvato');

@@ -8,7 +8,7 @@ import { extname, join, normalize, sep } from 'node:path';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const ADDRESS = /\bSUPABASE_URL\s*=\s*"[^"]*"/g;
 // nothing may be served while it still points to a real database
-const pointsElsewhere = (name, text, url) => /https?:\/\/[\w-]+\.supabase\./.test(text)
+const pointsElsewhere = (name, text, url) => /https?:\/\/[\w.-]+\.supabase\.(?:co|in)\b/.test(text)
   || (name === 'js/config.js' || /\bSUPABASE_URL\s*=(?!=)/.test(text)) && !text.includes('SUPABASE_URL = ' + JSON.stringify(url));
 
 export async function serve({ root, rpc = () => ({ status: 404, body: { message: 'not_found' } }) }) {

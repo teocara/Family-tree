@@ -1,9 +1,11 @@
 // The family video. The file on the site is encrypted: the database gives its
 // key only to people who know the family password.
+const VIDEO_HINT=TREE_ID===HOME_TREE?'Sei secoli in quattro minuti':'';   // true of the first family's video only
+$id('video-card-hint').textContent=VIDEO_HINT&&VIDEO_HINT+', con musica';
 let videoUrl=null, videoLoading=false;
 const videoEl=id=>document.getElementById(id);
 function videoOpen(){ return videoEl('video').classList.contains('open'); }
-addSection({id:'video',title:'Guarda il video della famiglia',hint:'Sei secoli in quattro minuti',feature:'video',menu:'altro',overlay:true,
+addSection({id:'video',title:'Guarda il video della famiglia',hint:VIDEO_HINT,feature:'video',menu:'altro',overlay:true,
   isOpen:videoOpen,
   open(){ videoEl('video').classList.add('open'); videoEl('video-close').focus(); if(videoUrl) playVideo(); else loadVideo(); },
   close(){ videoEl('video').classList.remove('open'); videoEl('video-el').pause(); }});

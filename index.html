@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Albero Genealogico – Famiglia Caramaschi</title>
+<title>Albero di famiglia</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Cinzel:wght@400;600&family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css?v=1">
 <link rel="stylesheet" href="css/print.css?v=1">
@@ -17,7 +17,7 @@
 <main class="lock waiting" id="lock">
   <div class="lock-in">
     <svg class="tree" viewBox="0 0 92 92" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M46 86V50M46 62C46 50 24 54 24 38M46 58C46 46 68 52 68 36M46 50V26"/><circle cx="46" cy="17" r="8"/><circle cx="24" cy="29" r="8"/><circle cx="68" cy="27" r="8"/><path d="M30 86h32"/></svg>
-    <h1>Albero della Famiglia Caramaschi</h1>
+    <h1>Albero di famiglia</h1>
     <p class="say" id="lock-say" role="status">Apro l’albero…</p>
     <form onsubmit="event.preventDefault();submitLock()">
       <label class="pw" for="lock-input">Password di famiglia</label>
@@ -56,7 +56,7 @@
 
 <header>
   <p class="subtitle">Memoria e Radici</p>
-  <h1>Albero della Famiglia Caramaschi</h1>
+  <h1>Albero di famiglia</h1>
 </header>
 
 <div class="controls">
@@ -225,7 +225,7 @@
 <div class="overlay" id="ov-pdf" onclick="if(event.target===this)closePdf()">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pdf-title">
     <h2 id="pdf-title">📕 Crea il PDF</h2>
-    <p class="sub">Un libretto con la storia, l’albero, tutte le persone e le statistiche di oggi.</p>
+    <p class="sub">Un libretto con <span data-feature="story">la storia, </span>l’albero, tutte le persone e le statistiche di oggi.</p>
     <ol class="pdf-steps" id="pdf-steps"></ol>
     <p class="msg-warn">Il PDF si apre senza password: tienilo in famiglia.</p>
     <div class="mactions"><button class="btn" onclick="closePdf()">Annulla</button><button class="btn primary" id="pdf-go" onclick="makePdf()">Crea il PDF</button></div>
@@ -279,13 +279,13 @@
 
 <!-- STATISTICHE — also reachable directly at #statistiche -->
 <div class="video" id="video" role="dialog" aria-modal="true" aria-label="Il video della famiglia">
-  <div class="bar"><button class="btn" id="video-close" onclick="closeVideo()">← Chiudi</button><a class="btn" id="video-save" download="Video-Famiglia-Caramaschi.mp4" hidden>↓ Scarica</a></div>
+  <div class="bar"><button class="btn" id="video-close" onclick="closeVideo()">← Chiudi</button><a class="btn" id="video-save" download hidden>↓ Scarica</a></div>
   <div class="msg" id="video-msg" role="status"><p id="video-text"></p><button class="btn" id="video-retry" onclick="loadVideo()" hidden>Riprova</button></div>
   <video id="video-el" controls playsinline hidden></video>
 </div>
 <div class="stats" id="story" role="dialog" aria-modal="true" aria-label="La nostra storia">
   <div class="st-bar"><button class="btn" id="story-close" onclick="closeStory()">← Torna all’albero</button> <button class="btn" onclick="openPdf()">📕 PDF</button></div>
-  <button class="video-card" data-feature="video" onclick="openVideo()"><i aria-hidden="true">▶</i><span><b>Guarda il video della famiglia</b><span>Sei secoli in quattro minuti, con musica</span></span></button>
+  <button class="video-card" data-feature="video" onclick="openVideo()"><i aria-hidden="true">▶</i><span><b>Guarda il video della famiglia</b><span id="video-card-hint"></span></span></button>
   <article class="story" id="story-body"></article>
 </div>
 

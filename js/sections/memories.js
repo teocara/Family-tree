@@ -3,6 +3,7 @@ addSection({id:'ricordi',title:'Ricordi',menu:'bar',open:()=>drawMemories(),clos
 const memo={pid:null,only:null,open:false,text:'',by:null,edit:null,share:true,busy:false};   // share: may the family hear the recording?
 const newestFirst=a=>[...a].sort((x,y)=>String(y.at).localeCompare(String(x.at)));
 const memoBy=m=>[m.by&&'Raccontato da '+m.by,m.at&&new Date(m.at).toLocaleDateString('it',{day:'numeric',month:'long',year:'numeric'})].filter(Boolean).join(', ');
+const canRecord=()=>adds.has('voice')||adds.has('film');
 function memOf(pid,write){
   memo.only=pid; if(memo.pid!==pid&&!memo.text) memo.pid=pid;
   memo.open=!!write||!data.persons[pid].mem?.length||!!memo.text;
@@ -12,8 +13,9 @@ function memOf(pid,write){
 const voices={};
 function memoVoice(m){
   const src=m.a&&(typeof m.a.v==='string'?m.a.v:typeof m.a.s==='string'?m.a.s:/^[\w-]+\.bin$/.test(m.a.f)?m.a.f:null);
-  if(!src||m.a.h) return null;   // h: whoever told it shares only the text
-  const film=m.a.m==='video', label=film?'▶ Guarda il video':'▶ Ascolta la voce';
+  const film=m.a?.m==='video';
+  if(!src||m.a.h||!can(film?'film':'voice')) return null;   // h: whoever told it shares only the text
+  const label=film?'▶ Guarda il video':'▶ Ascolta la voce';
   const box=bk('div','voice'), show=(url,play)=>{
     const a=bk(film?'video':'audio',''); a.controls=true; a.playsInline=true; a.src=url;
     a.onerror=()=>box.replaceChildren(bk('p','err',film?'Questo dispositivo non riesce ancora a mostrare il video. Riprova domani: ne verrà preparata una versione adatta a tutti.':'Questo telefono non riesce a riprodurre la registrazione.')); a.setAttribute('aria-label',film?'Il video del ricordo':'La registrazione del ricordo');
@@ -33,7 +35,7 @@ function memoVoice(m){
         blob=new Blob([await unlockFile(new Uint8Array(await res.arrayBuffer()),m.a.k)],{type:film?'video/mp4':'audio/mp4'});
       }
       show(voices[src]=URL.createObjectURL(blob),true);
-    }catch(_){ go.disabled=false; go.textContent=label; err.textContent='Non riesco a caricare la registrazione. Controlla la connessione e riprova.'; }
+    }catch(e){ go.disabled=false; go.textContent=label; err.textContent=e.code==='not_in_plan'?'In questo albero le registrazioni non sono disponibili.':'Non riesco a caricare la registrazione. Controlla la connessione e riprova.'; }
   });
   err.setAttribute('role','alert'); box.append(go,err); return box;
 }
@@ -51,8 +53,8 @@ function drawMemories(){
   const P=data.persons, box=$id('extra-body');
   if(!P[memo.pid]) memo.pid=null; if(!P[memo.only]) memo.only=null;
   const all=newestFirst(Object.values(P).filter(p=>!memo.only||p.id===memo.only).flatMap(p=>(p.mem||[]).map(m=>({...m,p}))));
-  const out=[bk('h2','',memo.only?'Ricordi di '+P[memo.only].name:'I ricordi di famiglia'),bk('p','lead','Un aneddoto, una ricetta, un soprannome: quello che le date non raccontano. Puoi scriverlo, raccontarlo a voce o aggiungere un video.')];
-  out.push(memo.open?memoForm():bk('div','acts',mb('🎤 Registra la voce','go',()=>{ memo.open=true; memo.pid=memo.pid||memo.only; recStart(); }),mb('🎬 Aggiungi un video','',pickFilm),mb('Scrivi un ricordo','',()=>{ memo.open=true; memo.pid=memo.pid||memo.only; drawMemories(); })));
+  const out=[bk('h2','',memo.only?'Ricordi di '+P[memo.only].name:'I ricordi di famiglia'),bk('p','lead','Un aneddoto, una ricetta, un soprannome: quello che le date non raccontano. '+(adds.has('voice')?adds.has('film')?'Puoi scriverlo, raccontarlo a voce o aggiungere un video.':'Puoi scriverlo o raccontarlo a voce.':adds.has('film')?'Puoi scriverlo o aggiungere un video.':'Scrivilo qui, per tutti.'))];
+  out.push(memo.open?memoForm():bk('div','acts',adds.has('voice')?mb('🎤 Registra la voce','go',()=>{ memo.open=true; memo.pid=memo.pid||memo.only; recStart(); }):null,adds.has('film')?mb('🎬 Aggiungi un video','',pickFilm):null,mb('Scrivi un ricordo',canRecord()?'':'go',()=>{ memo.open=true; memo.pid=memo.pid||memo.only; drawMemories(); })));
   if(memo.only) out.push(bk('div','acts',mb('Vedi i ricordi di tutti','',()=>{ memo.only=null; drawMemories(); })));
   out.push(...all.map(m=>memoCard(m.p,m,true)));
   if(!all.length) out.push(bk('p','gone',memo.only?'Nessuno ha ancora raccontato qualcosa.':'Ancora nessun ricordo. Comincia tu, anche con due righe: gli altri ti seguiranno.'));
@@ -63,7 +65,7 @@ const FILM_BYTES=50e6;
 async function filmApi(args){
   const r=await fetch(`${SUPABASE_URL}/functions/v1/film`,{method:'POST',headers:sbHeaders(),body:JSON.stringify({p_id:TREE_ID,p_password:familyPw||'',...args})});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok) throw Object.assign(new Error(j.message||'HTTP '+r.status),{wrongPassword:j.message==='wrong_password',full:j.message==='films_full'});
+  if(!r.ok) throw Object.assign(new Error(j.message||'HTTP '+r.status),{wrongPassword:j.message==='wrong_password',full:j.message==='films_full',code:j.message});
   return j;
 }
 async function sendFilm(blob){
@@ -138,12 +140,15 @@ function recBox(){
     const a=bk(rec.film?'video':'audio',''); a.controls=true; a.playsInline=true; a.src=rec.url; a.setAttribute('aria-label',rec.film?'Il tuo video':'La tua registrazione');
     if(rec.film) a.onerror=()=>a.replaceWith(bk('p','','Qui non riesco a mostrare l’anteprima, ma puoi salvarlo lo stesso.'));
     box.append(bk('p','',rec.film?'Il tuo video. Riguardalo prima di salvare.':'La tua registrazione. Riascoltala prima di salvare.'),a,
-      rec.film?mb('Scegline un altro','',pickFilm):mb('Rifai','',()=>{ if(confirm('Buttare via questa registrazione e rifarla?')) recStart(); }));
+      // refused meanwhile: taking it away leaves the text, which can still be saved
+      !adds.has(rec.film?'film':'voice')?mb(rec.film?'Togli il video':'Togli la registrazione','',()=>{ recDrop(); drawMemories(); }):rec.film?mb('Scegline un altro','',pickFilm):mb('Rifai','',()=>{ if(confirm('Buttare via questa registrazione e rifarla?')) recStart(); }));
   }else{
+    const voice=adds.has('voice'), film=adds.has('film');
     const f=bk('input',''); f.type='file'; f.accept='audio/*,.m4a,.mp3,.ogg,.opus'; f.hidden=true;
     f.onchange=()=>{ const x=f.files[0]; if(!x) return; if(!/^audio\//.test(x.type)&&!/\.(m4a|mp3|ogg|opus|wav|aac)$/i.test(x.name)) rec.err='Questo non è un file audio.'; else recKeep(/^audio\//.test(x.type)?x:new Blob([x],{type:'audio/mp4'})); recRedraw(); };
     const go=mb(rec.asking?'Aspetto il microfono…':'🎤 Registra la voce','go',recStart); go.disabled=rec.asking;
-    box.append(bk('p','','Raccontalo a voce o con un video fino a 50 MB: il testo verrà scritto dopo.'),go,mb('🎬 Aggiungi un video','',pickFilm),mb('Scegli un file audio','plain',()=>f.click()),f);
+    box.append(bk('p','',`Raccontalo ${[voice&&'a voce',film&&'con un video fino a 50 MB'].filter(Boolean).join(' o ')}: il testo verrà scritto dopo.`),
+      ...(voice?[go]:[]),...(film?[mb('🎬 Aggiungi un video',voice?'':'go',pickFilm)]:[]),...(voice?[mb('Scegli un file audio','plain',()=>f.click()),f]:[]));
   }
   if(rec.err){ const e=bk('p','err',rec.err); e.setAttribute('role','alert'); box.append(e); }
   return box;
@@ -157,7 +162,8 @@ function memoForm(){
   by.id='memo-by'; by.type='text'; by.maxLength=60; by.value=memo.by; by.oninput=()=>memo.by=by.value;
   err.setAttribute('role','alert'); ok.disabled=memo.busy; ok.id='memo-save';
   const lt=bk('label','','Il ricordo'), lb=bk('label','','Chi racconta'); lt.htmlFor=t.id; lb.htmlFor=by.id;
-  if(!memo.edit){ lt.textContent=rec.blob||rec.mr?'Due parole per presentarlo (se vuoi)':'Oppure scrivilo'; }
+  const records=!memo.edit&&(canRecord()||!!(rec.blob||rec.mr));
+  if(records){ lt.textContent=rec.blob||rec.mr?'Due parole per presentarlo (se vuoi)':'Oppure scrivilo'; }
   const kept=memo.edit?Object.values(data.persons).flatMap(q=>q.mem||[]).find(m=>m.id===memo.edit)?.a:null, heard=!!(memo.edit?kept:rec.blob||rec.mr);
   let share=null;
   if(heard){
@@ -165,24 +171,25 @@ function memoForm(){
     share=bk('label','share',c,bk('span','',bk('b','',(memo.edit?kept?.m==='video':rec.film)?'Fai vedere il video alla famiglia':'Fai ascoltare la voce alla famiglia'),bk('small','','Se togli la spunta, sul sito si legge solo il testo. Puoi cambiare idea con Correggi.')));
   }
   const quit=mb('Annulla','plain',()=>{ if(memo.busy) return; if(rec.blob&&!confirm(rec.film?'Lasciar perdere questo video?':'Buttare via la registrazione?')) return; recDrop(); Object.assign(memo,{open:false,text:'',edit:null,share:true}); drawMemories(); });
-  f.append(...[bk('label','','Di chi parla'),who,memo.edit?null:recBox(),share,lt,t,lb,by,err,bk('div','acts',ok,quit)].filter(Boolean));
+  f.append(...[bk('label','','Di chi parla'),who,records?recBox():null,share,lt,t,lb,by,err,bk('div','acts',ok,quit)].filter(Boolean));
   f.onsubmit=async e=>{
     e.preventDefault();
     if(memo.busy) return;
     if(!data.persons[memo.pid]){ err.textContent='Scegli prima di chi parla il ricordo.'; return; }
     if(rec.mr){ err.textContent='Prima ferma la registrazione.'; return; }
-    if(!memo.text.trim()&&!heard){ err.textContent='Registra o scrivi il ricordo.'; return; }
+    if(!memo.text.trim()&&!heard){ err.textContent=records?'Registra o scrivi il ricordo.':'Scrivi il ricordo.'; return; }
     memo.busy=true; ok.disabled=true; ok.textContent='Salvo…';
     try{ await saveMemory(); } finally{ memo.busy=false; if(page==='ricordi') drawMemories(); }
   };
   return f;
 }
 async function saveMemory(){
+  if(treeTooNew(data)){ sayRefused('too_new'); return; }   // before sending a recording nobody could find
   let voice=null;
   if(rec.blob&&!memo.edit){
     const film=rec.film;
     try{ rec.id=rec.id||(film?await sendFilm(rec.blob):await rpc('save_voice',{p_mime:rec.blob.type.split(';')[0],p_audio:await toBase64(rec.blob)})); }
-    catch(e){ if(film&&e.full){ toast('Non c’è più spazio per altri video: avvisa chi cura il sito','err'); return; } if(film&&!e.wrongPassword){ toast('Video non caricato: controlla la connessione e riprova. È ancora qui.','err'); return; } toast(e.wrongPassword?'La password è cambiata: ricarica la pagina':'Registrazione non salvata: controlla la connessione e riprova. È ancora qui.','err'); return; }
+    catch(e){ if(e.code==='not_in_plan'){ adds.delete(film?'film':'voice'); toastAction(film?'In questo albero non si possono aggiungere video. Togli il video per salvare il testo.':'In questo albero non si possono aggiungere registrazioni. Togli la registrazione per salvare il testo.',null,null,'err',8000); return; } if(film&&e.full){ toast('Non c’è più spazio per altri video: avvisa chi cura il sito','err'); return; } if(film&&!e.wrongPassword){ toast('Video non caricato: controlla la connessione e riprova. È ancora qui.','err'); return; } toast(e.wrongPassword?'La password è cambiata: ricarica la pagina':'Registrazione non salvata: controlla la connessione e riprova. È ancora qui.','err'); return; }
     voice=film?{s:rec.id,m:'video'}:{v:rec.id}; voices[rec.id]=rec.url;
   }
   await takeLatest();

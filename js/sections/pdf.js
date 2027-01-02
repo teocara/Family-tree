@@ -39,12 +39,15 @@ function buildBook(){
   const mates=i=>own(i).flatMap(u=>u.partners).filter(q=>q!==i&&P[q]);
   const kids=i=>own(i).flatMap(u=>u.children).filter(c=>P[c]);
   const part=(title,cap,...rest)=>bk('section','part',bk('h2','',title),bk('p','cap',cap),...rest);
-  const out=[], toc=['La nostra storia'];
+  const out=[], toc=[];
 
   // the story and statistics are the same as on their pages
-  const story=document.getElementById('story-body').cloneNode(true); story.removeAttribute('id'); story.classList.add('part');
-  story.querySelectorAll('.who').forEach(b=>b.replaceWith(b.textContent));
-  out.push(forPaper(story));
+  if(can('story')){
+    toc.push('La nostra storia');
+    const story=document.getElementById('story-body').cloneNode(true); story.removeAttribute('id'); story.classList.add('part');
+    story.querySelectorAll('.who').forEach(b=>b.replaceWith(b.textContent));
+    out.push(forPaper(story));
+  }
 
   // from the oldest ancestor: a single line while there is one child, then every branch
   const seen=new Set();
@@ -108,7 +111,7 @@ function buildBook(){
   const st=document.getElementById('stats-body').cloneNode(true); st.removeAttribute('id'); st.classList.add('part'); out.push(forPaper(st));
 
   const cover=bk('section','cover');
-  cover.append(document.querySelector('.lock .tree').cloneNode(true),bk('h1','','Albero della Famiglia Caramaschi'),
+  cover.append(document.querySelector('.lock .tree').cloneNode(true),bk('h1','',familyTitle),
     bk('p','',plural(S.total,'persona','persone')+' e '+plural(S.generations.length,'generazione','generazioni')),
     bk('p','d',new Date().toLocaleDateString('it',{day:'numeric',month:'long',year:'numeric'})),bk('ul','',...toc.map(t=>bk('li','',t))));
   document.getElementById('book').replaceChildren(cover,...out);

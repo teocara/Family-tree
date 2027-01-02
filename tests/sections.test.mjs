@@ -26,11 +26,11 @@ const ALTRO = ['Aggiungi una persona', 'Cerca una persona', 'Vedi tutto l’albe
   'Guarda il video della famiglia', 'Crea il PDF', 'Condividi il link', 'Aggiorna l’albero', 'Cambia persona',
   'Scarica una copia di sicurezza', 'Dimentica la password'];
 
-let calls = [];
+let calls = [], plan = {};   // plan: what the database says this family may use
 const rpc = (name, args) => {
   calls.push(name);
   if (args.p_password !== PASSWORD) return { status: 400, body: { message: 'wrong_password' } };
-  if (name === 'get_tree') return { status: 200, body: { data: sampleTree(), updated_at: '2026-12-30T18:00:00Z', story: sampleStory(), places: samplePlaces(), news_at: '2026-12-30T18:00:00Z' } };
+  if (name === 'get_tree') return { status: 200, body: { data: sampleTree(), updated_at: '2026-12-30T18:00:00Z', story: sampleStory(), places: samplePlaces(), news_at: '2026-12-30T18:00:00Z', ...plan } };
   if (name === 'get_tree_version') return { status: 200, body: '2026-12-30T18:00:00Z' };
   if (name === 'get_news') return { status: 200, body: { news: sampleNews() } };
   return { status: 404, body: { message: 'not_found' } };   // no video in the tests
@@ -95,12 +95,12 @@ for (const [id, [box, close, lit]] of Object.entries(SECTIONS)) {
   }));
 }
 
-test('the button of each section closes it and keeps the rest of the address', () => app({ query: '?f=prova' }, async page => {
+test('the button of each section closes it and keeps the rest of the address', () => app({ query: '?x=prova' }, async page => {
   for (const [id, [, close]] of Object.entries(SECTIONS)) {
     await page.evaluate(id => showSection(id), id);
     await page.click('#' + close);
     assert.deepEqual(await open(page), [], id);
-    assert.equal(await page.evaluate(() => location.search + location.hash), '?f=prova', id);
+    assert.equal(await page.evaluate(() => location.search + location.hash), '?x=prova', id);
   }
 }));
 
@@ -230,13 +230,23 @@ test('without "places" the map, its button and its link are gone', () => app({ h
   assert.equal(await page.isVisible(PLACES_BUTTONS), true);
 }));
 
-test('a page opened at #mappa without "places" shows the tree', () => app({}, async page => {
-  // the plan is known before the page opens: taken away as soon as the list exists
-  await page.addInitScript(() => document.addEventListener('readystatechange', () => features.delete('places'), { once: true }));
-  await page.goto(site.url + '/index.html?x#mappa');
-  await page.waitForSelector('body:not(.locked) #inner > *', { state: 'attached' });
-  await settled(page, '', []);
-  assert.equal(await page.isVisible(PLACES_BUTTONS), false);
+test('a page opened at #mappa without "places" shows the tree', async () => {
+  plan = { features: ['story', 'video'], adds: [] };
+  try {
+    await app({ hash: '#mappa' }, async page => {
+      await settled(page, '', []);
+      assert.equal(await page.isVisible(PLACES_BUTTONS), false);
+    });
+  } finally { plan = {}; }
+});
+
+test('only sections in the shared window are drawn again with its box', () => app({}, async page => {
+  assert.deepEqual(await page.evaluate(() => {
+    const got = [];
+    addSection({ id: 'sua', title: 'Sua', open() {}, isOpen: () => true, draw: (...a) => got.push(a.length) });
+    addSection({ id: 'comune', title: 'Comune', open() {}, draw: box => got.push(box.id) });
+    page = 'comune'; redrawSections(); page = null; return got;
+  }), [0, 'extra-body']);
 }));
 
 for (const [name, size] of [['phone', PHONE], ['computer', DESKTOP], ['phone on its side', { width: 740, height: 360 }]]) {

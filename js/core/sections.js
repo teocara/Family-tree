@@ -22,7 +22,17 @@ function addSection({id,title,hint='',feature=null,menu=null,overlay=false,open,
 }
 
 // What this family may use. Hiding a button protects nothing: the database has the same rule.
-const features=new Set(['story','places','video','voice','film']);
+// `features` is what it may see, `adds` what it may still add to: after a plan has
+// expired the first stays and the second does not.
+const ALL_FEATURES=['story','places','video','voice','film'];
+const features=new Set(), adds=new Set();
+function setPlan(see,add){
+  // a database without plans: everything for the first family, nothing for the others
+  if(!Array.isArray(see)) see=add=TREE_ID===HOME_TREE?ALL_FEATURES:[];
+  features.clear(); see.forEach(f=>features.add(f));
+  adds.clear(); (add||[]).forEach(f=>adds.add(f));
+}
+setPlan();
 const can=feature=>!feature||features.has(feature);
 function applyFeatures(){
   document.querySelectorAll('[data-feature]').forEach(e=>{ e.hidden=!can(e.dataset.feature); });
@@ -79,4 +89,4 @@ function pageTile(i,small,fn){
   const p=data.persons[i], b=bk('button','tile'+lit(i),avatar(p),bk('span','',bk('b','',p.name),small&&bk('small','',small))); b.type='button'; b.onclick=fn||(()=>goFromPage(i)); return b;
 }
 // the tree was drawn again: so are the sections that show it
-const redrawSections=()=>sections.forEach(s=>{ if(s.isOpen()) s.draw($id('extra-body')); });
+const redrawSections=()=>sections.forEach(s=>{ if(!s.isOpen()) return; if(s.shared) s.draw($id('extra-body')); else s.draw(); });

@@ -109,7 +109,7 @@ function renderBond(){
   box.replaceChildren(...out);
 }
 async function sendBond(r){
-  const url=location.origin==='null'?location.href:location.origin+location.pathname+'#parentela', text=`👥 ${r.title}!${r.more?' '+r.more:''}\nE tu, che parentela hai? Scoprilo qui: ${url}`;
+  const url=familyUrl('#parentela'), text=`👥 ${r.title}!${r.more?' '+r.more:''}\nE tu, che parentela hai? Scoprilo qui: ${url}`;
   if(navigator.share){ try{ await navigator.share({text}); return; }catch(e){ if(e.name==='AbortError') return; } }
   try{ await navigator.clipboard.writeText(text); toast('Copiato: ora incollalo in un messaggio','ok'); }catch(_){ fallbackCopy(text); }
 }
