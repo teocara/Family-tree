@@ -133,3 +133,6 @@
 .manage details+details{margin-top:0;} .manage summary:focus-visible{outline:3px solid #35708a;outline-offset:2px;}
 .manage form .mb{margin-top:.5rem;} .manage .mb.danger{background:#9a2f1c;border-color:#9a2f1c;} .manage input[id$=-code]{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05rem;text-transform:uppercase;}
 .manage #delete-copy+.tip{margin:.7rem 0 1.1rem;}
+/* "Password dimenticata?" in the place of the password box */
+#lock-forgot{display:block;margin:.5rem auto 0;} .lock.waiting #lock-forgot,.lock.recovering #lock-forgot,.lock.recovering .lock-in>form,.lock.recovering .lock-in>.foot{display:none;}
+.recover{max-width:none;text-align:left;} .recover #recover-back{display:block;margin:.6rem auto 0;padding:.45rem .95rem;}

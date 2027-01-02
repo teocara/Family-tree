@@ -328,7 +328,7 @@ function showCode(note=''){
   saved.onchange=()=>{ making.saved=saved.checked; open.disabled=!saved.checked; keepPending(); };
   createScreen('code','L’albero è pronto',note&&sayP(note),
     bk('h2','','Il codice di recupero'),code,copyCode,done,
-    bk('p','tip','Serve per cambiare il nome o la password, o per cancellare l’albero, nella pagina «Gestisci l’albero». Da solo non basta per entrare: ci vuole anche la password. Tienilo per te. Scrivilo su un foglio o salvalo in un posto sicuro. Dopo che l’hai salvato non lo vedrai più, e nessuno può ridartelo.'),
+    bk('p','tip','Con questo codice puoi rientrare se dimentichi la password, scegliendone una nuova. Serve anche per cambiare la password o il nome, e per cancellare l’albero. Tienilo per te. Scrivilo su un foglio o salvalo in un posto sicuro. Dopo che l’hai salvato non lo vedrai più, e nessuno può ridartelo.'),
     ...linkPart(),bk('label','check',saved,'Ho salvato il codice di recupero'),open);
 }
 // the code was saved, and the invitation opened again

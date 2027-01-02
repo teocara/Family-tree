@@ -66,7 +66,9 @@ async function saveTreeNow(){
   checkTreeSize(json);
   // Always keep a local backup copy too
   let kept=false;
-  try{ localStorage.setItem(STORAGE_KEY,json); kept=true; }catch(_){}
+  // but not on a device that has forgotten the password, maybe from another tab: the
+  // copy could not be opened, and nobody would take it away
+  try{ if(!cloudOn()||localStorage.getItem(PW_KEY)!==null){ localStorage.setItem(STORAGE_KEY,json); kept=true; } }catch(_){}
 
   if(treeTooNew(data)){ sayRefused('too_new',kept); return; }
   if(cloudOn()){

@@ -4,12 +4,14 @@
 // The link, the name, the password, the notice, and deleting everything. The code is
 // typed for each change and never kept: a field is emptied once it has done its work,
 // and all of them go away with the page. The first family has no code, and no page.
-if(TREE_ID!==HOME_TREE&&cloudOn()){
+if(TREE_ID&&TREE_ID!==HOME_TREE&&cloudOn()){
   addSection({id:'gestisci',title:'Gestisci l’albero',hint:'Il link, il nome, la password, la cancellazione',menu:'altro',
     open:drawManage,
     draw:sayNames,                                                       // keep what is being typed
     close(){ $id('notice')?.remove(); $id('extra-body').replaceChildren(); }});
   $id('manage-open').hidden=false;
+  const forgot=mb('Password dimenticata?','plain',openRecover); forgot.id='lock-forgot';
+  lockEl('lock').querySelector('.lock-in>form').after(forgot);
 }
 
 // As on paper: small letters, blanks and dashes of any kind make no difference
@@ -26,9 +28,9 @@ async function opensTree(pw=familyPw){
 }
 // Beside the field, or in passing if the page was left meanwhile
 const refuse=(field,text)=>{ if(field.input.isConnected) tell([[field,text]]); else toast(text,'err'); };
-// A deleted tree refuses its own code too, so the password helps to tell
+// A deleted tree refuses its own code too, so the password helps to tell, if there is one
 async function codeRefused(field,opens){
-  try{ opens??=await opensTree(); }catch(_){}
+  try{ if(familyPw!==null) opens??=await opensTree(); }catch(_){}
   refuse(field,'Il codice non è stato accettato. '+(opens===false?'Ricontrollalo: se è giusto, l’albero è già stato cancellato.':'Controlla ogni lettera e ogni numero, e riprova.'));
 }
 
@@ -86,14 +88,15 @@ function namePart(){
 }
 
 // ── The password ────────────────────────────────────────────────
-function passwordPart(){
-  const pw=askField('password-new','Nuova password',{type:'password',autocomplete:'new-password',hint:'Almeno 10 caratteri. Vale per tutta la famiglia.'});
-  const pw2=askField('password-again','Ripeti la nuova password',{type:'password',autocomplete:'new-password'}), code=codeField('password');
-  return managePart('password','Cambia la password',sayP('Da quel momento la vecchia password non apre più l’albero: dai a tutti quella nuova.'),manageForm({id:'password',button:'Cambia la password',doing:'Cambio la password…',
-    fields:[pw.box,pw2.box,showPasswords(pw,pw2),code.box],
+// The same form on the page and on the lock screen. `changed` says how it went on.
+function passwordForm(id,button,changed){
+  const code=codeField(id), pw=askField(id+'-new','Nuova password',{type:'password',autocomplete:'new-password',hint:'Almeno 10 caratteri. Vale per tutta la famiglia.'});
+  const pw2=askField(id+'-again','Ripeti la nuova password',{type:'password',autocomplete:'new-password'});
+  return manageForm({id,button,doing:'Cambio la password…',
+    fields:[code.box,pw.box,pw2.box,showPasswords(pw,pw2)],
     problems(){
       const p=pw.input.value.trim(), wrong=passwordProblem(p);
-      return [[pw,wrong],[pw2,!wrong&&pw2.input.value.trim()!==p?'Le due password non sono uguali.':''],[code,codeProblem(code)]];
+      return [[code,codeProblem(code)],[pw,wrong],[pw2,!wrong&&pw2.input.value.trim()!==p?'Le due password non sono uguali.':'']];
     },
     work:({fail,succeed})=>withoutSaving(async()=>{
       const password=pw.input.value.trim(), recovery=plainCode(code.input.value);
@@ -105,8 +108,30 @@ function passwordPart(){
         if(!await opensTree(password).catch(()=>false)){ fail(troubleOf(e)+' Riprova: se la password fosse già cambiata, ripetere non fa danni.'); return; }
       }
       rememberPw(password); empty(pw,pw2,code);
-      succeed('Password cambiata. Gli altri dovranno scrivere quella nuova: dilla a voce, o in un messaggio diverso da quello del link.'+(dirty?' Le tue modifiche non salvate sono ancora qui: ricordati di salvarle.':''));
-    })}));
+      await changed(succeed);
+    })});
+}
+function passwordPart(){
+  return managePart('password','Cambia la password',sayP('Da quel momento la vecchia password non apre più l’albero: dai a tutti quella nuova.'),
+    passwordForm('password','Cambia la password',succeed=>succeed('Password cambiata. Gli altri dovranno scrivere quella nuova: dilla a voce, o in un messaggio diverso da quello del link.'+(dirty?' Le tue modifiche non salvate sono ancora qui: ricordati di salvarle.':''))));
+}
+
+// ── "Password dimenticata?", on the lock screen ─────────────────
+function openRecover(){
+  if(lockEl('lock-go').disabled) return;                                 // a password is being checked
+  const back=mb('Torna alla password','plain',()=>{ if(!making.busy) showLock(); }); back.id='recover-back';
+  lockEl('lock').classList.add('recovering'); lockEl('lock-err').textContent='';
+  lockEl('lock-say').textContent='Scrivi il codice di recupero e scegli una password nuova. Varrà per tutta la famiglia: quella vecchia non aprirà più l’albero.';
+  lockEl('lock-say').after(bk('div','create manage recover',passwordForm('recover','Cambia la password ed entra',recovered),back));
+  $id('recover-code').focus();
+}
+async function recovered(){
+  try{ useRemote(await cloudLoad()); }
+  catch(_){                                                              // the password is changed all the same
+    const pw=familyPw; showLock('Password cambiata, ma non riesco ad aprire l’albero. Controlla la connessione e premi Entra.');
+    lockEl('lock-input').value=pw; return;
+  }
+  closeRecover(); setS('Caricato dal cloud ✓'); unlock();
 }
 
 // ── Deleting everything ─────────────────────────────────────────

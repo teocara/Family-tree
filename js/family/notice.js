@@ -17,7 +17,7 @@ const noticeText=()=>[
     'Conserviamo anche il nome della famiglia, la data di creazione e la versione di questa pagina che hai letto. Della password e del codice di recupero teniamo solo un’impronta, da cui non si possono rileggere.'],
   ['A che cosa servono','Solo a far costruire e vedere l’albero alla tua famiglia. L’app non ha pubblicità e non conta le visite.'],
   ['Chi li gestisce',['L’app e i dati sono gestiti da ',...noticeContact(),'. Scrivi qui per ogni domanda o richiesta.']],
-  ['Chi può vederli','Chi ha il link e la password della famiglia: può leggere l’albero e anche modificarlo.','Chi gestisce il database può tecnicamente leggere gli alberi.'],
+  ['Chi può vederli','Chi ha il link e la password della famiglia: può leggere l’albero e anche modificarlo. Chi ha il link e il codice di recupero può scegliere una password nuova, e quindi entrare, cambiare il nome della famiglia o cancellare tutto.','Chi gestisce il database può tecnicamente leggere gli alberi.'],
   ['Dove sono','L’albero è in un archivio di Supabase, in Irlanda. Le pagine dell’app, senza i dati della famiglia, sono su GitHub; i caratteri di scrittura arrivano da Google.',
     'Come succede con ogni sito, questi servizi ricevono l’indirizzo internet (IP) del tuo dispositivo, e possono trattarlo anche fuori dall’Europa.',
     'Se detti un messaggio invece di scriverlo, il browser può inviare l’audio al suo servizio di dettatura.',

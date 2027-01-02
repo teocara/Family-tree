@@ -21,7 +21,10 @@ hideFamily();
 
 // ── Lock screen ─────────────────────────────────────────────────
 const lockEl=id=>document.getElementById(id);
+// the form for who forgot the password (js/family/manage.js) goes away with what was typed
+function closeRecover(){ lockEl('lock').classList.remove('recovering'); lockEl('lock').querySelector('.recover')?.remove(); }
 function showLock(error=''){
+  closeRecover();
   document.body.classList.add('locked'); hideFamily();
   lockEl('lock').classList.remove('waiting');
   lockEl('lock-say').textContent='Scrivi la password per vedere l’albero. Su questo dispositivo la chiederemo una volta sola.';

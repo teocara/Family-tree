@@ -421,3 +421,100 @@ for (const size of [{ width: 360, height: 640 }, PHONE, DESKTOP]) test(`it fits,
     assert.deepEqual(wide, [0, []], px + 'px');
   }
 }));
+
+// ── "Password dimenticata?" on the lock screen ──────────────────
+const toRecover = async (page, id) => { await goto(page, '?f=' + id); await locked(page); await page.click('#lock-forgot'); await page.waitForSelector('#recover-code'); };
+const fillRecover = async (page, { code = TYPED, pw = NEW, again = pw } = {}) => { await page.fill('#recover-code', code); await page.fill('#recover-new', pw); await page.fill('#recover-again', again); };
+const typed = page => page.evaluate(() => ['code', 'new', 'again'].map(i => $id('recover-' + i).value));
+
+for (const size of [PHONE, DESKTOP]) test(`who forgot the password gets in with the code (${size.width})`, () => device({ size }, async page => {
+  const id = await newFamily(); await toRecover(page, id);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'recover-code');
+  assert.deepEqual([await page.isVisible('#lock-input'), await page.isVisible('#lock-forgot'), await page.isVisible('#lock > .lock-in > .foot')], [false, false, false]);
+  assert.doesNotMatch(await page.evaluate(() => document.title + document.body.textContent), /Rossi/);
+  await fillRecover(page); await page.click('#recover-go'); await opened(page);
+  assert.deepEqual(sent('reset_password').map(c => c.args), [{ p_id: id, p_recovery: CODE, p_password: NEW }]);
+  assert.equal(await title(page), 'Albero della Famiglia Rossi');
+  assert.deepEqual([await hasCode(page), await page.locator('#recover-code').count()], [false, 0]);
+  assert.deepEqual([await accepts(id, PASSWORD), await accepts(id, NEW)], [false, true]);
+  await goto(page, '?f=' + id); await opened(page);
+}));
+
+test('recovery: what is wrong is told beside its field, and what was typed stays', () => device({}, async page => {
+  const id = await newFamily(); await toRecover(page, id);
+  const before = await stored(page);
+  for (const [fields, where, says] of [[{ pw: 'corta' }, 'new', /almeno 10/], [{ pw: '👪'.repeat(19) }, 'new', /troppo lunga/],
+    [{ again: NEW + 'x' }, 'again', /non sono uguali/], [{ code: 'ABCD' }, 'code', /20 caratteri/]]) {
+    await fillRecover(page, fields); const was = await typed(page); await press(page, 'recover-go');
+    assert.match(await error(page, 'recover-' + where), says);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'recover-' + where);
+    assert.deepEqual(await typed(page), was);
+  }
+  assert.equal(sent('reset_password').length, 0);
+  await fillRecover(page, { code: WRONG }); await press(page, 'recover-go');
+  assert.match(await error(page, 'recover-code'), /^Il codice non è stato accettato\. Controlla/);
+  assert.deepEqual(await typed(page), [WRONG, NEW, NEW]);
+  assert.deepEqual([await accepts(id, PASSWORD), await stored(page)], [true, before]);
+}));
+
+test('recovery: a lost answer, and then again', () => device({}, async page => {
+  const id = await newFamily(); await toRecover(page, id); await fillRecover(page);
+  override = name => name === 'reset_password' ? OFFLINE : null;
+  await press(page, 'recover-go');
+  assert.match(await page.textContent('.recover [role=alert]'), /Riprova/);
+  assert.deepEqual([await typed(page), await accepts(id, PASSWORD)], [[TYPED, NEW, NEW], true]);
+  override = (name, args) => name === 'reset_password' ? (override = () => OFFLINE, db.rpc(name, args).then(() => OFFLINE)) : null;
+  await press(page, 'recover-go');
+  assert.match(await page.textContent('.recover [role=alert]'), /Riprova/);
+  override = null;
+  await page.click('#recover-go'); await opened(page);
+  assert.equal(await page.evaluate(() => familyPw), NEW);
+}));
+
+test('recovery: changed, but the tree does not arrive: one tap tries again', () => device({}, async page => {
+  const id = await newFamily(); await toRecover(page, id); await fillRecover(page);
+  override = name => name === 'get_tree' ? OFFLINE : null;
+  await page.click('#recover-go'); await page.waitForSelector('#lock-input', { state: 'visible' });
+  assert.match(await page.textContent('#lock-err'), /^Password cambiata/);
+  assert.equal(await hasCode(page), false);
+  override = null; await page.click('#lock-go'); await opened(page);
+}));
+
+test('recovery: the way back, with the keyboard alone', () => device({}, async page => {
+  const id = await newFamily(); await goto(page, '?f=' + id); await locked(page);
+  await page.focus('#lock-forgot'); await page.keyboard.press('Enter');
+  await page.keyboard.type(CODE);
+  await page.focus('#recover-back'); await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'lock-input');
+  assert.equal(await hasCode(page), false);
+  await page.focus('#lock-forgot'); await page.keyboard.press('Enter');
+  for (const text of [TYPED, NEW, NEW]) { await page.keyboard.type(text); await page.keyboard.press('Tab'); }
+  await page.focus('#recover-again'); await page.keyboard.press('Enter'); await opened(page);
+  assert.equal(await accepts(id, NEW), true);
+}));
+
+test('recovery is not offered to the first family, on a link cut short, or once the tree is deleted', () => device({}, async page => {
+  await goto(page); await locked(page); assert.equal(await page.locator('#lock-forgot').count(), 0);
+  await goto(page, '?f=f-0123'); await page.waitForFunction(() => $id('lock-say').textContent.startsWith('Il link non è completo')); assert.equal(await page.locator('#lock-forgot').count(), 0);
+  const id = await newFamily(); await enter(page, id); await manage(page, 'delete'); await fillDelete(page);
+  await page.click('#delete-go'); await gone(page);
+  assert.equal(await page.isVisible('#lock-forgot'), false);
+}));
+
+test('recovery fits a small phone with large text', () => device({ size: { width: 360, height: 640 } }, async page => {
+  await toRecover(page, await newFamily());
+  await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
+  assert.deepEqual(await page.evaluate(() => { const e = $id('lock'); return [e.scrollWidth - e.clientWidth, [...e.querySelectorAll('.recover :is(input:not([type=checkbox]),button)')].filter(x => x.getBoundingClientRect().height < 43).length]; }), [0, 0]);
+}));
+
+test('a tab left open does not bring the copy back once the device has forgotten the family', () => device({}, async page => {
+  const id = await newFamily(); await enter(page, id); await page.evaluate(() => saveTree());
+  const other = await page.context().newPage(); await goto(other, '?f=' + id); await opened(other);
+  await manage(page, 'delete'); await fillDelete(page); await page.click('#delete-go'); await gone(page);
+  await other.evaluate(() => { data.persons.p1.note = 'tardi'; markDirty(); window.last = saveTree(); });
+  await other.waitForSelector('#ov-pw.open'); await other.evaluate(() => { closePw(null); return window.last; });
+  await other.evaluate(() => { window.last = saveTree(); }); await other.waitForSelector('#ov-pw.open');
+  assert.deepEqual(await stored(page), {});
+  await other.evaluate(() => { closePw(null); dirty = false; return window.last; });
+  assert.deepEqual(await stored(page), {});
+}));
