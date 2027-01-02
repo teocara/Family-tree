@@ -487,6 +487,51 @@ test('each family keeps its own earlier versions', async () => {
   assert.deepEqual(await stored(b.id), beforeB);
 });
 
+test('the news of a save stay short, and ordinary ones are as before', async () => {
+  // the function as 001 wrote it, beside the one in use
+  const before = migration('001_one_family').match(/create or replace function family_private\.tree_changes[\s\S]*?\$\$;/)[0];
+  await db.sql(before.replace('tree_changes', 'changes_of_001'));
+  const crowd = (n, tag, more) => ({ persons: Object.fromEntries(Array.from({ length: n }, (_, i) => [tag + i, { id: tag + i, name: 'Nome ' + tag + i, ...more }])), unions: [] });
+  const sample = sampleTree(), changed = sampleTree();
+  delete changed.persons.p3; changed.persons.p1.name = 'Altro'; changed.persons.p2.note = 'x'; changed.persons.p4.mem = [{ id: 'm', t: 'x' }]; changed.persons.nuovo = { name: 'Nuovo' };
+  for (const [was, now] of [[sample, sample], [sample, changed], [changed, sample], [sample, crowd(2000, 'p')], [crowd(600, 'a', { birth: '1900' }), crowd(700, 'a', { birth: '1901', photo: 'x' })]]) {
+    const [r] = await db.sql('select family_private.tree_changes($1, $2) as now, family_private.changes_of_001($1, $2) as before', [was, now]);
+    assert.deepEqual(r.now, r.before);
+  }
+  await db.sql('drop function family_private.changes_of_001(jsonb, jsonb)');
+
+  const a = await family(A);
+  const last = async () => (await ok('get_news', a.key)).news[0].events;
+  await ok('save_tree', { ...a.key, p_data: crowd(1500, 'p') });   // a first save with many people
+  assert.equal((await last()).filter(e => e.k === 'new').length, 1500 - Object.keys(sample.persons).filter(i => /^p\d+$/.test(i) && +i.slice(1) < 1500).length);
+  assert.ok((await last()).every(e => e.k !== 'more'));
+
+  await ok('save_tree', { ...a.key, p_data: crowd(20000, 'q') });
+  const events = await last(), more = events.pop();
+  assert.ok(events.length > 1000 && events.every(e => e.k === 'new' && e.id), 'the first changes are still listed');
+  assert.deepEqual(more, { k: 'more', n: 21500 - events.length });
+  const longest = () => one(`select max(octet_length(events::text))::int from family_private.news where tree_id = $1`, [a.id]);
+  assert.ok(await longest() < 101000, 'bytes: ' + await longest());
+
+  // one change that is long by itself
+  await ok('save_tree', { ...a.key, p_data: { persons: { z: { name: 'x'.repeat(1e6) } }, unions: [] } });
+  await ok('save_tree', { ...a.key, p_data: { persons: { y: { name: 'Anna' } }, unions: [] } });
+  assert.deepEqual(await last(), [{ k: 'new', id: 'y' }, { k: 'more', n: 1 }]);
+  assert.ok(await longest() < 101000);
+});
+
+test('a tree that takes much more room than its text is refused', async () => {
+  // a list of digits takes four times its text, and a start that cannot be shortened stops the compression
+  const start = randomBytes(6000).toString('base64');
+  const heavy = n => ({ a: start, persons: { p1: { id: 'p1', name: 'Anna' } }, unions: [], bcdefghij: Array.from(randomBytes(n), b => b % 10) });
+  const a = await family(A), before = await stored(a.id);
+  await refused('tree_too_big', 'save_tree', { ...a.key, p_data: heavy(600000) });
+  assert.deepEqual(await stored(a.id), before);
+  await refused('tree_too_big', 'create_family', { p_invite: await invite(), p_notice: 'x', ...B, p_data: heavy(600000) });
+  await ok('save_tree', { ...a.key, p_data: heavy(300000) });
+  await ok('save_tree', { ...home, p_data: heavy(600000) });   // no limit for the first family
+});
+
 test('a tree too big can shrink but not grow', async () => {
   const a = await family(A);
   const save = async (bytes, more) => db.rpc('save_tree', { ...a.key, p_data: { ...await treeOf(bytes), ...more } });
@@ -548,8 +593,12 @@ test('the heaviest requests fit in the 3 seconds the web has', async t => {
   const time = async (name, args) => { const from = performance.now(); await ok(name, args); return Math.round(performance.now() - from); };
   const save = [];
   for (let n = 1; n <= 3; n++) save.push(await time('save_tree', { ...a.key, p_data: await heavy(n) }));
+  // as many people as fit, all of them replaced: nothing makes more news
+  const crowd = tag => ({ persons: Object.fromEntries(Array.from({ length: 240000 }, (_, i) => [tag + i.toString(36).padStart(4, '0'), {}])), unions: [] });
+  const many = [];
+  for (const tag of ['a', 'b', 'c']) many.push(await time('save_tree', { ...a.key, p_data: crowd(tag) }));
   const voice = await time('save_voice', { ...home, p_mime: 'audio/mp4', p_audio: randomBytes(8250000).toString('base64') });
-  t.diagnostic(`save of 3 MB: ${save} ms; recording of 8 MB: ${voice} ms`);
+  t.diagnostic(`save of 3 MB: ${save} ms; of 240,000 people: ${many} ms; recording of 8 MB: ${voice} ms`);
   await db.sql('delete from family_private.voices where octet_length(audio) = 8250000');
 });
 

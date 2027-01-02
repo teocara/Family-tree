@@ -25,6 +25,7 @@ function newsDays(){
   days.forEach(({d,ev},k)=>{
     const P=data.persons, ids=kind=>[...new Set(ev.filter(e=>e.k===kind).map(e=>e.id))], fresh=ids('new');
     const now=kind=>ids(kind).filter(i=>P[i]&&!fresh.includes(i)), gone=ev.filter(e=>e.k==='gone'&&!fresh.includes(e.id)&&!P[e.id]).map(e=>e.name);
+    const more=ev.reduce((n,e)=>n+(e.k==='more'?e.n:0),0);              // a save with too many changes lists only the first
     const about=i=>whoIs(i).slice(P[i].name.length).replace(/^ \(|\)$/g,'');
     const group=(title,list,small,fn)=>list.length?[bk('h4','',title),bk('div','row',...list.map(i=>pageTile(i,small(i),fn&&(()=>fn(i)))))]:[];
     const parts=[
@@ -33,7 +34,8 @@ function newsDays(){
       ...group('Nuove foto',now('photo').filter(i=>P[i].photo),()=>''),
       ...group('Date aggiunte o corrette',[...new Set([...now('birth'),...now('death')])],i=>lifeSpan(P[i])),
       ...group('Altri dettagli',[...new Set([...now('note'),...now('name')])].filter(i=>!now('birth').includes(i)),i=>P[i].note||''),
-      ...(gone.length?[bk('h4','','Non sono più nell’albero'),bk('p','gone',itList([...new Set(gone)]))]:[])];
+      ...(gone.length?[bk('h4','','Non sono più nell’albero'),bk('p','gone',itList([...new Set(gone)]))]:[]),
+      ...(more?[bk('p','gone',`Altre modifiche non elencate, perché qui non ci stanno tutte: ${more}.`)]:[])];
     if(parts.length) out.push(bk('h3','',k===today?'Oggi':k===key(y)?'Ieri':d.toLocaleDateString('it',{weekday:'long',day:'numeric',month:'long'})),...parts);
   });
   return out.length?out:[bk('p','gone','Ancora nessuna novità. Aggiungi tu la prima: una persona, un anno o un ricordo.')];

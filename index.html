@@ -6,6 +6,27 @@
 <meta name="robots" content="noindex">
 <title>Albero di famiglia</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Cinzel:wght@400;600&family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet">
+<script>
+// If one of the app's own files does not arrive, nothing starts (js/boot.js) and the lock screen
+// says so. Before all of them, and with its own style: the missing one may be the style sheet.
+addEventListener('error',e=>{
+  const own=e.target.getAttribute?.(e.target.tagName==='LINK'?'href':'src');
+  if(!/^(css|js)\//.test(own)||window.fileMissing) return;
+  window.fileMissing=true;
+  const style=document.createElement('style');
+  style.textContent=`body>:not(#lock),.lock-in>:not(.tree,h1,#lock-say,#lock-reload){display:none!important}
+    body{margin:0;background:#f3ecdf;color:#2c2416} .lock-in{max-width:23rem;margin:0 auto;padding:1rem;text-align:center;font-family:Georgia,serif}
+    .lock-in .tree{width:92px;height:92px} #lock-say{font-size:1.18rem;line-height:1.45}
+    #lock-reload{min-height:52px;padding:0 1.6rem;border:0;border-radius:9px;background:#76580d;color:#fff;font:600 1.15rem Georgia,serif;cursor:pointer}`;
+  document.head.append(style);
+  const say=()=>{
+    const p=document.getElementById('lock-say'), b=document.createElement('button'); if(!p) return false;
+    b.id='lock-reload'; b.type='button'; b.textContent='Ricarica'; b.onclick=()=>location.reload();
+    p.textContent='Non riesco a caricare tutta l’app. Controlla la connessione e ricarica.'; p.after(b); return true;
+  };
+  if(!say()) addEventListener('DOMContentLoaded',say);
+},true);
+</script>
 <link rel="stylesheet" href="css/base.css?v=1">
 <link rel="stylesheet" href="css/print.css?v=1">
 <link rel="stylesheet" href="css/phone.css?v=1">

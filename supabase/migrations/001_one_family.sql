@@ -3,7 +3,7 @@
 -- A database that already has a password runs only 002: this file stops there, changing nothing.
 -- First make public.trees and its first row (README, "Database changes"). Then, in the editor
 -- and never in the repository, put the real password in place of CHANGE-ME below; an
--- apostrophe in it must be doubled. To change the password later, see 002.
+-- apostrophe in it must be doubled, and it must not contain $$. To change the password later, see 002.
 begin;
 -- One statement checks and writes the password, so nothing can be written without the check.
 do $$

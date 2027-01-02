@@ -212,6 +212,52 @@ begin
 end
 $$;
 
+-- Is it over the limit? Its text counts, and so does the room it takes: a list of digits
+-- takes four times its text. Ordinary trees stay below one and a third.
+create function family_private.too_big(p_data jsonb, p_max bigint)
+returns boolean
+language sql immutable security definer set search_path = ''
+as $$
+  select pg_catalog.octet_length(p_data::text) > p_max or pg_catalog.pg_column_size(p_data) > p_max * 1.5
+$$;
+
+-- The same changes as in 001, but never more than about 100 KB for one save: after the first
+-- ones that fit, {"k": "more", "n": how many are not listed}. The page as it was before 002
+-- ignores that last one. The shortest change is 24 bytes, so 5000 are enough to fill the room.
+create or replace function family_private.tree_changes(p_old jsonb, p_new jsonb)
+returns jsonb
+language sql immutable set search_path = ''
+as $$
+  with pair as (
+    select coalesce(n.key, o.key) as id, o.value as was, n.value as now
+      from pg_catalog.jsonb_each(p_old->'persons') o
+      full join pg_catalog.jsonb_each(p_new->'persons') n on n.key = o.key
+  ), event as materialized (
+    select id, 'new' as k, null::text as name from pair where was is null
+    union all select id, 'gone', was->>'name' from pair where now is null
+    union all select p.id, f.k, null from pair p
+      cross join (values ('name'),('birth'),('death'),('note'),('photo')) f(k)
+      where p.was is not null and p.now is not null
+        and p.now->f.k is not null and p.now->f.k is distinct from p.was->f.k
+    union all select id, 'mem', null from pair
+      where pg_catalog.jsonb_array_length(coalesce(now->'mem','[]'::jsonb))
+          > pg_catalog.jsonb_array_length(coalesce(was->'mem','[]'::jsonb))
+  ), first as (
+    select pg_catalog.row_number() over () as i, pg_catalog.jsonb_strip_nulls(
+             pg_catalog.jsonb_build_object('k', k, 'id', id, 'name', name)) as e
+      from event limit 5000
+  ), sized as (
+    select i, e, sum(pg_catalog.octet_length(e::text) + 2) over (order by i) as bytes from first
+  ), fits as (
+    select count(*) as n, coalesce(pg_catalog.jsonb_agg(e order by i), '[]'::jsonb) as list
+      from sized where bytes <= 100000
+  ), total as (select count(*) as n from event)
+  select case when t.n = 0 then null
+              when t.n = f.n then f.list
+              else f.list || pg_catalog.jsonb_build_object('k', 'more', 'n', t.n - f.n) end
+    from fits f, total t
+$$;
+
 -- May this family see what belongs to a feature? Also after its plan has expired.
 create function family_private.can_see(p_id text, p_feature text)
 returns boolean
@@ -413,8 +459,8 @@ begin
   end if;
   v_limits := family_private.limits(p_id);
   -- a tree already over the limit can still be corrected and made lighter
-  if pg_catalog.octet_length(p_data::text) > v_limits.max_tree_bytes
-     and pg_catalog.octet_length(p_data::text) > pg_catalog.octet_length(v_old::text) then
+  if family_private.too_big(p_data, v_limits.max_tree_bytes)
+     and family_private.too_big(p_data, pg_catalog.octet_length(v_old::text)) then
     raise exception 'tree_too_big' using errcode = '22023';
   end if;
   insert into family_private.history (tree_id, updated_at, data)
@@ -494,8 +540,7 @@ begin
     raise exception 'invalid_family' using errcode = '22023';
   end if;
   perform family_private.check_tree(p_data);
-  if pg_catalog.octet_length(p_data::text) >
-     (select p.max_tree_bytes from family_private.plans p where p.id = 'base') then
+  if family_private.too_big(p_data, (select p.max_tree_bytes from family_private.plans p where p.id = 'base')) then
     raise exception 'tree_too_big' using errcode = '22023';
   end if;
   v_hash := family_private.password_hash(p_password);

@@ -26,13 +26,13 @@ const ALTRO = ['Aggiungi una persona', 'Cerca una persona', 'Vedi tutto l’albe
   'Guarda il video della famiglia', 'Crea il PDF', 'Condividi il link', 'Aggiorna l’albero', 'Cambia persona',
   'Scarica una copia di sicurezza', 'Dimentica la password'];
 
-let calls = [], plan = {};   // plan: what the database says this family may use
+let calls = [], news = sampleNews, plan = {};   // plan: what the database says this family may use
 const rpc = (name, args) => {
   calls.push(name);
   if (args.p_password !== PASSWORD) return { status: 400, body: { message: 'wrong_password' } };
   if (name === 'get_tree') return { status: 200, body: { data: sampleTree(), updated_at: '2026-12-30T18:00:00Z', story: sampleStory(), places: samplePlaces(), news_at: '2026-12-30T18:00:00Z', ...plan } };
   if (name === 'get_tree_version') return { status: 200, body: '2026-12-30T18:00:00Z' };
-  if (name === 'get_news') return { status: 200, body: { news: sampleNews() } };
+  if (name === 'get_news') return { status: 200, body: { news: news() } };
   return { status: 404, body: { message: 'not_found' } };   // no video in the tests
 };
 
@@ -146,6 +146,19 @@ test('Novità asks the database again each time it opens, not when the tree is d
   await page.waitForSelector('#extra .tile');
   assert.equal(asked(), 2);
 }));
+
+test('Novità says how many changes were too many to list', async () => {
+  const at = '2026-12-30T18:00:00Z', older = '2026-11-02T09:00:00Z';
+  news = () => [{ at, events: [{ k: 'new', id: 'p14' }, { k: 'more', n: 5000 }] }, { at, events: [{ k: 'more', n: 432 }] }, { at: older, events: [{ k: 'more', n: 1 }] }];
+  try {
+    await app({ hash: '#novita' }, async page => {
+      await page.waitForSelector('#extra-body h3');
+      assert.deepEqual(await page.$$eval('#extra-body h3', all => all.map(h => { const text = []; for (let e = h.nextElementSibling; e && e.tagName !== 'H3'; e = e.nextElementSibling) text.push(e.textContent); return text.at(-1); })),
+        ['Altre modifiche non elencate, perché qui non ci stanno tutte: 5432.', 'Altre modifiche non elencate, perché qui non ci stanno tutte: 1.']);
+      assert.equal(await page.locator('#extra-body .tile').count(), 1);
+    });
+  } finally { news = sampleNews; }
+});
 
 test('leaving Ricordi stops a recording', () => app({ hash: '#ricordi' }, async page => {
   for (const leave of ['closePage()', 'navTo("storia")', 'showSection("mappa")', 'closeSections()']) {

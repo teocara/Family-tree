@@ -46,6 +46,8 @@ A link that was cut short says so; it never opens somebody else's tree.
 a top-level name can be used only once in the whole site. Functions are not hoisted across
 files: code that runs while a file loads can use only what the files above it in `index.html`
 define. Inside functions that run later anything goes: the app starts in `js/boot.js`, the last one.
+If any of these files does not load, the app does not start and the lock screen says to reload
+(the small script at the top of `index.html`).
 
 **Version number.** Every `css` and `js` address ends in `?v=1`. At each release raise the
 number on all of them together, or a phone may mix old and new files.
@@ -74,6 +76,8 @@ Add the file to `index.html` among the sections: their order is the order of the
 Hiding a button protects nothing: a new feature also needs its name in `ALL_FEATURES`
 (`js/core/sections.js`) and, in a new migration, in the checks on `plans.features` and
 `families.features` and in the functions that hand out its data (`can_see`, `can_add`).
+It also needs its name in the text about deleting (`sayNow()` in `js/family/manage.js`) and, if it has a
+table of its own, a `delete` in `delete_family`.
 
 ## Database changes
 
@@ -89,10 +93,15 @@ insert into public.trees (id, data) values ('famiglia-principale',
   '{"persons":{"p1":{"id":"p1","name":"Prima persona"}},"unions":[],"nextP":2,"nextU":1}');
 ```
 
-Then `001_one_family.sql`, with the password put in place of `CHANGE-ME` in the editor, never in the
+Then `001_one_family.sql`, with the password (without `$$` in it) put in place of `CHANGE-ME` in the editor, never in the
 repository; then `002` and the rest as above. `001` refuses to run, and changes nothing, if the
 placeholder is still there, if there is already a password, or after `002`. Copies of it saved in
 the editor before this version do not: delete them.
+
+**Going back.** If the new page has a problem, put the old page (`index.html`) back and leave the
+database alone: the old page works with `002` and with the new `film` function. Once other families
+have been invited, correct the new page instead: the old one ignores `?f=` and would show them the
+first family's lock screen.
 
 Every later change is a new numbered file, and never changes the arguments of a function the page
 already calls.
@@ -145,6 +154,9 @@ select family_private.set_plan('f-...', 'premium', '2028-01-01');
 -- give one feature on its own, whatever the plan (this replaces the whole list)
 update family_private.families set features = '{story,places}' where tree_id = 'f-...';
 ```
+
+The 3 MB are measured on the text of the tree. One that takes more than one and a half times that in the
+database is refused too; ordinary trees are far from it.
 
 Features: `story`, `places`, `video`, `voice`, `film`. The space for `voice` and `film` comes from the
 plan, and is zero in `base`: granted on their own there, nothing can be added.
@@ -270,7 +282,8 @@ ancestors in common, through a partner, or by the shortest way across the tree.
 ## Novità, Ricordi, Mappa dei luoghi
 
 - `#novita`: `save_tree()` notes what each save changed in `family_private.news`; `get_news()`
-  returns the last 100. A dot marks changes not yet seen on that device.
+  returns the last 100. A save with very many changes lists the first 100 KB and
+  counts the others. A dot marks changes not yet seen on that device.
 - `#ricordi`: short stories, saved with the person (`mem: [{id, t, by, at}]`) and added to the PDF.
 - `#mappa`: drawn in the page, without any map service. Places and their text are in
   `family_private.places`; people appear by a place named in their note.
