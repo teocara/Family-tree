@@ -50,7 +50,7 @@ function resume(note=''){
   making.id=id;
   if(!code) showReady(note);
   else{
-    let pw=null; try{ pw=localStorage.getItem(deviceKey('albero_password',id)); }catch(_){}
+    let pw=null; try{ pw=localStorage.getItem(deviceKey('albero_password_2',id)); }catch(_){}
     if(pw) showCode(note); else showAgain(note);
   }
   return true;
@@ -261,7 +261,7 @@ async function refused(code){
 async function made(id,password){
   const stored=readPending(), confirmed=stored.id&&!stored.code;          // in another tab, while this one waited
   making.id=id; if(!confirmed) keepPending();
-  keep(deviceKey('albero_password',id),password); keep(deviceKey('albero_io',id),'p1');   // whoever made the tree is its first person
+  keep(deviceKey('albero_password_2',id),password); keep(deviceKey('albero_io',id),'p1');   // whoever made the tree is its first person
   if(confirmed){ familyForm=peopleForm=null; showReady(); return; }
   const note=await compareSaved(password);
   familyForm=peopleForm=null;                                            // the passwords typed go with them

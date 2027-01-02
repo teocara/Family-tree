@@ -358,7 +358,7 @@ test('the code screen comes back in a new tab until the code is saved, then only
   let tab = await reopen(page); await screen(tab, 'code');
   assert.deepEqual([await code(tab), await tab.textContent('.create .link')], [shown, link]);
   // without the password on the device it is asked
-  await tab.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('albero_password')); localStorage.removeItem(k); });
+  await tab.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('albero_password_2')); localStorage.removeItem(k); });
   tab = await reopen(tab); await screen(tab, 'again');
   await tab.fill('#create-again', PASSWORD); await tab.click('#create-find'); await screen(tab, 'code');
   await tab.check('#create-saved');

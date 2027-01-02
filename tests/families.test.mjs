@@ -13,7 +13,7 @@ const PHONE = { width: 390, height: 844 }, DESKTOP = { width: 1280, height: 800 
 const PASSWORD = 'zuppa-di-prova', NAME = "Famiglia D'Este <b>", SHOWN = "Albero della Famiglia D'Este <b>";
 const HOME_TITLE = 'Albero della Famiglia Caramaschi', NO_NAME = 'Albero di famiglia';
 const ONLY_HOME = /Caramaschi|secoli|\bPo\b/;   // true of the first family, and of no other
-const KEYS = ['albero_v4', 'albero_password', 'albero_novita', 'albero_io', 'albero_non_so'];
+const KEYS = ['albero_v4', 'albero_password_2', 'albero_novita', 'albero_io', 'albero_non_so'];
 
 const treeOfA = () => ({
   persons: { p1: { id: 'p1', name: 'Anna Este', birth: '1985' }, p2: { id: 'p2', name: 'Berto Este', birth: '1950' } },
@@ -89,7 +89,7 @@ test('two families on one device keep their password, copy and answers apart', (
   await page.evaluate(async () => { me = 'p1'; keep(ME_KEY, me); keep(SKIP_KEY, '["yp2"]'); newsSeen('2027-01-01T00:00:00Z'); await saveTree(); });
   const both = await stored(page);
   for (const k of KEYS) { assert.equal(both[k], before[k], k); assert.ok(both[`${k}:${A}`], k + ' of the other family'); }
-  assert.equal(both['albero_password:' + A], PASSWORD);
+  assert.equal(both['albero_password_2:' + A], PASSWORD);
   assert.deepEqual(Object.keys(JSON.parse(both['albero_v4:' + A]).persons), ['p1', 'p2']);
 
   // both open by themselves now
@@ -116,7 +116,7 @@ test('without a connection each family sees its own copy and its own name', () =
 
 test('a copy saved by the app as it was before still opens offline', () => device({}, async page => {
   await goto(page); await locked(page);
-  await page.evaluate(([password, tree]) => { localStorage.albero_password = password; localStorage.albero_v4 = JSON.stringify(tree); localStorage.albero_io = 'p2'; }, [HOME_PASSWORD, treeOfA()]);
+  await page.evaluate(([password, tree]) => { localStorage.albero_password_2 = password; localStorage.albero_v4 = JSON.stringify(tree); localStorage.albero_io = 'p2'; }, [HOME_PASSWORD, treeOfA()]);
   offline = true;
   await goto(page); await opened(page);
   assert.deepEqual(await people(page), ['Anna Este', 'Berto Este']);
@@ -220,7 +220,7 @@ test('shared links lead back to the same family', () => device({}, async page =>
 for (const query of ['?f%3Df-0123456789abcdef', '?F=f-0123456789abcdef', '?f-0123456789abcdef', '?amp;f=f-0123456789abcdef', '?f%253Df-0123456789abcdef', '?x=%E0%A4%A&F=f-01', '?f=f-0123', '?f=', '?f', '?f=prova', '?f=famiglia-principale', '?f=F-0123456789ABCDEF', '?f=f-0123456789abcdef0']) {
   test(`a link cut short (${query}) says so and asks nothing`, () => device({}, async page => {
     await goto(page);   // a device that knows the first family
-    await page.evaluate(p => { localStorage.albero_password = p; }, HOME_PASSWORD);
+    await page.evaluate(p => { localStorage.albero_password_2 = p; }, HOME_PASSWORD);
     calls = [];
     await goto(page, query);
     await page.waitForFunction(() => document.getElementById('lock-say').textContent === "Il link non è completo. Chiedi a chi te l'ha mandato di inviarlo di nuovo.");
@@ -228,7 +228,7 @@ for (const query of ['?f%3Df-0123456789abcdef', '?F=f-0123456789abcdef', '?f-012
     assert.equal(await page.isVisible('.lock .foot'), false);
     assert.deepEqual(await names(page), [NO_NAME, NO_NAME]);
     assert.deepEqual(calls, []);
-    assert.deepEqual(Object.keys(await stored(page)), ['albero_password']);
+    assert.deepEqual(Object.keys(await stored(page)), ['albero_password_2']);
   }));
 }
 

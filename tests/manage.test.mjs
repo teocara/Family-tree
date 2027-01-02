@@ -149,7 +149,7 @@ test('a new password: this device goes on, another one is asked for it', () => d
   const { data } = (await db.rpc('get_tree', { p_id: id, p_password: NEW })).body;
   assert.deepEqual([data.persons.p1.note, data.persons.p2.note], ['mia', 'non salvata']);
   // and one that opens the tree later
-  await other.evaluate(p => { localStorage['albero_password:' + TREE_ID] = p; }, PASSWORD);
+  await other.evaluate(p => { localStorage['albero_password_2:' + TREE_ID] = p; }, PASSWORD);
   await goto(other, '?f=' + id); await locked(other);
   assert.equal(await other.textContent('#lock-err'), CHANGED);
   await other.fill('#lock-input', NEW); await other.click('#lock-go'); await opened(other);
@@ -271,7 +271,7 @@ test('deleting takes away the tree and the keys of that family only', () => devi
     data.persons.p2.note = 'solo sullo schermo'; markDirty();
   }, id);
   const kept = Object.fromEntries(Object.entries(await stored(page)).filter(([k]) => !k.endsWith(id) && k !== 'albero_creazione:uno'));
-  assert.ok(kept['albero_password:' + other]);
+  assert.ok(kept['albero_password_2:' + other]);
   await manage(page, 'delete');
   const [file] = await Promise.all([page.waitForEvent('download'), page.click('#delete-copy')]);
   const copy = JSON.parse(readFileSync(await file.path(), 'utf8'));

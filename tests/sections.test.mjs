@@ -53,7 +53,7 @@ async function app({ hash = '', query = '', size = DESKTOP, me = '-' }, body) {
       return route.abort();
     });
     await context.addInitScript(({ password, me }) => {
-      localStorage.setItem('albero_password', password);
+      localStorage.setItem('albero_password_2', password);
       if (me) localStorage.setItem('albero_io', me);
     }, { password: PASSWORD, me });
     const page = await context.newPage();

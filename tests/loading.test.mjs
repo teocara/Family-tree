@@ -30,7 +30,7 @@ async function visit({ query = '', answer = () => {}, fonts = r => r.fulfill({ s
   const context = await browser.newContext({ viewport: PHONE, reducedMotion: 'reduce', locale: 'it-IT', serviceWorkers: 'block' });
   try {
     await context.addInitScript(() => {
-      for (const id of ['', ':f-0123456789abcdef']) { localStorage.setItem('albero_password' + id, 'parola-di-prova'); localStorage.setItem('albero_io' + id, '-'); }
+      for (const id of ['', ':f-0123456789abcdef']) { localStorage.setItem('albero_password_2' + id, 'parola-di-prova'); localStorage.setItem('albero_io' + id, '-'); }
       // what the lock screen said, from the first moment to the last
       window.said = [];
       new MutationObserver(() => { const t = document.getElementById('lock-say')?.textContent; if (t && t !== window.said.at(-1)) window.said.push(t); }).observe(document, { childList: true, subtree: true, characterData: true });

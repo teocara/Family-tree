@@ -32,7 +32,7 @@ const rpc = (name, args) => {
 let oldRoot, sites, browser;
 before(async () => {
   oldRoot = mkdtempSync(join(tmpdir(), 'albero-old-'));
-  writeFileSync(join(oldRoot, 'index.html'), execFileSync('git', ['show', 'f0e7fc6:index.html'], { cwd: root, maxBuffer: 1 << 25 }));
+  writeFileSync(join(oldRoot, 'index.html'), execFileSync('git', ['show', '49fdfcd:index.html'], { cwd: root, maxBuffer: 1 << 25 }));
   sites = [await serve({ root: oldRoot, rpc }), await serve({ root, rpc })];
   // rounded corners must be drawn the same way however the page happened to load
   browser = await chromium.launch({ args: ['--disable-partial-raster', '--disable-skia-runtime-opts', '--disable-gpu'] });
@@ -59,7 +59,7 @@ async function shoot(site, size, scene) {
     });
     await context.addInitScript(({ password, me }) => {
       let seed = 7; Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
-      if (password) localStorage.setItem('albero_password', password);
+      if (password) localStorage.setItem('albero_password_2', password);
       if (me) localStorage.setItem('albero_io', me);
     }, { password: scene.locked ? null : PASSWORD, me: scene.me === undefined ? '-' : scene.me });
     const page = await context.newPage();
