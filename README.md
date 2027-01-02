@@ -49,7 +49,7 @@ define. Inside functions that run later anything goes: the app starts in `js/boo
 If any of these files does not load, the app does not start and the lock screen says to reload
 (the small script at the top of `index.html`).
 
-**Version number.** Every `css` and `js` address ends in `?v=4`. At each release raise the
+**Version number.** Every `css` and `js` address ends in `?v=5`. At each release raise the
 number on all of them together, or a phone may mix old and new files.
 
 ## Adding a section

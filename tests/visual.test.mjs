@@ -153,6 +153,11 @@ test('above the parents stand the grandparents and the great-grandparents, coupl
     });
     assert.deepEqual(await shown('p12'), ['Bisnonni', ['Ettore Provetti', 'Adele Campioni'], ['Tito Esempi', 'Ugo Esempi'], 'Nonni', ['Bruno Provetti', 'Dina Esempi'], ['Sara Saggi']]);
     assert.ok(await page.evaluate(() => document.querySelector('.elders').getBoundingClientRect().bottom <= document.querySelector('.hero').getBoundingClientRect().top && document.getElementById('fam').scrollWidth <= innerWidth));
+    // a surname that fits on a line of its own is not divided
+    assert.deepEqual(await page.evaluate(() => {
+      Object.assign(data.persons.q2, { name: 'Giulio Campanelli' }); Object.assign(data.persons.q3, { name: 'Mariantonietta Esempi' }); renderFam();
+      return ['Giulio Campanelli', 'Mariantonietta Esempi'].map(n => getComputedStyle([...document.querySelectorAll('.elders b')].find(b => b.textContent === n)).hyphens);
+    }), ['manual', 'auto']);
     // the whole of both generations, long names, an iPhone with the bars of Safari: the name is on the screen
     await page.evaluate(() => {
       const name = i => 'Mariantonietta Bartolomeazzi ' + i;

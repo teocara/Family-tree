@@ -62,7 +62,7 @@
   .fam-back{display:flex;gap:.5rem;margin-bottom:.7rem;}
   .elders h3{font-size:1.08rem;margin-bottom:.2rem;} .elders .stem{height:10px;}
   .couples{display:grid;gap:6px 10px;} .couples.two{grid-template-columns:1fr 1fr;} .couple{display:grid;grid-template-columns:1fr 1fr;gap:3px;min-width:0;}
-  .couple .tile{min-height:46px;padding:.2rem .15rem;border-radius:9px;justify-content:center;text-align:center;} .couple .tile b{font-size:1.02rem;line-height:1;hyphens:auto;}
+  .couple .tile{min-height:46px;padding:.2rem .15rem;border-radius:9px;justify-content:center;text-align:center;} .couple .tile b{font-size:1.02rem;line-height:1;} .couple .tile .long{-webkit-hyphens:auto;hyphens:auto;}
   .elders~h3{font-size:1.08rem;margin-bottom:.2rem;} .elders~.stem{height:10px;} .elders~.hero{padding-top:.5rem;} .elders~.hero .av{width:60px;height:60px;font-size:1.8rem;margin-bottom:.3rem;}
   /* branches: a drawn line ties parents, person and children together */
   .hero{background:#fffdf8;border:2px solid var(--gold);border-radius:18px;padding:1.1rem 1rem;text-align:center;}
@@ -85,3 +85,4 @@
   .mnav button:focus-visible,.mtop button:focus-visible,.mb:focus-visible,.tile:focus-visible,.pick button:focus-visible,.pick input:focus-visible,.sheet button:focus-visible,.ask input:focus-visible{outline:3px solid #35708a;outline-offset:-2px;}
 }
 @media (max-width:360px){.tile{gap:.4rem;padding:.5rem .45rem;} .tile .av{width:34px;height:34px;font-size:1rem;} .tile b{font-size:1.12rem;}}
+@media (max-width:380px){.couple .tile b{font-size:.93rem;}}

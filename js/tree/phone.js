@@ -144,7 +144,8 @@ function renderFam(){
   // so that the name of the person in the middle is on the screen from the start
   const couples=ids=>ids.map(i=>kin(i).parents).filter((c,n,all)=>c.length&&all.findIndex(o=>o.join()===c.join())===n);
   const grand=couples(k.parents), great=couples(grand.flat());
-  const small=i=>{ const b=bk('button','tile'+lit(i),bk('b','',data.persons[i].name)); b.onclick=()=>famGo(i); return b; };
+  // a name goes to a new line between its words; only a word too long for the tile is divided
+  const small=i=>{ const n=data.persons[i].name, b=bk('button','tile'+lit(i),bk('b',/[^\s-]{11}/.test(n)?'long':'',n)); b.onclick=()=>famGo(i); return b; };
   const elders=bk('div','elders',...[['Bisnonni',great],['Nonni',grand]].flatMap(([title,rows])=>rows.length?[bk('h3','',title),bk('div','couples'+(rows.length>1?' two':''),...rows.map(c=>bk('div','couple',...c.map(small)))),bk('div','stem')]:[]));
   box.replaceChildren(...[back,grand.length?elders:null,
     bk('h3','','Genitori'),
