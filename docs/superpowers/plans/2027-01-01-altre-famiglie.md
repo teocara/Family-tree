@@ -76,7 +76,7 @@ Tagli **contigui e nell'ordine attuale**, ai titoli di commento più vicini alle
 
 Lo stile (righe 10–507) si taglia in `base`, `print` (dal commento "The PDF booklet"), `phone` (dal titolo successivo), `sections` (da "Novità, Ricordi and Mappa"). Link e script stanno dove erano `<style>` e `<script>`, senza `defer`, con `?v=1`.
 
-- [ ] **Step 1:** scrivi `split.test.mjs`. Con `git show d65ed9c:index.html` come originale: unendo i file JS nell'ordine dei tag si ottiene esattamente il contenuto di `<script>`; lo stesso per CSS e `<style>`; ogni tag punta a un file esistente e ha lo stesso `?v=`.
+- [ ] **Step 1:** scrivi `split.test.mjs`. Con `git show 76927ec:index.html` come originale: unendo i file JS nell'ordine dei tag si ottiene esattamente il contenuto di `<script>`; lo stesso per CSS e `<style>`; ogni tag punta a un file esistente e ha lo stesso `?v=`.
 - [ ] **Step 2:** `node --test tests/split.test.mjs`. Atteso: FAIL, file mancanti.
 - [ ] **Step 3:** esegui i tagli con uno script usa e getta nello scratchpad, non copiando a mano. Nel controllo giornaliero leggi URL e chiave da `js/config.js`.
 - [ ] **Step 4:** ripeti il test. Atteso: PASS.

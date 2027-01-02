@@ -32,7 +32,7 @@ const rpc = (name, args) => {
 let oldRoot, sites, browser;
 before(async () => {
   oldRoot = mkdtempSync(join(tmpdir(), 'albero-old-'));
-  writeFileSync(join(oldRoot, 'index.html'), execFileSync('git', ['show', '41245cf:index.html'], { cwd: root, maxBuffer: 1 << 25 }));
+  writeFileSync(join(oldRoot, 'index.html'), execFileSync('git', ['show', 'f0e7fc6:index.html'], { cwd: root, maxBuffer: 1 << 25 }));
   sites = [await serve({ root: oldRoot, rpc }), await serve({ root, rpc })];
   // rounded corners must be drawn the same way however the page happened to load
   browser = await chromium.launch({ args: ['--disable-partial-raster', '--disable-skia-runtime-opts', '--disable-gpu'] });
