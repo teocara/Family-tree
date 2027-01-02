@@ -159,7 +159,9 @@ end
 $$;
 
 -- Refuses control characters, line separators, marks that turn the text around or
--- cannot be seen, and a name made only of blanks.
+-- cannot be seen, and a name made only of blanks. The two joiners (U+200C, U+200D)
+-- cannot be seen either, but Persian names and joined emoji need them: they count
+-- as blanks.
 create function family_private.family_name(p_name text)
 returns text
 language plpgsql security definer set search_path = ''
@@ -168,8 +170,8 @@ declare
   v_name text := pg_catalog.btrim(p_name);
 begin
   if v_name is null or pg_catalog.char_length(v_name) not between 1 and 60
-     or v_name ~ '[\u0001-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]'
-     or v_name !~ '[^ \u00a0\u00ad\u034f\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200a\u202f\u205f\u2800\u3000\u3164\ufe00-\ufe0f\uffa0\U000e0000-\U000e0fff]' then
+     or v_name ~ '[\u0001-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]'
+     or v_name !~ '[^ \u00a0\u00ad\u034f\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200a\u200c\u200d\u202f\u205f\u2800\u3000\u3164\ufe00-\ufe0f\uffa0\U000e0000-\U000e0fff]' then
     raise exception 'invalid_family' using errcode = '22023';
   end if;
   return v_name;

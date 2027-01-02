@@ -2,9 +2,7 @@
 // the way the website does, and look at the tables as their owner.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import { HOME, HOME_PASSWORD, migration, startDb } from './db.mjs';
 import { samplePlaces, sampleStory, sampleTree } from './fixtures.mjs';
 
@@ -86,7 +84,18 @@ test('running 002 twice changes nothing', async () => {
 // 001 as it is now, and the copy that may still be saved in the SQL editor
 const OLD_001 = {
   'today\'s 001': () => migration('001_one_family'),
-  'the 001 from before': () => execFileSync('git', ['show', 'd65ed9c:supabase/family-password.sql'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }),
+  // what that copy does first with the password
+  'the 001 from before': () => `
+    begin;
+    create table if not exists family_private.secret (
+      only_row boolean primary key default true check (only_row),
+      hash text not null
+    );
+    revoke all on family_private.secret from public, anon, authenticated;
+    insert into family_private.secret (hash)
+    values (extensions.crypt('CHANGE-ME', extensions.gen_salt('bf', 10)))
+    on conflict (only_row) do update set hash = excluded.hash;
+    commit;`,
 };
 for (const [name, text] of Object.entries(OLD_001)) test(`${name} cannot run after 002`, async () => {
   const a = await family(A), b = await family(B);
@@ -253,7 +262,8 @@ test('names, codes and trees that are not valid create nothing', async () => {
   const code = await invite();
   const wrong = async (message, change) => assert.equal((await create(code, A, change)).body.message, message, JSON.stringify(change).slice(0, 80));
   for (const p_name of ['', '   ', null, 'x'.repeat(61), 'Pro\nvetti', 'Pro\u0085vetti', 'Pro\u202evetti',
-    '\u200b', '\u00a0', '\u3164', '\u2800', '\u00ad', ' \u00a0\u3000 ', 'Pro\u200bvetti', 'Pro\u200fvetti', 'Pro\u061cvetti', '\ufeffProvetti']) await wrong('invalid_family', { p_name });
+    '\u200b', '\u00a0', '\u3164', '\u2800', '\u00ad', ' \u00a0\u3000 ', 'Pro\u200bvetti', 'Pro\u200fvetti', 'Pro\u061cvetti', '\ufeffProvetti',
+    '\u200c', '\u200d', '\u200c\u200d', ' \u200d \u200c ']) await wrong('invalid_family', { p_name });
   for (const p_recovery of ['', null, 'AAAABBBBCCCCDDDDEEE', 'AAAABBBBCCCCDDDDEEE0', A.p_recovery.toLowerCase(), A.p_recovery + '\n']) await wrong('invalid_family', { p_recovery });
   for (const p_notice of ['', null]) await wrong('invalid_family', { p_notice });
   for (const p_data of [null, {}, [], 'x', { persons: {}, unions: [] }, { persons: { p1: {} } }]) await wrong('invalid_tree', { p_data });
@@ -266,7 +276,8 @@ test('names, codes and trees that are not valid create nothing', async () => {
 
 test('ordinary names are kept as written', async () => {
   const a = await family(A);
-  for (const p_name of ['Dall\'Òglio-Prövetti', 'D’Este', 'De\u00a0Prova', 'Provètti e Campioni', '李', 'Μοντέλο', 'Примеров', 'عائلة', 'e\u0301', '<b>'])
+  for (const p_name of ['Dall\'Òglio-Prövetti', 'D’Este', 'De\u00a0Prova', 'Provètti e Campioni', '李', 'Μοντέλο', 'Примеров', 'عائلة', 'e\u0301', '<b>',
+    'حسین\u200cزاده', '👨\u200d👩\u200d👧 Rossi'])
     assert.equal(await ok('rename_family', { p_id: a.id, p_recovery: A.p_recovery, p_name }), p_name);
 });
 
@@ -440,14 +451,14 @@ test('the space for recordings is counted for each family', async () => {
   await refused('invalid_voice', 'save_voice', { ...a.key, p_mime: 'audio/mp4', p_audio: null });
 });
 
-test('the heaviest requests fit in the 3 seconds the web has', async () => {
+test('the heaviest requests fit in the 3 seconds the web has', async t => {
   const a = await family(A);
   const heavy = async n => { const tree = await treeOf(LIMIT); return { ...tree, pad: randomBytes(LIMIT).toString('base64').slice(0, tree.pad.length - 1) + n }; };   // photos do not compress
   const time = async (name, args) => { const from = performance.now(); await ok(name, args); return Math.round(performance.now() - from); };
   const save = [];
   for (let n = 1; n <= 3; n++) save.push(await time('save_tree', { ...a.key, p_data: await heavy(n) }));
   const voice = await time('save_voice', { ...home, p_mime: 'audio/mp4', p_audio: randomBytes(8250000).toString('base64') });
-  console.log(`save of 3 MB: ${save} ms; recording of 8 MB: ${voice} ms`);
+  t.diagnostic(`save of 3 MB: ${save} ms; recording of 8 MB: ${voice} ms`);
   await db.sql('delete from family_private.voices where octet_length(audio) = 8250000');
 });
 
