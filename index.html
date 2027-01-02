@@ -10,7 +10,7 @@
 // If one of the app's own files does not arrive, nothing starts (js/boot.js) and the lock screen
 // says so. Before all of them, and with its own style: the missing one may be the style sheet.
 addEventListener('error',e=>{
-  const own=e.target.getAttribute?.(e.target.tagName==='LINK'?'href':'src');
+  const own=e.target.getAttribute?.({SCRIPT:'src',LINK:'href'}[e.target.tagName]);   // a photo is not a file of the app
   if(!/^(css|js)\//.test(own)||window.fileMissing) return;
   window.fileMissing=true;
   const style=document.createElement('style');

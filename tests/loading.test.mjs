@@ -105,3 +105,12 @@ for (const query of LINKS) test(`without the outside fonts the app starts, and n
     assert.ok(!(await page.evaluate(() => window.said)).includes(TEXT));
     assert.equal(await page.locator('#lock-reload').count(), 0);
   }));
+
+test('a photo that does not load is not a missing file', () => visit({}, async page => {
+  await page.waitForSelector('body:not(.locked) #inner > *', { state: 'attached' });
+  await page.evaluate(() => Promise.all(['js/foto.jpg', 'css/foto.jpg'].map(src => new Promise(ok => {
+    const i = new Image(); i.onerror = ok; i.src = src; document.getElementById('inner').append(i);
+  }))));
+  assert.equal(await page.locator('#lock-reload').count(), 0);
+  assert.equal(await page.evaluate(() => window.fileMissing), undefined);
+}));
