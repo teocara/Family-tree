@@ -49,7 +49,7 @@ define. Inside functions that run later anything goes: the app starts in `js/boo
 If any of these files does not load, the app does not start and the lock screen says to reload
 (the small script at the top of `index.html`).
 
-**Version number.** Every `css` and `js` address ends in `?v=3`. At each release raise the
+**Version number.** Every `css` and `js` address ends in `?v=4`. At each release raise the
 number on all of them together, or a phone may mix old and new files.
 
 ## Adding a section
@@ -299,8 +299,8 @@ Up to 640 px wide the site opens on one family at a time ("Chi sei?"), with a bo
 and one question at a time to complete the tree. The chosen person is kept only on that
 device. Answers are saved at once, on top of the latest saved tree.
 
-"La mia famiglia" shows great-grandparents, grandparents and parents above the person, one row for
-each couple; a generation nobody has filled in is left out.
+"La mia famiglia" shows great-grandparents, grandparents and parents above the person, grandparents
+and great-grandparents small and couple by couple, so that the person's name is on the first screen; a generation nobody has filled in is left out.
 
 The switch at the top goes between "La mia famiglia" and "Tutto l’albero", where a tap on a person
 opens the menu to add relatives or edit. The computer's top bar is hidden: its other commands are

@@ -132,7 +132,7 @@ for (const size of SIZES) {
   }
 }
 
-test('above the parents stand the grandparents and the great-grandparents, a row for each couple', async () => {
+test('above the parents stand the grandparents and the great-grandparents, couple by couple', async () => {
   problems.length = 0;
   const context = await browser.newContext({ viewport: SIZES[0], reducedMotion: 'reduce', locale: 'it-IT', serviceWorkers: 'block' });
   try {
@@ -142,7 +142,7 @@ test('above the parents stand the grandparents and the great-grandparents, a row
     page.on('pageerror', e => problems.push(e.message));
     await page.goto(sites[1].url + '/index.html');
     await page.waitForSelector('body.fam-on #fam .hero');
-    const shown = pid => page.evaluate(p => { famGo(p); return [...document.querySelectorAll('.elders h3,.elders .row')].map(e => e.matches('h3') ? e.textContent : [...e.querySelectorAll('b')].map(b => b.textContent)); }, pid);
+    const shown = pid => page.evaluate(p => { famGo(p); return [...document.querySelectorAll('.elders h3,.elders .couple')].map(e => e.matches('h3') ? e.textContent : [...e.querySelectorAll('b')].map(b => b.textContent)); }, pid);
     assert.deepEqual(await shown('p12'), ['Bisnonni', ['Ettore Provetti', 'Adele Campioni'], 'Nonni', ['Bruno Provetti', 'Dina Esempi']]);
     assert.deepEqual(await shown('p7'), ['Nonni', ['Ettore Provetti', 'Adele Campioni']]);
     assert.deepEqual(await shown('p3'), []);
@@ -153,6 +153,22 @@ test('above the parents stand the grandparents and the great-grandparents, a row
     });
     assert.deepEqual(await shown('p12'), ['Bisnonni', ['Ettore Provetti', 'Adele Campioni'], ['Tito Esempi', 'Ugo Esempi'], 'Nonni', ['Bruno Provetti', 'Dina Esempi'], ['Sara Saggi']]);
     assert.ok(await page.evaluate(() => document.querySelector('.elders').getBoundingClientRect().bottom <= document.querySelector('.hero').getBoundingClientRect().top && document.getElementById('fam').scrollWidth <= innerWidth));
+    // the whole of both generations, long names, an iPhone with the bars of Safari: the name is on the screen
+    await page.evaluate(() => {
+      const name = i => 'Mariantonietta Bartolomeazzi ' + i;
+      for (const [u, child, a, b] of [['w1', 'p3', 'p1', 'p2'], ['w3', 'q1', 'r1', 'r2'], ['w4', 'r5', 'r3', 'r4']]) {
+        for (const i of [child, a, b]) data.persons[i] ??= { id: i, name: name('') .trim() };
+        if (!data.unions.some(x => x.children.includes(child))) data.unions.push({ id: u, partners: [a, b], children: [child] });
+      }
+      data.unions.find(x => x.id === 'v1').partners.push('r5'); famTrail = []; famPid = 'p12'; renderFam();
+    });
+    for (const size of [{ width: 390, height: 664 }, { width: 360, height: 640 }]) {
+      await page.setViewportSize(size);
+      const seen = await page.evaluate(() => ({ people: document.querySelectorAll('.elders .tile').length, name: document.querySelector('.hero h2').getBoundingClientRect().bottom, bar: document.getElementById('mnav').getBoundingClientRect().top,
+        small: Math.min(...[...document.querySelectorAll('.elders .tile')].map(e => e.getBoundingClientRect().height)), wide: [...document.querySelectorAll('.elders .tile')].some(e => e.scrollWidth > e.clientWidth) }));
+      if (out) writeFileSync(join(out, `nonni-${size.width}.png`), await page.screenshot());
+      assert.equal(seen.people, 12); assert.ok(seen.name <= seen.bar, JSON.stringify(seen)); assert.ok(seen.small >= 44 && !seen.wide, JSON.stringify(seen));
+    }
     if (out) writeFileSync(join(out, 'nonni.png'), await page.screenshot());
     await page.click('.elders .tile');
     assert.equal(await page.textContent('.hero h2'), 'Ettore Provetti');

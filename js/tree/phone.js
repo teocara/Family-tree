@@ -140,10 +140,12 @@ function renderFam(){
   famTrail=famTrail.filter(i=>data.persons[i]);
   const back=famTrail.length?bk('div','fam-back',mb('← '+data.persons[famTrail.at(-1)].name,'',()=>{ famPid=famTrail.pop(); renderFam(); box.scrollTop=0; }),
     data.persons[me]&&famPid!==me&&famTrail.at(-1)!==me?mb('Torna a me','',()=>{ famPid=me; famTrail=[]; renderFam(); box.scrollTop=0; }):null):null;
-  // one row for each couple, in the order of the people below them
+  // couple by couple, in the order of the people below them; small, without photos and dates,
+  // so that the name of the person in the middle is on the screen from the start
   const couples=ids=>ids.map(i=>kin(i).parents).filter((c,n,all)=>c.length&&all.findIndex(o=>o.join()===c.join())===n);
   const grand=couples(k.parents), great=couples(grand.flat());
-  const elders=bk('div','elders',...[['Bisnonni',great],['Nonni',grand]].flatMap(([title,rows])=>rows.length?[bk('h3','',title),...rows.map(c=>bk('div','row',...c.map(tile))),bk('div','stem')]:[]));
+  const small=i=>{ const b=bk('button','tile'+lit(i),bk('b','',data.persons[i].name)); b.onclick=()=>famGo(i); return b; };
+  const elders=bk('div','elders',...[['Bisnonni',great],['Nonni',grand]].flatMap(([title,rows])=>rows.length?[bk('h3','',title),bk('div','couples'+(rows.length>1?' two':''),...rows.map(c=>bk('div','couple',...c.map(small)))),bk('div','stem')]:[]));
   box.replaceChildren(...[back,grand.length?elders:null,
     bk('h3','','Genitori'),
     bk('div','row',...k.parents.map(tile),k.parents.length<2?add('Genitore','parent'):null), bk('div','stem'),
