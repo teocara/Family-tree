@@ -2,6 +2,9 @@
 // the way the website does, and look at the tables as their owner.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { HOME, HOME_PASSWORD, migration, startDb } from './db.mjs';
 import { samplePlaces, sampleStory, sampleTree } from './fixtures.mjs';
 
@@ -41,6 +44,9 @@ const stored = id => one(`select jsonb_build_object(
   'family', (select to_jsonb(f) from family_private.families f where tree_id = $1),
   'history', (select jsonb_agg(h order by n) from family_private.history h where tree_id = $1),
   'news', (select jsonb_agg(w order by n) from family_private.news w where tree_id = $1),
+  'story', (select to_jsonb(s) from family_private.story s where tree_id = $1),
+  'places', (select to_jsonb(p) from family_private.places p where tree_id = $1),
+  'video', (select to_jsonb(v) from family_private.video v where tree_id = $1),
   'voices', (select jsonb_agg(v order by id) from family_private.voices v where tree_id = $1))`, [id]);
 // a tree whose text, as the database writes it, is exactly this long
 async function treeOf(bytes) {
@@ -67,7 +73,7 @@ test('the first family keeps its password and all it had', async () => {
   assert.deepEqual(await ok('film_access', home), { see: true, add: true, max_bytes: 900000000 });
   const saved = await ok('save_tree', { ...home, p_data: { ...sampleTree(), nextP: 16 } });
   assert.equal(await ok('get_tree_version', home), saved);
-  assert.equal(await one(`select to_regprocedure('family_private.check_password(text)') is null and to_regclass('family_private.secret') is null`), true);
+  assert.equal(await one(`select to_regprocedure('family_private.check_password(text)') is null`), true);
 });
 
 test('running 002 twice changes nothing', async () => {
@@ -75,6 +81,42 @@ test('running 002 twice changes nothing', async () => {
   await assert.rejects(db.sql(migration('002_many_families')));
   assert.deepEqual(await stored(HOME), before);
   await ok('get_tree', home);
+});
+
+// 001 as it is now, and the copy that may still be saved in the SQL editor
+const OLD_001 = {
+  'today\'s 001': () => migration('001_one_family'),
+  'the 001 from before': () => execFileSync('git', ['show', 'd65ed9c:supabase/family-password.sql'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }),
+};
+for (const [name, text] of Object.entries(OLD_001)) test(`${name} cannot run after 002`, async () => {
+  const a = await family(A), b = await family(B);
+  const all = async () => [await stored(HOME), await stored(a.id), await stored(b.id),
+    await db.sql(`select oid::regprocedure::text, prosrc, proacl::text from pg_proc where pronamespace in ('public'::regnamespace, 'family_private'::regnamespace) order by 1`)];
+  const before = await all();
+  const script = text();
+  assert.match(script, /'CHANGE-ME'/);
+  await assert.rejects(db.sql(script.replace("'CHANGE-ME'", `'${HOME_PASSWORD}'`)), name === 'today\'s 001' ? /002/ : /secret/);
+  assert.deepEqual(await all(), before);
+  assert.equal(await one(`select to_regprocedure('family_private.check_password(text)') is null`), true);
+  await refused('wrong_password', 'get_tree', { ...b.key, p_password: HOME_PASSWORD });
+  for (const key of [home, a.key, b.key]) await ok('get_tree', key);
+});
+
+test('002 waits for a save in progress, and nobody is told their password is wrong', async () => {
+  const old = await startDb({ migrated: false });
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    // an old save stopped between checking the password and reaching the tree
+    const saving = old.sql(`begin; select family_private.check_password('${HOME_PASSWORD}'); select pg_sleep(0.6);
+      select public.save_tree('${HOME}', '${HOME_PASSWORD}', '${JSON.stringify({ ...sampleTree(), nextP: 77 })}'); commit`);
+    await pause(200);
+    const migrating = old.sql(migration('002_many_families'));
+    await pause(200);
+    const [, , late] = await Promise.all([saving, migrating, old.rpc('get_tree_version', home)]);
+    assert.ok(!JSON.stringify(late.body).includes('wrong_password'), JSON.stringify(late));
+    const tree = await old.rpc('get_tree', home);
+    assert.equal(tree.body.data.nextP, 77);
+  } finally { await old.stop(); }
 });
 
 test('a family only opens with its own password', async () => {
@@ -106,6 +148,12 @@ test('a wrong password and a tree that does not exist look the same', async () =
   }
   assert.deepEqual(bodies[0], bodies[1]);
   assert.ok(times.every(t => t >= 1000), String(times));
+  // the same bcrypt work, without measuring it: the cost is in the hash
+  const source = await one(`select prosrc from pg_proc where oid = 'family_private.check_password(text, text)'::regprocedure`);
+  const standIn = source.match(/\$2a\$\d\d\$/g);
+  assert.equal(standIn?.length, 1);
+  await ok('reset_password', { p_id: b.id, p_recovery: B.p_recovery, p_password: B.p_password });
+  assert.deepEqual(await db.sql('select distinct left(hash, 7) as cost from family_private.families'), [{ cost: standIn[0] }]);
 });
 
 test('a new family gets the basic plan', async () => {
@@ -204,7 +252,8 @@ test('passwords: 10 characters to 72 bytes', async () => {
 test('names, codes and trees that are not valid create nothing', async () => {
   const code = await invite();
   const wrong = async (message, change) => assert.equal((await create(code, A, change)).body.message, message, JSON.stringify(change).slice(0, 80));
-  for (const p_name of ['', '   ', null, 'x'.repeat(61), 'Pro\nvetti', 'Pro\u0085vetti', 'Pro\u202evetti']) await wrong('invalid_family', { p_name });
+  for (const p_name of ['', '   ', null, 'x'.repeat(61), 'Pro\nvetti', 'Pro\u0085vetti', 'Pro\u202evetti',
+    '\u200b', '\u00a0', '\u3164', '\u2800', '\u00ad', ' \u00a0\u3000 ', 'Pro\u200bvetti', 'Pro\u200fvetti', 'Pro\u061cvetti', '\ufeffProvetti']) await wrong('invalid_family', { p_name });
   for (const p_recovery of ['', null, 'AAAABBBBCCCCDDDDEEE', 'AAAABBBBCCCCDDDDEEE0', A.p_recovery.toLowerCase(), A.p_recovery + '\n']) await wrong('invalid_family', { p_recovery });
   for (const p_notice of ['', null]) await wrong('invalid_family', { p_notice });
   for (const p_data of [null, {}, [], 'x', { persons: {}, unions: [] }, { persons: { p1: {} } }]) await wrong('invalid_tree', { p_data });
@@ -213,6 +262,23 @@ test('names, codes and trees that are not valid create nothing', async () => {
   const long = await create(code, A, { p_name: `  ${'è'.repeat(60)} `, p_data: await treeOf(LIMIT) });
   assert.equal(long.status, 200);
   assert.equal(await one('select name from family_private.families where tree_id = $1', [long.body]), 'è'.repeat(60));
+});
+
+test('ordinary names are kept as written', async () => {
+  const a = await family(A);
+  for (const p_name of ['Dall\'Òglio-Prövetti', 'D’Este', 'De\u00a0Prova', 'Provètti e Campioni', '李', 'Μοντέλο', 'Примеров', 'عائلة', 'e\u0301', '<b>'])
+    assert.equal(await ok('rename_family', { p_id: a.id, p_recovery: A.p_recovery, p_name }), p_name);
+});
+
+test('only features that exist can be given', async () => {
+  const a = await family(A);
+  const give = features => db.sql('update family_private.families set features = $2 where tree_id = $1', [a.id, features]);
+  for (const wrong of [['voices'], ['Story'], ['story', null], [null], null]) {
+    await assert.rejects(give(wrong), /constraint/, JSON.stringify(wrong));
+    await assert.rejects(db.sql(`update family_private.plans set features = $1 where id = 'premium'`, [wrong]), /constraint/, JSON.stringify(wrong));
+  }
+  await give(['story', 'places', 'video', 'voice', 'film']);
+  await give([]);
 });
 
 test('the recovery code changes password and name, of its own family only', async () => {
@@ -374,9 +440,20 @@ test('the space for recordings is counted for each family', async () => {
   await refused('invalid_voice', 'save_voice', { ...a.key, p_mime: 'audio/mp4', p_audio: null });
 });
 
+test('the heaviest requests fit in the 3 seconds the web has', async () => {
+  const a = await family(A);
+  const heavy = async n => { const tree = await treeOf(LIMIT); return { ...tree, pad: randomBytes(LIMIT).toString('base64').slice(0, tree.pad.length - 1) + n }; };   // photos do not compress
+  const time = async (name, args) => { const from = performance.now(); await ok(name, args); return Math.round(performance.now() - from); };
+  const save = [];
+  for (let n = 1; n <= 3; n++) save.push(await time('save_tree', { ...a.key, p_data: await heavy(n) }));
+  const voice = await time('save_voice', { ...home, p_mime: 'audio/mp4', p_audio: randomBytes(8250000).toString('base64') });
+  console.log(`save of 3 MB: ${save} ms; recording of 8 MB: ${voice} ms`);
+  await db.sql('delete from family_private.voices where octet_length(audio) = 8250000');
+});
+
 test('the web key reaches nothing but the public functions', async () => {
   for (const role of ['anon', 'authenticated']) {
-    for (const table of ['public.trees', ...TABLES.map(t => 'family_private.' + t)])
+    for (const table of ['public.trees', ...[...TABLES, 'secret'].map(t => 'family_private.' + t)])
       for (const todo of [`select from ${table}`, `delete from ${table}`])
         await assert.rejects(db.sql(`begin; set local role ${role}; ${todo}; commit`), /permission denied/, `${role}: ${todo}`);
     await assert.rejects(db.sql(`begin; set local role ${role}; select family_private.new_invite('x'); commit`), /permission denied/);
@@ -411,4 +488,10 @@ test('calls are answered like the real web API', async () => {
   assert.equal((await db.rpc('check_invite', { p_invite: 'x', p_password: 'x' })).status, 404);
   assert.equal((await db.rpc('new_invite', { p_note: 'x' })).status, 404);
   assert.equal((await db.rpc('save_tree', { ...home, p_data: {} })).status, 400);
+  // a call that takes too long is stopped
+  const held = db.sql(`begin; select 1 from public.trees where id = '${HOME}' for update; select pg_sleep(4); commit`);
+  await new Promise(r => setTimeout(r, 200));
+  const slow = await db.rpc('save_tree', { ...home, p_data: sampleTree() });
+  await held;
+  assert.deepEqual([slow.status, slow.body.code], [500, '57014']);
 });

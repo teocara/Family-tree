@@ -1,8 +1,15 @@
 -- Family password: only people who know it can see or save the tree. Run once in Supabase → SQL Editor.
 -- Put the real password in place of CHANGE-ME below. Never commit it here.
 -- NEVER run this file again after 002_many_families.sql: it would bring back one
--- password for every tree. 002 says how to change the password.
+-- password for every tree, so it refuses. 002 says how to change the password.
 begin;
+do $$
+begin
+  if pg_catalog.to_regclass('family_private.families') is not null then
+    raise exception 'refused: 002_many_families.sql has already run, and this file would undo it';
+  end if;
+end
+$$;
 
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;

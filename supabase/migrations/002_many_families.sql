@@ -10,13 +10,19 @@
 --      where tree_id = 'famiglia-principale';
 begin;
 set local lock_timeout = '10s';  -- give up rather than keep the page waiting
+-- Wait for the calls in progress and hold the new ones. Every old function reads the
+-- password first and the tree later: locking in the same order cannot deadlock.
+lock table family_private.secret in access exclusive mode;
+lock table public.trees in access exclusive mode;
 
 -- ── Tables ──────────────────────────────────────────────────────
 -- What a family may use. A limit left null means no limit.
+-- The check on the features refuses unknown names and nulls.
 create table family_private.plans (
   id text primary key,
   name text not null,
-  features text[] not null default '{}',
+  features text[] not null default '{}'
+    check (features <@ '{story,places,video,voice,film}'::text[]),
   max_tree_bytes bigint check (max_tree_bytes > 0),
   max_versions integer check (max_versions > 0),
   max_voice_bytes bigint check (max_voice_bytes >= 0),
@@ -34,7 +40,8 @@ create table family_private.families (
   recovery_hash bytea,             -- sha256 of the recovery code, which is random
   plan text not null default 'base' references family_private.plans (id),
   plan_until timestamptz,          -- null: no end
-  features text[] not null default '{}',  -- given on their own, whatever the plan
+  features text[] not null default '{}'  -- given on their own, whatever the plan
+    check (features <@ '{story,places,video,voice,film}'::text[]),
   notice_version text,             -- the privacy notice accepted
   created_at timestamptz not null default now()
 );
@@ -60,6 +67,20 @@ $$;
 drop table family_private.secret;
 -- One password for every tree: it must not survive.
 drop function family_private.check_password(text);
+-- Copies of 001 saved before this file would bring it back. They all write into
+-- "secret" before anything else that matters: this view, which cannot be written,
+-- stops them. Reading it is an error too: an old call still running must not find it
+-- empty and answer that the password is wrong.
+create function family_private.secret_moved()
+returns text
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  raise exception 'the password is now in family_private.families';
+end
+$$;
+create view family_private.secret as
+  select true as only_row, family_private.secret_moved() as hash;
 
 -- These three held one row, for the only family. Now each row says whose it is.
 alter table family_private.story  add column tree_id text not null default 'famiglia-principale' references public.trees (id);
@@ -137,7 +158,8 @@ begin
 end
 $$;
 
--- Refuses control characters, line separators and marks that turn the text around.
+-- Refuses control characters, line separators, marks that turn the text around or
+-- cannot be seen, and a name made only of blanks.
 create function family_private.family_name(p_name text)
 returns text
 language plpgsql security definer set search_path = ''
@@ -146,7 +168,8 @@ declare
   v_name text := pg_catalog.btrim(p_name);
 begin
   if v_name is null or pg_catalog.char_length(v_name) not between 1 and 60
-     or v_name ~ '[\u0001-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]' then
+     or v_name ~ '[\u0001-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]'
+     or v_name !~ '[^ \u00a0\u00ad\u034f\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200a\u202f\u205f\u2800\u3000\u3164\ufe00-\ufe0f\uffa0\U000e0000-\U000e0fff]' then
     raise exception 'invalid_family' using errcode = '22023';
   end if;
   return v_name;

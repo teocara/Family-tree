@@ -67,7 +67,8 @@ function postgresPrograms() {
   return join(base, newest, 'bin');
 }
 
-export async function startDb() {
+// `migrated: false` stops before 002, to test the migration itself
+export async function startDb({ migrated = true } = {}) {
   const bin = postgresPrograms(), dir = mkdtempSync(join(tmpdir(), 'ft-db-')), data = join(dir, 'data');
   const as = { cwd: dir, env: { PATH: process.env.PATH, LC_ALL: 'C' } };
   let server, log = '';
@@ -127,7 +128,7 @@ export async function startDb() {
     async function rpc(name, args = {}) {
       const c = await web.connect();
       try {
-        await c.query('begin; set local role anon');
+        await c.query("begin; set local role anon; set local statement_timeout = '3s'");   // Supabase's limit for anon
         const { rows } = await c.query(
           `select coalesce(p.proargnames, '{}') as names,
                   array(select format_type(t, null) from unnest(p.proargtypes) with ordinality u(t, i) order by i) as types,
@@ -165,7 +166,7 @@ export async function startDb() {
     await sql('insert into family_private.history (tree_id, updated_at, data) values ($1, now(), $2)', [HOME, sampleTree()]);
     for (const { at, events } of sampleNews().reverse())
       await sql('insert into family_private.news (tree_id, at, events) values ($1, $2, $3)', [HOME, at, JSON.stringify(events)]);
-    await sql(migration('002_many_families'));
+    if (migrated) await sql(migration('002_many_families'));
     return { rpc, sql, stop };
   } catch (e) {
     await stop();
