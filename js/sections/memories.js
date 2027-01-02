@@ -194,8 +194,10 @@ function memoryTooNew(){
   return true;
 }
 async function saveMemory(){
+  const before=reloads;
   await takeLatest();
   if(memoryTooNew()) return;                     // before sending a recording nobody could find
+  if(reloads!==before) render();                 // the recording may not get through
   let voice=null;
   if(rec.blob&&!memo.edit){
     const film=rec.film;
@@ -206,7 +208,7 @@ async function saveMemory(){
   await takeLatest();
   if(memoryTooNew()) return;
   const P=data.persons, p=P[memo.pid], t=memo.text.trim(), by=memo.by.trim();
-  if(!p){ toast('Questa persona non è più nell’albero','err'); return; }
+  if(!p){ render(); toast('Questa persona non è più nell’albero','err'); return; }
   let old=null;
   if(memo.edit) Object.values(P).forEach(q=>{ const m=q.mem?.find(x=>x.id===memo.edit); if(m){ old=m; q.mem=q.mem.filter(x=>x!==m); if(!q.mem.length) delete q.mem; } });
   const a=voice||old?.a?{...(voice||old.a)}:null; if(a){ delete a.h; if(!memo.share) a.h=true; }

@@ -34,10 +34,11 @@ const REFUSED={
 };
 const ONLY_HERE='Le modifiche sono solo in questa pagina aperta: non chiuderla.';
 // The copy on this device could not be written (its space is shared by every family
-// opened here): what is in this page is all there is.
-function sayOnlyHere(why){ setS('Non salvato'); toastAction(why+' '+ONLY_HERE,'Scarica una copia di sicurezza',exportJSON,'err',30000); }
+// opened here): what is in this page is all there is. With nothing changed here,
+// nothing can be lost.
+function sayOnlyHere(why){ setS('Non salvato'); if(!dirty) toast(why,'err'); else toastAction(why+' '+ONLY_HERE,'Scarica una copia di sicurezza',exportJSON,'err',30000); }
 function sayRefused(code,kept=true){
-  if(!kept){ sayOnlyHere(code==='too_new'?"L'app è stata aggiornata, ma non ricaricare ancora.":REFUSED[code]); return; }
+  if(!kept&&dirty){ sayOnlyHere(code==='too_new'?"L'app è stata aggiornata, ma non ricaricare ancora.":REFUSED[code]); return; }
   setS('Non salvato');
   // reloading would drop what was changed here
   if(code==='too_new'&&dirty) toastAction(REFUSED[code],'Scarica una copia di sicurezza',exportJSON,'err',30000);

@@ -19,9 +19,9 @@ function treeOfLink(search){
   if(f!==null) return /^f-[0-9a-f]{16}$/.test(f)?f:null;
   let q=search;
   for(let i=0;i<3;i++) q=q.replace(/%([0-9a-f]{2})/gi,(_,x)=>String.fromCharCode(parseInt(x,16)));   // never throws, and undoes double encoding
-  // f and then a code, a code in place of a name, or a long code anywhere. Codes of
+  // f and then a code (never the next parameter), a code in place of a name, or a long code anywhere. Codes of
   // other kinds (fbclid, utm_…) have letters or dashes before "f-".
-  return /(^|[^\w-])f\W+f-?[0-9a-f]|(^|[?&;])f-[0-9a-f]|(^|[^\w-])f-[0-9a-f]{6}/i.test(q)?null:HOME_TREE;
+  return /(^|[^\w-])f[^\w&]+f-[0-9a-f]|(^|[?&;])f-[0-9a-f]|(^|[^\w-])f-[0-9a-f]{6}/i.test(q)?null:HOME_TREE;
 }
 const TREE_ID=treeOfLink(location.search);
 const familyUrl=(hash='',id=TREE_ID)=>SITE_URL+(id===HOME_TREE?'':'?f='+id)+hash;

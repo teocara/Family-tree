@@ -386,7 +386,7 @@ test('a database without plans: everything for the first family, nothing for the
   assert.deepEqual(await sets(), [[], []]);
 }));
 
-for (const query of ['?fbclid=IwAR0f-3a9Bcf-f-12_f-00aabbccdd', '?utm_source=f&utm_campaign=f-35', '?x=%E0%A4%A', '?x=100%', '?']) {
+for (const query of ['?ref=f&fbclid=IwAR0abc', '?ref=f&fbclid=f0c1', '?utm_source=f&fbclid=fa12', '?utm_source=f&f0=1', '?fbclid=IwAR0f-3a9Bcf-f-12_f-00aabbccdd', '?utm_source=f&utm_campaign=f-35', '?x=%E0%A4%A', '?x=100%', '?']) {
   test(`the first family's link may carry other things (${query})`, () => device({}, async page => {
     await goto(page, query); await locked(page);
     assert.equal(await page.evaluate(() => TREE_ID), HOME);
@@ -416,6 +416,38 @@ test('without room for the copy the page says so, and never touches the other fa
   await page.evaluate(() => { data.format = 2; }); await check();
   const [file] = await Promise.all([page.waitForEvent('download'), page.click('#toast .toast-action')]);
   assert.equal(file.suggestedFilename(), 'albero-famiglia.json');
+}));
+
+test('without room for the copy, but with nothing changed, the page does not speak of changes', () => device({}, async page => {
+  await enter(page, '', HOME_PASSWORD);
+  await page.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === STORAGE_KEY) throw new Error('full'); set.call(this, k, v); }; });
+  const say = async message => {
+    override = name => name === 'save_tree' ? { status: 400, body: { message } } : null;
+    await page.evaluate(() => saveTree());
+    return toastText(page);
+  };
+  assert.equal(await say('x'), 'Errore nel salvataggio cloud.');
+  assert.equal(await say('tree_too_big'), "L'albero è troppo pesante: togli qualche foto e salva di nuovo.");
+  await page.evaluate(() => { data.format = 2; });
+  assert.equal(await say('x'), NEWER);
+}));
+
+test('a recording that is not sent still leaves the changes of the others on the screen', () => device({}, async page => {
+  const id = await newFamily('Invii');
+  override = async (name, args) => {
+    if (name === 'save_voice') return { status: 503, body: { message: 'offline' } };
+    if (name !== 'get_tree') return null;
+    const r = await db.rpc(name, args); Object.assign(r.body, { features: ['voice'], adds: ['voice'] }); return r;
+  };
+  await enter(page, '?f=' + id, PASSWORD);
+  await page.evaluate(() => { memOf('p1', true); recKeep(new Blob([new Uint8Array(300)], { type: 'audio/mp4' })); memo.text = 'due parole'; drawMemories(); });
+  const theirs = treeOfA(); theirs.persons.p3 = { id: 'p3', name: 'Zeno Este' }; theirs.unions[0].children.push('p3'); theirs.nextP = 4;
+  await db.rpc('save_tree', { p_id: id, p_password: PASSWORD, p_data: theirs });
+  await page.click('#memo-save');
+  await page.waitForFunction(() => document.getElementById('toast').textContent.startsWith('Registrazione non salvata'));
+  await page.waitForFunction(() => !memo.busy);
+  assert.equal(await page.evaluate(() => $id('inner').textContent.includes('Zeno')), true);
+  assert.equal(await page.inputValue('#memo-text'), 'due parole');
 }));
 
 // the others save with a newer app, just before this page saves
