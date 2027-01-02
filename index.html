@@ -367,14 +367,15 @@ body.locked .lock{display:block;}
 .bond .more,.bond .link{text-align:center;font-size:1.08rem;color:var(--text-dim);padding:.35rem 0;}
 .bond .chain{max-width:20rem;margin:0 auto;}
 @media (max-width:640px){
-  :root{--nav:calc(62px + env(safe-area-inset-bottom,0px));--top:calc(60px + env(safe-area-inset-top,0px));}
+  /* the labels end in 7px of their own space, so the phone's bottom strip needs less */
+  :root{--safe:min(max(0px,env(safe-area-inset-bottom,0px) - 14px),34px);--nav:calc(62px + var(--safe));--top:calc(60px + env(safe-area-inset-top,0px));}
   body{padding-bottom:var(--nav);}
   .stats-fab,.search-fab{display:none!important;}
   .stats{bottom:var(--nav);} .toast{bottom:calc(var(--nav) + 4.6rem);width:max-content;max-width:calc(100vw - 32px);font-size:1.05rem;}
   .save-fab{display:none;bottom:calc(var(--nav) + .8rem);} .save-fab.dirty{display:block;}
   .line-bar{top:calc(var(--top) + .5rem);} .update-banner{top:calc(var(--top) + .4rem);width:max-content;max-width:94vw;}
 
-  .mnav{position:fixed;inset:auto 0 0;z-index:92;height:var(--nav);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(6,auto);background:#fffdf8;border-top:1px solid var(--card-b);}
+  .mnav{position:fixed;inset:auto 0 0;z-index:92;height:var(--nav);padding-bottom:var(--safe);display:grid;grid-template-columns:repeat(6,auto);background:#fffdf8;border-top:1px solid var(--card-b);}
   .mnav button{border:0;background:none;color:#5f5238;font:500 clamp(.8rem,3.6vw,.95rem)/1 'EB Garamond',serif;padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;}
   .mnav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   .mnav button[aria-current]{color:#76580d;font-weight:600;box-shadow:inset 0 3px var(--gold);}
@@ -3785,14 +3786,21 @@ document.getElementById('f-note').addEventListener('keydown',e=>{if(e.key==='Ent
 // iPhones push the whole page up for the keyboard and sometimes leave it there when
 // the keyboard closes: the top slides away and a gap stays under the menu. Put it back.
 (function(){
-  const vv=window.visualViewport; let timers=[];
+  const vv=window.visualViewport, root=document.documentElement; let timers=[], typed=false, tall=0;
+  // the page is exactly as tall as the screen, so it needs a little room to be scrolled at all
+  const nudge=()=>{ root.style.minHeight='calc(100% + 2px)'; window.scrollTo(0,1); window.scrollTo(0,0); root.style.minHeight=''; };
   const settle=()=>{
-    let a=document.activeElement;
-    const field=a&&a.matches('textarea,select,[contenteditable],input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button])');
-    if(field){ if(a.getClientRects().length) return; a.blur(); } // a hidden field would keep the keyboard
+    const a=document.activeElement;
+    let field=a&&a.matches('textarea,select,[contenteditable],input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button])');
+    if(field&&!a.getClientRects().length){ a.blur(); field=false; } // a hidden field would keep the keyboard
+    if(!field) tall=window.innerHeight;                              // Android shortens the page instead
+    if(field&&(!vv||Math.max(tall,window.innerHeight)-vv.height>120)){ typed=true; return; } // still typing
     if(vv&&vv.scale>1.01) return;                                // zoomed in on purpose
-    if(window.scrollY>0||(vv&&vv.offsetTop>0)){ window.scrollTo(0,1); window.scrollTo(0,0); }
+    // after typing, once more even if the phone reports that all is well
+    if(window.scrollY>0||(vv&&vv.offsetTop>0)||(typed&&!field)){ typed=false; nudge(); }
   };
+  document.addEventListener('focusin',e=>{ if(e.target.matches('input,textarea,select')) typed=true; });
+  tall=window.innerHeight;
   const soon=()=>{ timers.forEach(clearTimeout); timers=[60,350,800].map(ms=>setTimeout(settle,ms)); };
   ['focusout','click'].forEach(e=>document.addEventListener(e,soon));
   ['scroll','pageshow','orientationchange'].forEach(e=>window.addEventListener(e,soon));
