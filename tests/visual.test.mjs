@@ -32,7 +32,7 @@ const rpc = (name, args) => {
 let oldRoot, sites, browser;
 before(async () => {
   oldRoot = mkdtempSync(join(tmpdir(), 'albero-old-'));
-  writeFileSync(join(oldRoot, 'index.html'), execFileSync('git', ['show', 'd65ed9c:index.html'], { cwd: root, maxBuffer: 1 << 25 }));
+  writeFileSync(join(oldRoot, 'index.html'), execFileSync('git', ['show', '41245cf:index.html'], { cwd: root, maxBuffer: 1 << 25 }));
   sites = [await serve({ root: oldRoot, rpc }), await serve({ root, rpc })];
   // rounded corners must be drawn the same way however the page happened to load
   browser = await chromium.launch({ args: ['--disable-partial-raster', '--disable-skia-runtime-opts', '--disable-gpu'] });
@@ -66,6 +66,8 @@ async function shoot(site, size, scene) {
     page.on('pageerror', e => problems.push(`${scene.name}: ${e.message}`));
     page.on('console', m => { if (m.type() === 'error') problems.push(`${scene.name}: ${m.text()}`); });
     await page.clock.setFixedTime(new Date('2027-01-01T12:00:00Z'));
+    // a phone with a strip at the bottom, in pixels
+    if (scene.strip) await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: scene.strip } });
     await page.goto(site.url + '/index.html' + (scene.hash || ''));
     await page.addStyleTag({ content: STILL });
     if (scene.locked) await page.waitForSelector('#lock:not(.waiting)');
@@ -94,6 +96,7 @@ const SCENES = [
   { name: 'albero', shows: '#inner > *' },
   { name: 'chi-sei', me: null, shows: '.pick', phone: true, scrolls: '#pick-list', height: 560 },
   { name: 'la-mia-famiglia', me: 'p7', shows: 'body.fam-on', phone: true, scrolls: '#fam' },
+  { name: 'striscia-in-basso', me: 'p7', strip: 34, shows: 'body.fam-on', phone: true, scrolls: '#fam' },
   { name: 'statistiche', hash: '#statistiche', shows: '#stats.open', scrolls: '#stats' },
   { name: 'parentela', hash: '#parentela', shows: '#bond.open' },
   { name: 'parentela-trovata', hash: '#parentela', act: () => { bond.a = 'p12'; bond.b = 'p9'; renderBond(); }, shows: '#bond .answer', scrolls: '#bond' },
